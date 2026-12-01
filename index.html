@@ -76,7 +76,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 #cross:before{width:2px;height:26px;left:13px;top:1px}
 #cross:after{height:2px;width:26px;top:13px;left:1px}
 #cross.hit:before,#cross.hit:after{background:var(--gold)}
-#cross.jammed{transform:translate(-50%,-50%) scale(1.6) rotate(45deg)}
+#cross.jammed{transform:translate(-50%,-50%) scale(1.65) rotate(45deg)}
 #cross.jammed:before,#cross.jammed:after{background:var(--warn)}
 #jamBadge{
  position:fixed;left:50%;top:calc(50% - 42px);transform:translateX(-50%);
@@ -101,8 +101,73 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
  font-size:11px;color:#eef5eecc;background:rgba(6,14,12,.72);
  padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;z-index:1;
 }
+
+/* Splash / Intro + Press Start */
+#introScreen{
+ position:fixed;inset:0;z-index:20;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ padding:20px;text-align:center;
+ background:radial-gradient(circle at 50% 35%,rgba(34,74,48,.88),rgba(6,14,12,.97));
+ transition:opacity .45s ease;
+}
+#introScreen.hidden{opacity:0;pointer-events:none}
+.introCard{
+ width:min(92vw,430px);padding:26px 22px;
+ background:rgba(10,22,19,.88);border:1px solid rgba(239,185,76,.35);
+ border-radius:22px;box-shadow:0 24px 80px rgba(0,0,0,.72);
+ animation:introFloat 3.2s ease-in-out infinite;
+}
+@keyframes introFloat{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-4px)}
+}
+.introBadge{
+ font-size:10px;letter-spacing:2.4px;color:#b8d4be;text-transform:uppercase;
+ opacity:0;animation:fadeSlide .7s ease forwards .15s;
+}
+.introTitle{
+ margin:8px 0 6px;font-size:24px;font-weight:950;letter-spacing:1.3px;
+ color:var(--gold);text-shadow:0 4px 20px rgba(239,185,76,.22);
+ opacity:0;animation:fadeSlide .8s ease forwards .35s;
+}
+.creatorLine{
+ font-size:12px;color:#e7f2e8;letter-spacing:1.2px;
+ opacity:0;animation:fadeSlide .8s ease forwards .65s;
+}
+.creatorLine b{color:#ffe099}
+.introAnimBar{
+ width:100%;height:4px;border-radius:99px;overflow:hidden;
+ background:rgba(255,255,255,.1);margin:16px 0 14px;
+}
+.introAnimFill{
+ height:100%;width:0%;background:linear-gradient(90deg,#3d7a55,var(--gold));
+ animation:introProgress 2.2s cubic-bezier(.22,.8,.36,1) forwards;
+}
+@keyframes introProgress{
+ 0%{width:0%}
+ 100%{width:100%}
+}
+@keyframes fadeSlide{
+ from{opacity:0;transform:translateY(8px)}
+ to{opacity:1;transform:translateY(0)}
+}
+#pressStartBtn{
+ width:100%;padding:14px 20px;border-radius:13px;border:1px solid #ffe099;
+ background:linear-gradient(180deg,#b57d2d,#8d5e1e);
+ color:#fff;font-size:14px;font-weight:900;letter-spacing:2px;
+ cursor:pointer;box-shadow:0 10px 28px rgba(156,107,39,.35);
+ opacity:0;transform:scale(.96);transition:opacity .35s ease,transform .35s ease,background .15s;
+}
+#pressStartBtn.ready{opacity:1;transform:scale(1)}
+#pressStartBtn:active{transform:scale(.97)}
+#skipIntroBtn{
+ margin-top:10px;background:none;border:0;color:#b8cfc0;
+ font-size:11px;letter-spacing:1px;cursor:pointer;opacity:.8;
+}
+
+/* Menu overlay */
 #overlay{
- position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+ position:fixed;inset:0;display:none;align-items:center;justify-content:center;
  background:linear-gradient(rgba(6,14,12,.76),rgba(6,14,12,.92));z-index:10;padding:12px;
 }
 #overlay .card{
@@ -112,7 +177,6 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 }
 #overlay h1{margin:0;font-size:21px;letter-spacing:1.1px;color:var(--gold)}
 #overlay .tag{font-size:10px;letter-spacing:2px;opacity:.75;margin-top:4px}
-#overlay p{font-size:12px;color:#d6e3d8;line-height:1.52;margin:10px 0}
 .modeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
 .modeBtn{
  padding:9px 4px;border-radius:10px;border:1px solid var(--line);
@@ -141,10 +205,6 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
  padding:13px 18px;border-radius:12px;font-size:13.5px;font-weight:850;letter-spacing:1px;cursor:pointer;
 }
 #overlay button.primary:active{transform:scale(.98);background:#b37c2f}
-.introLine{
- font-style:italic;color:#f3d28a;font-size:11.5px;
- border-left:2px solid var(--gold);padding-left:9px;text-align:left;margin:8px 0 10px;
-}
 @media(max-width:640px){
  .brand{font-size:11px}.stats{gap:4px}.stat{min-width:44px}.stat b{font-size:16px}
  #hint{bottom:112px;font-size:10px}
@@ -160,7 +220,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 <div id="top">
  <div class="panel">
   <div class="brand">RESERVA DA PEDRA FERIDA</div>
-  <div class="sub" id="hudModeSub">MODO 1 VS 3 · ALVO: 150 PTS</div>
+  <div class="sub" id="hudModeSub">MODO 1 VS 3 · RONDA 90S</div>
  </div>
  <div class="stats">
   <div class="panel stat"><b id="score">0</b><small>PONTOS</small></div>
@@ -190,15 +250,25 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 <div id="message"></div>
 <div id="hint">Arrasta para mirar · Larga para disparar · Toca 1–5 para mudar de posto</div>
 
+<!-- Ecrã de Intro + Press Start -->
+<div id="introScreen">
+ <div class="introCard">
+  <div class="introBadge">ANIMAÇÃO DE ABERTURA · RESERVA VOXEL</div>
+  <div class="introTitle">RESERVA DA PEDRA FERIDA</div>
+  <div class="creatorLine">CRIADO POR <b>IN'TRUJA</b></div>
+  <div class="introAnimBar"><div class="introAnimFill"></div></div>
+  <button id="pressStartBtn">PRESS START</button>
+  <button id="skipIntroBtn">SALTAR ANIMAÇÃO</button>
+ </div>
+</div>
+
+<!-- Menu de Modos, Instruções e Classificação -->
 <div id="overlay">
  <div class="card">
   <h1 id="ovTitle">RESERVA DA PEDRA FERIDA</h1>
-  <div class="tag" id="ovTag">BRASÃO VOXEL · INTRO &amp; MENU DE CAÇADA</div>
-  <div class="introLine" id="ovIntro">
-   "Na névoa da Pedra Ferida, os bandos cruzam o céu sobre a lagoa e os caçadores disputam cada posto antes do soar da corneta."
-  </div>
+  <div class="tag" id="ovTag">MENU PRINCIPAL · CONFRONTO 1 VS 3</div>
 
-  <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">ESCOLHE O CONFRONTO</div>
+  <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">MODO DE CONFRONTO</div>
   <div class="modeGrid" id="modeGrid">
    <button class="modeBtn" data-ai="1">1 vs 1</button>
    <button class="modeBtn" data-ai="2">1 vs 2</button>
@@ -212,14 +282,14 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
   </div>
 
   <div class="boxPane" id="paneRules">
-   <b>4 Patos:</b><br>
+   <b>4 Patos (chegam em bandos por vários setores):</b><br>
    • <b>Pato Comum:</b> +10 pts<br>
    • <b>Pato-Real (colar branco):</b> +20 pts<br>
    • <b>Pato Dourado:</b> +35 pts<br>
-   • <b>Pato Neblina (escuro):</b> +15 pts e <b>bloqueia a mira dos rivais por 3.5s</b><br><br>
-   <b>Proibido abater (perda de pontos):</b><br>
+   • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br><br>
+   <b>Proibido abater (penalização):</b><br>
    • <b>Coruja:</b> −25 pts · <b>Cegonha:</b> −30 pts · <b>Pombo:</b> −15 pts<br><br>
-   <b>Regras:</b> 90s · 40 balas (carregador de 5, recarga 2.5s) · máx. 2 caçadores por posto · quem atingir <b>150 pts</b> ou tiver mais pontos no fim lidera a classificação.
+   <b>Regras:</b> a ronda termina <b>apenas ao fim dos 90s</b> (vence quem tiver mais pontos) · 40 balas (carregador de 5, recarga 2.5s) · máx. 2 caçadores por posto.
   </div>
 
   <div class="boxPane" id="paneRank" style="display:none">
@@ -228,7 +298,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
    <div id="highScoresList"></div>
   </div>
 
-  <button id="play" class="primary">INICIAR CAÇADA (1 VS 3)</button>
+  <button id="play" class="primary">ENTRAR NA CAÇADA (90S)</button>
  </div>
 </div>
 
@@ -292,9 +362,9 @@ installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();a
 const root=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ab9b0);
-scene.fog=new THREE.FogExp2(0x9ab9b0,0.0026);
+scene.fog=new THREE.FogExp2(0x9ab9b0,0.0024);
 
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,420);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,440);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
@@ -305,7 +375,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.08;
 root.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd9f0ec,0x384a29,1.5));
+scene.add(new THREE.HemisphereLight(0xd9f0ec,0x384a29,1.52));
 const sun=new THREE.DirectionalLight(0xffe6ba,2.35);
 sun.position.set(-85,115,65);
 sun.castShadow=true;
@@ -350,10 +420,10 @@ function addVoxel(parent,x,y,z,sx,sy,sz,material,cast=true,receive=true){
 const world=new THREE.Group();
 scene.add(world);
 
-const WORLD_HALF=120;
+const WORLD_HALF=126;
 const cellSize=6;
 const gridCount=Math.floor((WORLD_HALF*2)/cellSize);
-const terrainGeo=new THREE.BoxGeometry(cellSize,3.2,cellSize);
+const terrainGeo=new THREE.BoxGeometry(cellSize,3.6,cellSize);
 const terrainInst=new THREE.InstancedMesh(terrainGeo,mats.grassA,gridCount*gridCount);
 terrainInst.receiveShadow=true;
 
@@ -362,6 +432,7 @@ const cGrassA=new THREE.Color(0x3d6631);
 const cGrassB=new THREE.Color(0x4c773c);
 const cSand=new THREE.Color(0xbba670);
 const cPeak=new THREE.Color(0x36572b);
+const cRidgeRock=new THREE.Color(0x565c55);
 const cScar=new THREE.Color(0x574840);
 
 const SCAR_X=-26, SCAR_Z=-48;
@@ -372,18 +443,20 @@ for(let gx=0;gx<gridCount;gx++){
  for(let gz=0;gz<gridCount;gz++){
   const wx=-WORLD_HALF+(gx+0.5)*cellSize;
   const wz=-WORLD_HALF+(gz+0.5)*cellSize;
-  const distEdge=Math.max(Math.abs(wx),Math.abs(wz));
+  const radial=Math.hypot(wx,wz);
+  const valleyWave=0.5+0.5*Math.sin(wx*0.042)*Math.cos(wz*0.042);
   const distScar=Math.hypot(wx-SCAR_X,wz-SCAR_Z);
   const distLake=Math.hypot(wx-LAKE_X,wz-LAKE_Z);
 
-  let h=Math.sin(wx*0.035)*Math.cos(wz*0.035)*1.1;
-  let col=cGrassA;
+  let h=Math.sin(wx*0.032)*Math.cos(wz*0.032)*1.05;
+  let col=((gx+gz)&1)===0?cGrassB:cGrassA;
 
-  if(distEdge>86){
-   h+=3.5+((distEdge-86)/34)*22+Math.sin(wx*0.07)*3+Math.cos(wz*0.07)*3;
-   col=cPeak;
-  }else if(((gx+gz)&1)===0){
-   col=cGrassB;
+  if(radial>72){
+   const t=Math.min(1,(radial-72)/54);
+   const smoothCurve=t*t*(3-2*t);
+   const ridgeHeight=(8+valleyWave*14)+Math.sin(wx*0.055+wz*0.04)*2.6;
+   h+=smoothCurve*ridgeHeight;
+   col=smoothCurve>0.62?cRidgeRock:cPeak;
   }
 
   if(distScar<26){
@@ -399,7 +472,7 @@ for(let gx=0;gx<gridCount;gx++){
    col=cSand;
   }
 
-  dummy.position.set(wx,h-1.6,wz);
+  dummy.position.set(wx,h-1.8,wz);
   dummy.scale.set(1,1,1);
   dummy.updateMatrix();
   terrainInst.setMatrixAt(idx,dummy.matrix);
@@ -518,10 +591,10 @@ for(let i=0;i<70;i++){
 
 const birds=[];
 const DUCK_TYPES={
- comum:{kind:'duck',sub:'comum',label:'PATO COMUM',pts:10,body:0x7d5630,head:0x2d6646,collar:0xc9ae79,wing:0x6b4928,bill:0xe8a838},
- real:{kind:'duck',sub:'real',label:'PATO-REAL',pts:20,body:0x6e4b28,head:0x137050,collar:0xf6f9f7,wing:0x276385,bill:0xf2ba44},
- dourado:{kind:'duck',sub:'dourado',label:'PATO DOURADO',pts:35,body:0xc98a22,head:0x8f5314,collar:0xfff0b8,wing:0xe8b438,bill:0xffcf54},
- neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:15,body:0x39444a,head:0x222a30,collar:0x8da0ab,wing:0x4b5b66,bill:0x9eb2bd,jamAI:true}
+ comum:{kind:'duck',sub:'comum',label:'PATO COMUM',pts:10,body:0x7d5630,bodyDark:0x593c20,head:0x326b49,collar:0xc9ae79,wing:0x6b4928,bill:0xe8a838},
+ real:{kind:'duck',sub:'real',label:'PATO-REAL',pts:20,body:0x6e4b28,bodyDark:0x4f341a,head:0x137050,collar:0xf6f9f7,wing:0x276385,bill:0xf2ba44},
+ dourado:{kind:'duck',sub:'dourado',label:'PATO DOURADO',pts:35,body:0xc98a22,bodyDark:0x9c6514,head:0x8f5314,collar:0xfff0b8,wing:0xe8b438,bill:0xffcf54},
+ neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:15,body:0x39444a,bodyDark:0x262e33,head:0x222a30,collar:0x9bb0bd,wing:0x4b5b66,bill:0xaec2ce,jamsOthers:true}
 };
 const FORBIDDEN_TYPES={
  coruja:{kind:'forbidden',sub:'coruja',label:'CORUJA (PROIBIDO!)',pts:-25,body:0x8c6d4a,belly:0xe3d2b6,wing:0x694f33,accent:0xf5b82e},
@@ -535,27 +608,35 @@ function buildBirdMesh(spec){
  const g=new THREE.Group();
  if(spec.kind==='duck'){
   const bodyM=new THREE.MeshStandardMaterial({color:spec.body,roughness:.8});
-  const headM=new THREE.MeshStandardMaterial({color:spec.head,roughness:.55});
-  const collarM=new THREE.MeshStandardMaterial({color:spec.collar,roughness:.65});
-  const wingM=new THREE.MeshStandardMaterial({color:spec.wing,roughness:.7});
+  const darkM=new THREE.MeshStandardMaterial({color:spec.bodyDark,roughness:.84});
+  const headM=new THREE.MeshStandardMaterial({color:spec.head,roughness:.5});
+  const collarM=new THREE.MeshStandardMaterial({color:spec.collar,roughness:.62});
+  const wingM=new THREE.MeshStandardMaterial({color:spec.wing,roughness:.68});
   const billM=new THREE.MeshStandardMaterial({color:spec.bill,roughness:.5});
 
-  addVoxel(g,0,0,0,1.16,0.52,0.72,bodyM);
-  addVoxel(g,0.48,-0.04,0,0.38,0.46,0.64,collarM);
-  addVoxel(g,0.44,0.22,0,0.36,0.14,0.5,collarM);
-  addVoxel(g,-0.68,0.1,0,0.34,0.22,0.46,bodyM);
-  addVoxel(g,0.48,0.38,0,0.3,0.26,0.42,headM);
+  addVoxel(g,0,0,0,1.18,0.52,0.74,bodyM);
+  addVoxel(g,-0.12,0.24,0,0.88,0.15,0.56,darkM);
+  addVoxel(g,0.5,-0.04,0,0.38,0.48,0.66,collarM);
+  addVoxel(g,0.44,0.22,0,0.36,0.15,0.52,collarM);
+  addVoxel(g,-0.7,0.1,0,0.34,0.22,0.48,darkM);
+  addVoxel(g,0.48,0.38,0,0.3,0.28,0.42,headM);
   addVoxel(g,0.62,0.64,0,0.46,0.42,0.46,headM);
   addVoxel(g,1.0,0.58,0,0.38,0.15,0.26,billM);
   addVoxel(g,0.74,0.7,0.24,0.08,0.08,0.04,eyeMat);
   addVoxel(g,0.74,0.7,-0.24,0.08,0.08,0.04,eyeMat);
 
+  if(spec.sub==='dourado'){
+   addVoxel(g,0.58,0.92,0,0.26,0.16,0.18,billM);
+  }
+
   const wingL=new THREE.Group();wingL.position.set(0.06,0.22,0.38);
-  addVoxel(wingL,-0.08,0,0.34,0.64,0.12,0.66,wingM);
+  addVoxel(wingL,-0.08,0,0.34,0.66,0.12,0.66,wingM);
+  addVoxel(wingL,-0.16,0.02,0.64,0.46,0.1,0.14,collarM);
   g.add(wingL);
 
   const wingR=new THREE.Group();wingR.position.set(0.06,0.22,-0.38);
-  addVoxel(wingR,-0.08,0,-0.34,0.64,0.12,0.66,wingM);
+  addVoxel(wingR,-0.08,0,-0.34,0.66,0.12,0.66,wingM);
+  addVoxel(wingR,-0.16,0.02,-0.64,0.46,0.1,0.14,collarM);
   g.add(wingR);
   g.userData={wingL,wingR,spec};
  }else{
@@ -594,6 +675,13 @@ function buildBirdMesh(spec){
  return g;
 }
 
+const SECTORS=[
+ {name:'Lagoa',cx:16,cz:-22,rx:28,rz:24,yMin:11,yMax:19},
+ {name:'Pedra Ferida',cx:-26,cz:-48,rx:26,rz:22,yMin:15,yMax:24},
+ {name:'Bosque Sul',cx:-18,cz:22,rx:30,rz:24,yMin:10,yMax:17},
+ {name:'Mata Leste',cx:34,cz:16,rx:28,rz:26,yMin:11,yMax:20}
+];
+
 function pickBirdSpec(){
  const r=Math.random();
  if(r<0.28)return DUCK_TYPES.comum;
@@ -605,36 +693,52 @@ function pickBirdSpec(){
  return FORBIDDEN_TYPES.pombo;
 }
 
-function spawnBird(forcedSpec=null){
+function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0){
  const spec=forcedSpec||pickBirdSpec();
  const b=buildBirdMesh(spec);
- const centerX=(Math.random()-0.5)*48;
- const centerZ=-35+(Math.random()-0.5)*36;
- const radiusX=26+Math.random()*26;
- const radiusZ=22+Math.random()*24;
- const baseY=11+Math.random()*12;
- const angle=Math.random()*Math.PI*2;
  const dir=Math.random()<0.5?1:-1;
  const angularSpeed=(0.14+Math.random()*0.07)*dir;
+ const angle=Math.random()*Math.PI*2+offsetAngle;
+ const baseY=sector.yMin+Math.random()*(sector.yMax-sector.yMin)+offsetY;
 
  Object.assign(b.userData,{
-  centerX,centerZ,radiusX,radiusZ,baseY,angle,angularSpeed,
-  bobAmp:0.65+Math.random()*0.55,
+  centerX:sector.cx,centerZ:sector.cz,
+  radiusX:sector.rx,radiusZ:sector.rz,
+  baseY,angle,angularSpeed,
+  bobAmp:0.65+Math.random()*0.5,
   phase:Math.random()*Math.PI*2
  });
 
- b.position.set(centerX+Math.cos(angle)*radiusX,baseY,centerZ+Math.sin(angle)*radiusZ);
+ b.position.set(
+  sector.cx+Math.cos(angle)*sector.rx,
+  baseY,
+  sector.cz+Math.sin(angle)*sector.rz
+ );
  scene.add(b);
  birds.push(b);
 }
 
-for(let i=0;i<14;i++){
- if(i<3)spawnBird(DUCK_TYPES.comum);
- else if(i<6)spawnBird(DUCK_TYPES.real);
- else if(i<8)spawnBird(DUCK_TYPES.dourado);
- else if(i<10)spawnBird(DUCK_TYPES.neblina);
- else spawnBird();
+function spawnFlock(size=4){
+ const sector=SECTORS[Math.floor(Math.random()*SECTORS.length)];
+ for(let i=0;i<size;i++){
+  if(birds.length>=20)break;
+  spawnBirdInSector(sector,null,i*0.18,(i%2===0?0.7:-0.7));
+ }
 }
+
+function seedInitialFlocks(){
+ while(birds.length){
+  scene.remove(birds.pop());
+ }
+ SECTORS.forEach(sec=>{
+  spawnBirdInSector(sec,DUCK_TYPES.comum,0,0);
+  spawnBirdInSector(sec,DUCK_TYPES.real,0.22,1.1);
+  spawnBirdInSector(sec,DUCK_TYPES.neblina,0.44,-0.8);
+ });
+ spawnBirdInSector(SECTORS[1],DUCK_TYPES.dourado,0.12,1.6);
+ spawnBirdInSector(SECTORS[0],FORBIDDEN_TYPES.cegonha,0.35,0.5);
+}
+seedInitialFlocks();
 
 function makeVoxelHunter(shirtHex,hatHex,label){
  const g=new THREE.Group();
@@ -651,7 +755,7 @@ function makeVoxelHunter(shirtHex,hatHex,label){
  addVoxel(g,0,2.68,0,0.78,0.2,0.78,hatMat);
  addVoxel(g,0,2.85,0,0.48,0.22,0.48,hatMat);
  addVoxel(g,0.42,1.55,0.35,0.14,0.16,1.05,gunMat);
- g.userData={name:label,score:0,postId:1,aimTimer:1+Math.random()*2,shotTimer:2.2+Math.random()*2.5};
+ g.userData={name:label,score:0,postId:1,aimTimer:1+Math.random()*2,shotTimer:2.4+Math.random()*2.5};
  return g;
 }
 
@@ -668,8 +772,7 @@ const CLIP_SIZE=5;
 const RELOAD_MS=2500;
 const ROUND_SECONDS=90;
 const MAX_PER_POST=2;
-const WIN_TARGET=150;
-const RANK_KEY='pedra_ferida_ranking_v1';
+const RANK_KEY='pedra_ferida_ranking_v2';
 
 let aiCount=3;
 let activeAI=[];
@@ -682,6 +785,9 @@ let reloading=false;
 let reloadStart=0;
 let reloadTimer=null;
 let msgTimer=null;
+let flockTimer=null;
+
+let playerAimBlockedUntil=0;
 let aiAimBlockedUntil=0;
 
 let activePostId=1;
@@ -697,7 +803,7 @@ function loadRanking(){
   }
  }catch(_){}
  return [
-  {name:'Caçador Mestre',pts:150,mode:'1 vs 3'},
+  {name:'Caçador Mestre',pts:145,mode:'1 vs 3'},
   {name:'Vigia da Lagoa',pts:115,mode:'1 vs 2'},
   {name:'Rastreador Sul',pts:85,mode:'1 vs 1'},
   {name:'Olho de Falésia',pts:60,mode:'1 vs 4'}
@@ -706,7 +812,7 @@ function loadRanking(){
 
 function saveRankingEntry(pts){
  const list=loadRanking();
- list.push({name:'Tu (Jogador)',pts,mode:'1 vs '+aiCount,date:new Date().toLocaleDateString('pt-PT')});
+ list.push({name:'Tu (Jogador)',pts,mode:'1 vs '+aiCount});
  list.sort((a,b)=>b.pts-a.pts);
  const top=list.slice(0,5);
  try{localStorage.setItem(RANK_KEY,JSON.stringify(top));}catch(_){}
@@ -719,7 +825,7 @@ function renderRankingUI(){
  activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false}));
  rows.sort((a,b)=>b.pts-a.pts);
 
- standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CLASSIFICAÇÃO DESTA CAÇADA (META '+WIN_TARGET+' PTS)</div>'+
+ standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CLASSIFICAÇÃO DA RONDA (90S)</div>'+
   rows.map((r,i)=>'<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+r.name+'</span><b>'+r.pts+' pts</b></div>').join('');
 
  const top=loadRanking();
@@ -770,9 +876,11 @@ function selectPost(postId){
 }
 
 function stepAIHunters(dt,now){
- const jammed=now<aiAimBlockedUntil;
- document.getElementById('jamBadge').style.display=jammed?'block':'none';
- document.getElementById('cross').classList.toggle('jammed',jammed);
+ const playerJammed=now<playerAimBlockedUntil;
+ const aiJammed=now<aiAimBlockedUntil;
+
+ document.getElementById('jamBadge').style.display=playerJammed?'block':'none';
+ document.getElementById('cross').classList.toggle('jammed',playerJammed);
 
  activeAI.forEach(ai=>{
   ai.userData.aimTimer-=dt;
@@ -781,20 +889,20 @@ function stepAIHunters(dt,now){
   const targetAngle=Math.atan2(LAKE_X-ai.position.x,LAKE_Z-ai.position.z)+Math.sin(now*0.001+ai.userData.postId)*0.45;
   ai.rotation.y=targetAngle;
 
-  if(!jammed && ai.userData.shotTimer<=0){
-   ai.userData.shotTimer=3.2+Math.random()*3.0;
+  if(!aiJammed && ai.userData.shotTimer<=0){
+   ai.userData.shotTimer=3.4+Math.random()*3.0;
    const duckTargets=birds.filter(b=>b.userData.spec && b.userData.spec.kind==='duck');
-   if(duckTargets.length && Math.random()<0.65){
+   if(duckTargets.length && Math.random()<0.62){
     const pick=duckTargets[Math.floor(Math.random()*duckTargets.length)];
     ai.userData.score+=pick.userData.spec.pts;
-    if(pick.userData.spec.jamAI){
+    if(pick.userData.spec.jamsOthers){
+     playerAimBlockedUntil=now+3500;
      aiAimBlockedUntil=now+3500;
+     say('PATO NEBLINA POR '+ai.userData.name+' · MIRA INIBIDA!',1300);
     }
     scene.remove(pick);
     birds.splice(birds.indexOf(pick),1);
-    setTimeout(()=>{if(playing)spawnBird();},900);
     updateHUD();
-    checkWinCondition('IA');
    }
   }
 
@@ -842,7 +950,7 @@ function updateHUD(){
  document.getElementById('score').textContent=playerScore;
  document.getElementById('time').textContent=timeLeft;
  document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
- document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · META '+WIN_TARGET+' PTS';
+ document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 90S';
 }
 
 function say(txt,dur=1050){
@@ -869,6 +977,13 @@ function tone(freq,dur,type='sine',vol=0.12){
  o.connect(g).connect(audioCtx.destination);
  o.start();o.stop(audioCtx.currentTime+dur);
 }
+function introSound(){
+ ensureAudio();
+ if(!soundOn||!audioCtx)return;
+ tone(220,0.28,'triangle',0.09);
+ setTimeout(()=>tone(330,0.34,'triangle',0.09),180);
+ setTimeout(()=>tone(440,0.45,'sine',0.08),360);
+}
 function shotSound(){
  if(!soundOn||!audioCtx)return;
  const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.22,audioCtx.sampleRate);
@@ -888,7 +1003,28 @@ document.getElementById('sound').onclick=()=>{
  document.getElementById('sound').textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';
 };
 
+const introScreen=document.getElementById('introScreen');
+const pressStartBtn=document.getElementById('pressStartBtn');
+const skipIntroBtn=document.getElementById('skipIntroBtn');
 const overlay=document.getElementById('overlay');
+
+setTimeout(()=>{
+ pressStartBtn.classList.add('ready');
+},1400);
+
+function openMainMenuFromIntro(){
+ introSound();
+ if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
+ introScreen.classList.add('hidden');
+ setTimeout(()=>{
+  introScreen.style.display='none';
+  overlay.style.display='flex';
+ },380);
+}
+
+pressStartBtn.onclick=openMainMenuFromIntro;
+skipIntroBtn.onclick=openMainMenuFromIntro;
+
 document.getElementById('menuBtn').onclick=()=>{
  playing=false;
  reloading=false;
@@ -905,7 +1041,8 @@ document.querySelectorAll('.modeBtn').forEach(btn=>{
  btn.onclick=()=>{
   aiCount=Number(btn.dataset.ai);
   document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('active',b===btn));
-  document.getElementById('play').textContent='INICIAR CAÇADA (1 VS '+aiCount+')';
+  document.getElementById('ovTag').textContent='MENU PRINCIPAL · CONFRONTO 1 VS '+aiCount;
+  document.getElementById('play').textContent='ENTRAR NA CAÇADA (1 VS '+aiCount+')';
   updateHUD();
  };
 });
@@ -920,7 +1057,7 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
  };
 });
 
-function finishRound(reasonText){
+function finishRoundAt90s(){
  if(!playing)return;
  playing=false;
  reloading=false;
@@ -929,25 +1066,10 @@ function finishRound(reasonText){
  saveRankingEntry(playerScore);
  renderRankingUI();
  document.querySelector('.tabBtn[data-tab="rank"]').click();
- document.getElementById('ovTitle').textContent=reasonText;
+ document.getElementById('ovTitle').textContent='FIM DA RONDA (90S)';
  document.getElementById('ovTag').textContent='PONTUAÇÃO FINAL: '+playerScore+' PTS · MODO 1 VS '+aiCount;
- document.getElementById('play').textContent='NOVA CAÇADA (1 VS '+aiCount+')';
+ document.getElementById('play').textContent='NOVA CAÇADA (90S)';
  overlay.style.display='flex';
-}
-
-function checkWinCondition(actor){
- if(playerScore>=WIN_TARGET){
-  finishRound('VITÓRIA! ATINGISTE '+WIN_TARGET+' PTS');
-  return true;
- }
- if(actor==='IA'){
-  const leader=activeAI.find(ai=>ai.userData.score>=WIN_TARGET);
-  if(leader){
-   finishRound(leader.userData.name+' ATINGIU '+WIN_TARGET+' PTS');
-   return true;
-  }
- }
- return false;
 }
 
 const raycaster=new THREE.Raycaster();
@@ -999,11 +1121,11 @@ function shoot(){
    if(spec.kind==='duck'){
     crossEl.classList.add('hit');
     setTimeout(()=>crossEl.classList.remove('hit'),160);
-    if(spec.jamAI){
+    if(spec.jamsOthers){
      aiAimBlockedUntil=performance.now()+3500;
-     say(spec.label+' +' +spec.pts+' · MIRA IA BLOQUEADA!',1350);
+     say(spec.label+' +'+spec.pts+' · MIRA DOS RIVAIS INIBIDA!',1350);
     }else{
-     say(spec.label+' +' +spec.pts+' PTS!');
+     say(spec.label+' +'+spec.pts+' PTS!');
     }
     tone(520,0.12,'triangle',0.12);
    }else{
@@ -1013,8 +1135,7 @@ function shoot(){
 
    scene.remove(obj);
    birds.splice(birds.indexOf(obj),1);
-   setTimeout(()=>{if(playing)spawnBird();},900);
-   checkWinCondition('PLAYER');
+   if(birds.length<8)spawnFlock(4);
   }
  }
 
@@ -1055,12 +1176,15 @@ function resetRound(){
  clipAmmo=CLIP_SIZE;
  reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
  reloading=false;
+ playerAimBlockedUntil=0;
  aiAimBlockedUntil=0;
  reloadWrap.style.opacity=0;
  reloadBar.style.width='0%';
  document.getElementById('jamBadge').style.display='none';
  document.getElementById('cross').classList.remove('jammed');
  clearTimeout(reloadTimer);
+
+ seedInitialFlocks();
 
  activeAI=ALL_AI.slice(0,aiCount);
  ALL_AI.forEach((h,idx)=>{
@@ -1088,7 +1212,7 @@ document.getElementById('play').onclick=()=>{
  resetRound();
  playing=true;
  overlay.style.display='none';
- say('MODO 1 VS '+aiCount+' · META '+WIN_TARGET+' PTS');
+ say('CAÇADA INICIADA · 90S');
 };
 
 setInterval(()=>{
@@ -1097,10 +1221,14 @@ setInterval(()=>{
   timeLeft--;
   updateHUD();
   if(timeLeft===0){
-   finishRound('TEMPO ESGOTADO (90S)');
+   finishRoundAt90s();
   }
  }
 },1000);
+
+flockTimer=setInterval(()=>{
+ if(playing)spawnFlock(4);
+},6500);
 
 let prev=performance.now();
 function loop(now){
