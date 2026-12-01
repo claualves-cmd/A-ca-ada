@@ -5,13 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0d1714">
 <meta name="mobile-web-app-capable" content="yes">
-<title>CAÇADA AOS PATOS — Voxel 3D</title>
+<title>RESERVA DA PEDRA FERIDA — Caçada aos Patos Voxel 3D</title>
 <style>
 :root{
  --gold:#efb94c;
  --glass:rgba(8,18,16,.82);
  --line:rgba(255,255,255,.16);
- --ok:#49b675;
  --warn:#e0634b;
 }
 *{box-sizing:border-box}
@@ -25,7 +24,7 @@ html,body{
 canvas{display:block}
 #vignette{
  position:fixed;inset:0;pointer-events:none;
- background:radial-gradient(ellipse at center,transparent 46%,rgba(0,0,0,.34) 100%);
+ background:radial-gradient(ellipse at center,transparent 46%,rgba(0,0,0,.32) 100%);
 }
 #top{
  position:fixed;top:12px;left:12px;right:12px;
@@ -38,7 +37,7 @@ canvas{display:block}
  padding:9px 12px;box-shadow:0 8px 26px rgba(0,0,0,.38);
 }
 .brand{font-weight:900;letter-spacing:1.4px;font-size:13px;color:var(--gold)}
-.sub{font-size:10px;opacity:.75;letter-spacing:1.5px;margin-top:2px}
+.sub{font-size:10px;opacity:.78;letter-spacing:1.3px;margin-top:2px}
 .stats{display:flex;gap:6px}
 .stat{text-align:center;min-width:56px}
 .stat b{display:block;font-size:19px;line-height:1.15;font-variant-numeric:tabular-nums}
@@ -56,7 +55,7 @@ canvas{display:block}
 .post:active{transform:scale(.95)}
 .post.active{background:#9f6e27;border-color:#ffe19c;color:#fff}
 .post.full{opacity:.42;border-color:rgba(224,99,75,.55)}
-#postsInfo{font-size:10px;color:#d6e4d8;opacity:.85;line-height:1.35}
+#postsInfo{font-size:10px;color:#d6e4d8;opacity:.88;line-height:1.35}
 #right{
  position:fixed;right:12px;bottom:14px;
  display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:2;
@@ -98,12 +97,12 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
  background:linear-gradient(rgba(6,14,12,.72),rgba(6,14,12,.88));z-index:10;
 }
 #overlay .card{
- width:min(90vw,420px);padding:24px;
+ width:min(90vw,425px);padding:24px;
  background:rgba(10,22,19,.95);border:1px solid rgba(255,255,255,.2);
  border-radius:20px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.65);
 }
-#overlay h1{margin:0;font-size:25px;letter-spacing:1.5px;color:var(--gold)}
-#overlay .tag{font-size:10px;letter-spacing:2px;opacity:.72;margin-top:4px}
+#overlay h1{margin:0;font-size:23px;letter-spacing:1.2px;color:var(--gold)}
+#overlay .tag{font-size:10px;letter-spacing:2px;opacity:.75;margin-top:5px}
 #overlay p{font-size:12.5px;color:#d6e3d8;line-height:1.58;margin:12px 0}
 #overlay .rules{
  text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
@@ -115,7 +114,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 }
 #overlay button.primary:active{transform:scale(.98);background:#b37c2f}
 @media(max-width:640px){
- .brand{font-size:11.5px}.stats{gap:4px}.stat{min-width:46px}.stat b{font-size:16.5px}
+ .brand{font-size:11px}.stats{gap:4px}.stat{min-width:46px}.stat b{font-size:16.5px}
  #hint{bottom:112px;font-size:10px}
  #posts{grid-template-columns:repeat(5,32px);gap:4px}
  .post{padding:6px 0;font-size:11px}
@@ -128,8 +127,8 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 
 <div id="top">
  <div class="panel">
-  <div class="brand">CAÇADA AOS PATOS</div>
-  <div class="sub" id="mapLabel">MAPA 1 · VALE VOXEL GIGANTE</div>
+  <div class="brand">RESERVA DA PEDRA FERIDA</div>
+  <div class="sub">CAÇADA AOS PATOS · MUNDO VOXEL GIGANTE</div>
  </div>
  <div class="stats">
   <div class="panel stat"><b id="time">90</b><small>TEMPO</small></div>
@@ -159,697 +158,31 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 
 <div id="overlay">
  <div class="card">
-  <h1 id="ovTitle">CAÇADA AOS PATOS</h1>
-  <div class="tag">VOXEL 3D · FASE INICIAL</div>
-  <p>Mapa 3D gigante em estilo voxel detalhado com <b>5 postos de caça</b>. Tu + <b>3 caçadores IA</b> na floresta.</p>
+  <h1 id="ovTitle">RESERVA DA PEDRA FERIDA</h1>
+  <div class="tag">MUNDO VOXEL 3D GIGANTE · 1.ª RESERVA</div>
+  <p>Explora a <b>Reserva da Pedra Ferida</b> num mapa voxel 3D gigante com <b>5 postos de caça</b>, tu e <b>3 caçadores IA</b>.</p>
   <div class="rules">
-   • <b>Postos 1 a 5:</b> toca no número para trocar de posto (máximo <b>2 caçadores por posto</b>).<br>
-   • <b>Vista:</b> caças na 1.ª pessoa e vês os outros caçadores voxel no mapa.<br>
-   • <b>Tempo &amp; Munição:</b> <b>90s</b> por caçada · <b>40 balas</b> no total · carregador de <b>5</b> (recarga em <b>2.5s</b>).<br>
-   • <b>Pontuação e classificação:</b> por definir em breve.
+   • <b>Cenário:</b> falésias da Pedra Ferida, lagoa, bosque em clusters de blocos, juncos e cabana voxel.<br>
+   • <b>Patos voxel detalhados:</b> colar branco no pescoço, cabeça verde-esmeralda, espelho azul nas asas, penas escalonadas e pés laranja.<br>
+   • <b>Postos 1 a 5:</b> toca no número para trocar de posto (máximo <b>2 caçadores por posto</b>, sem placas a tapar a mira).<br>
+   • <b>Tempo &amp; Munição:</b> <b>90s</b> · <b>40 balas</b> no total · carregador de <b>5</b> (recarga em <b>2.5s</b>).
   </div>
-  <button id="play" class="primary">COMEÇAR CAÇADA (90S)</button>
+  <button id="play" class="primary">ENTRAR NA RESERVA (90S)</button>
  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
-// Ícone + manifesto leve para instalação no Android
 function buildAppIcon(size=192){
  const c=document.createElement('canvas');c.width=c.height=size;
  const ctx=c.getContext('2d');
  ctx.fillStyle='#0e2119';ctx.fillRect(0,0,size,size);
  const u=size/16;
- // Fundo voxel
- ctx.fillStyle='#1c3b2c';ctx.fillRect(u*2,u*11,u*12,u*3);
- ctx.fillStyle='#2a6f82';ctx.fillRect(u*8,u*9,u*6,u*2);
- // Pato voxel
+ ctx.fillStyle='#5c4f46';ctx.fillRect(u*2,u*10,u*5,u*4);
+ ctx.fillStyle='#1c3b2c';ctx.fillRect(u*7,u*11,u*7,u*3);
+ ctx.fillStyle='#2a6f82';ctx.fillRect(u*9,u*9,u*5,u*2);
  ctx.fillStyle='#8a6238';ctx.fillRect(u*4,u*6,u*6,u*3);
  ctx.fillStyle='#c9ae78';ctx.fillRect(u*9,u*6,u*2,u*3);
  ctx.fillStyle='#176b4f';ctx.fillRect(u*9,u*3,u*3,u*3);
- ctx.fillStyle='#efb94c';ctx.fillRect(u*12,u*4,u*2,u*1.5);
- ctx.fillStyle='#ffffff';ctx.fillRect(u*10.5,u*3.6,u*1,u*1);
- ctx.fillStyle='#090d0b';ctx.fillRect(u*11,u*3.8,u*0.5,u*0.6);
- return c.toDataURL('image/png');
-}
-try{
- const icon=buildAppIcon(192);
- const link=document.createElement('link');link.rel='icon';link.type='image/png';link.href=icon;document.head.appendChild(link);
- const manifest={
-  name:'Caçada aos Patos 3D',short_name:'Caçada Patos',
-  start_url:'.',display:'standalone',background_color:'#0d1714',theme_color:'#0d1714',
-  icons:[{src:icon,sizes:'192x192',type:'image/png'}]
- };
- const mLink=document.createElement('link');mLink.rel='manifest';
- mLink.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
- document.head.appendChild(mLink);
-}catch(_){}
-
-let deferredPrompt=null;
-const installBtn=document.getElementById('install');
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block';});
-installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none';};
-
-// Cena Three.js — Estilo Voxel Detalhado num Mapa Gigante
-const root=document.getElementById('game');
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x93b5ab);
-scene.fog=new THREE.FogExp2(0x93b5ab,0.0042);
-
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,320);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.08;
-root.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xd2ece8,0x374729,1.45));
-const sun=new THREE.DirectionalLight(0xffe4b5,2.3);
-sun.position.set(-55,75,40);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-95;sun.shadow.camera.right=95;
-sun.shadow.camera.top=95;sun.shadow.camera.bottom=-95;
-sun.shadow.camera.far=240;
-scene.add(sun);
-
-// Materiais voxel reutilizáveis
-const mats={
- grassA:new THREE.MeshStandardMaterial({color:0x3f6632,roughness:.92}),
- grassB:new THREE.MeshStandardMaterial({color:0x4b753b,roughness:.9}),
- dirt:new THREE.MeshStandardMaterial({color:0x6b5239,roughness:.95}),
- sand:new THREE.MeshStandardMaterial({color:0xb8a36c,roughness:.88}),
- water:new THREE.MeshStandardMaterial({color:0x2d7485,roughness:.22,metalness:.18,transparent:true,opacity:.88}),
- bark:new THREE.MeshStandardMaterial({color:0x5c3d24,roughness:.92}),
- barkDark:new THREE.MeshStandardMaterial({color:0x462d1a,roughness:.94}),
- leafA:new THREE.MeshStandardMaterial({color:0x254f2b,roughness:.86}),
- leafB:new THREE.MeshStandardMaterial({color:0x326336,roughness:.86}),
- leafC:new THREE.MeshStandardMaterial({color:0x44753d,roughness:.85}),
- rock:new THREE.MeshStandardMaterial({color:0x686e68,roughness:.9}),
- woodWall:new THREE.MeshStandardMaterial({color:0x7d5331,roughness:.88}),
- roof:new THREE.MeshStandardMaterial({color:0x3c2e24,roughness:.9}),
- postGold:new THREE.MeshStandardMaterial({color:0xd8a644,roughness:.45,metalness:.25}),
- postWood:new THREE.MeshStandardMaterial({color:0x4f3520,roughness:.88})
-};
-
-const boxGeo=new THREE.BoxGeometry(1,1,1);
-function addVoxel(parent,x,y,z,sx,sy,sz,material,cast=true,receive=true){
- const m=new THREE.Mesh(boxGeo,material);
- m.position.set(x,y,z);
- m.scale.set(sx,sy,sz);
- m.castShadow=cast;
- m.receiveShadow=receive;
- parent.add(m);
- return m;
-}
-
-// Mapa gigante em grelha de blocos voxel (156x156 unidades)
-const world=new THREE.Group();
-scene.add(world);
-
-const MAP_HALF=76;
-const cellSize=4;
-const gridCount=Math.floor((MAP_HALF*2)/cellSize);
-const terrainGeo=new THREE.BoxGeometry(cellSize,2.4,cellSize);
-const terrainInst=new THREE.InstancedMesh(terrainGeo,mats.grassA,gridCount*gridCount);
-terrainInst.receiveShadow=true;
-
-const dummy=new THREE.Object3D();
-const cA=new THREE.Color(0x3f6632);
-const cB=new THREE.Color(0x4f7a3e);
-const cSand=new THREE.Color(0xb8a36c);
-const cHill=new THREE.Color(0x35572b);
-
-let idx=0;
-for(let gx=0;gx<gridCount;gx++){
- for(let gz=0;gz<gridCount;gz++){
-  const wx=-MAP_HALF+(gx+0.5)*cellSize;
-  const wz=-MAP_HALF+(gz+0.5)*cellSize;
-  const distEdge=Math.max(Math.abs(wx),Math.abs(wz));
-  let h=0;
-  if(distEdge>54){
-   h=2.5+((distEdge-54)/22)*14+Math.sin(wx*0.09)*2.2+Math.cos(wz*0.09)*2.2;
-  }else{
-   h=Math.sin(wx*0.05)*Math.cos(wz*0.05)*0.85;
-  }
-  // Lagoa central-norte
-  const distLake=Math.hypot(wx-10,wz+22);
-  let col=cA;
-  if(distLake<16){
-   h=-1.6;
-   col=cSand;
-  }else if(distLake<19.5){
-   h=-0.35;
-   col=cSand;
-  }else if(distEdge>54){
-   col=cHill;
-  }else if(((gx+gz)&1)===0){
-   col=cB;
-  }
-  dummy.position.set(wx,h-1.2,wz);
-  dummy.scale.set(1,1,1);
-  dummy.updateMatrix();
-  terrainInst.setMatrixAt(idx,dummy.matrix);
-  terrainInst.setColorAt(idx,col);
-  idx++;
- }
-}
-terrainInst.instanceMatrix.needsUpdate=true;
-if(terrainInst.instanceColor)terrainInst.instanceColor.needsUpdate=true;
-world.add(terrainInst);
-
-// Superfície de água voxelizada na lagoa
-const lakeWater=new THREE.Mesh(new THREE.BoxGeometry(34,0.5,34),mats.water);
-lakeWater.position.set(10,-0.45,-22);
-lakeWater.receiveShadow=true;
-world.add(lakeWater);
-
-// Árvores voxel detalhadas com tronco, ramificações e copa em camadas de cubos
-function spawnVoxelTree(x,z,scale=1,seed=1){
- const t=new THREE.Group();
- t.position.set(x,0,z);
- t.scale.setScalar(scale);
- const hTrunk=4.8+(seed%3)*0.8;
- addVoxel(t,0,hTrunk*0.5,0,0.9,hTrunk,0.9,mats.bark);
- addVoxel(t,0.6,hTrunk*0.72,0.2,0.45,1.4,0.45,mats.barkDark);
- addVoxel(t,-0.6,hTrunk*0.66,-0.25,0.45,1.3,0.45,mats.barkDark);
-
- const layers=[
-  {y:hTrunk+0.4,w:4.4,d:4.4,h:1.3,m:mats.leafA},
-  {y:hTrunk+1.5,w:3.4,d:3.4,h:1.3,m:mats.leafB},
-  {y:hTrunk+2.5,w:2.2,d:2.2,h:1.2,m:mats.leafC}
- ];
- layers.forEach((L,i)=>{
-  addVoxel(t,0,L.y,0,L.w,L.h,L.d,L.m);
-  if(i===0){
-   addVoxel(t,1.4,L.y-0.1,0.8,1.5,0.9,1.5,mats.leafB);
-   addVoxel(t,-1.4,L.y-0.1,-0.9,1.5,0.9,1.5,mats.leafA);
-  }
- });
- world.add(t);
-}
-
-// 5 Postos de Caça no mapa (cada um comporta no máximo 2 caçadores)
-const POST_DEFS=[
- {id:1,name:'Posto 1 · Clareira Sul',pos:new THREE.Vector3(-18,2.2,24)},
- {id:2,name:'Posto 2 · Margem Oeste',pos:new THREE.Vector3(-28,2.2,-8)},
- {id:3,name:'Posto 3 · Miradouro Norte',pos:new THREE.Vector3(6,2.2,-42)},
- {id:4,name:'Posto 4 · Cais da Lagoa',pos:new THREE.Vector3(28,2.2,-12)},
- {id:5,name:'Posto 5 · Bosque Leste',pos:new THREE.Vector3(24,2.2,20)}
-];
-
-const postMarkers=[];
-POST_DEFS.forEach(p=>{
- const g=new THREE.Group();
- g.position.set(p.pos.x,0,p.pos.z);
- // Plataforma e marco voxel do posto
- addVoxel(g,0,0.25,0,4.2,0.5,4.2,mats.postWood);
- addVoxel(g,-1.7,1.3,-1.7,0.35,2.2,0.35,mats.postWood);
- addVoxel(g,1.7,1.3,-1.7,0.35,2.2,0.35,mats.postWood);
- addVoxel(g,0,2.55,-1.7,3.8,0.3,0.3,mats.postGold);
-
- // Placa numérica
- const cv=document.createElement('canvas');cv.width=128;cv.height=128;
- const ctx=cv.getContext('2d');
- ctx.fillStyle='#13221b';ctx.fillRect(0,0,128,128);
- ctx.strokeStyle='#efb94c';ctx.lineWidth=8;ctx.strokeRect(6,6,116,116);
- ctx.fillStyle='#ffe19c';ctx.font='bold 72px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillText(String(p.id),64,68);
- const badge=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide}));
- badge.position.set(0,2.55,-1.52);
- g.add(badge);
- world.add(g);
- postMarkers.push(g);
-});
-
-// Cabana voxel e rochedos detalhados no mapa gigante
-const cabin=new THREE.Group();cabin.position.set(-36,0,-28);
-addVoxel(cabin,0,1.6,0,6.5,3.2,5.5,mats.woodWall);
-addVoxel(cabin,0,3.6,0,7.2,0.7,6.2,mats.roof);
-addVoxel(cabin,0,4.2,0,5.2,0.6,4.2,mats.roof);
-addVoxel(cabin,0,4.7,0,3.0,0.5,2.4,mats.roof);
-addVoxel(cabin,0,1.0,2.82,1.3,2.0,0.2,mats.barkDark);
-world.add(cabin);
-
-for(let i=0;i<140;i++){
- const ang=(i*2.39996);
- const rad=16+((i*13)%54);
- const x=Math.cos(ang)*rad;
- const z=Math.sin(ang)*rad;
- const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<5.5);
- const inLake=Math.hypot(x-10,z+22)<18.5;
- const nearCabin=Math.hypot(x+36,z+28)<7;
- if(!nearPost && !inLake && !nearCabin){
-  spawnVoxelTree(x,z,0.85+((i%5)*0.14),i+1);
- }
-}
-
-for(let i=0;i<42;i++){
- const x=-46+((i*19)%92);
- const z=-46+((i*29)%92);
- if(Math.hypot(x-10,z+22)<17.5)continue;
- const rg=new THREE.Group();rg.position.set(x,0,z);
- addVoxel(rg,0,0.45,0,1.4,0.9,1.2,mats.rock);
- addVoxel(rg,0.5,0.25,0.3,0.9,0.5,0.8,mats.rock);
- world.add(rg);
-}
-
-// Patos voxel animados em voo
-const ducks=[];
-const duckMats={
- body:new THREE.MeshStandardMaterial({color:0x865f36,roughness:.8}),
- chest:new THREE.MeshStandardMaterial({color:0xc7ad79,roughness:.8}),
- head:new THREE.MeshStandardMaterial({color:0x15684c,roughness:.5}),
- wing:new THREE.MeshStandardMaterial({color:0x694827,roughness:.8}),
- wingTip:new THREE.MeshStandardMaterial({color:0x2d5c78,roughness:.6}),
- bill:new THREE.MeshStandardMaterial({color:0xf0b844,roughness:.5}),
- eye:new THREE.MeshStandardMaterial({color:0x0a0d0b,roughness:.3})
-};
-
-function makeVoxelDuck(){
- const g=new THREE.Group();
- // Corpo em blocos voxel
- addVoxel(g,0,0,0,1.15,0.56,0.72,duckMats.body);
- addVoxel(g,0.48,-0.04,0,0.42,0.52,0.68,duckMats.chest);
- addVoxel(g,-0.68,0.08,0,0.42,0.28,0.44,duckMats.body);
- // Pescoço, cabeça, bico e olhos
- addVoxel(g,0.52,0.34,0,0.34,0.36,0.44,duckMats.head);
- addVoxel(g,0.64,0.62,0,0.48,0.42,0.48,duckMats.head);
- addVoxel(g,1.02,0.56,0,0.42,0.18,0.28,duckMats.bill);
- addVoxel(g,0.74,0.7,0.25,0.08,0.08,0.05,duckMats.eye);
- addVoxel(g,0.74,0.7,-0.25,0.08,0.08,0.05,duckMats.eye);
-
- // Asas esquerda e direita (pivôs para bater asas)
- const wingL=new THREE.Group();wingL.position.set(0.05,0.22,0.38);
- addVoxel(wingL,-0.05,0,0.32,0.65,0.14,0.65,duckMats.wing);
- addVoxel(wingL,-0.12,0.02,0.55,0.45,0.15,0.22,duckMats.wingTip);
- g.add(wingL);
-
- const wingR=new THREE.Group();wingR.position.set(0.05,0.22,-0.38);
- addVoxel(wingR,-0.05,0,-0.32,0.65,0.14,0.65,duckMats.wing);
- addVoxel(wingR,-0.12,0.02,-0.55,0.45,0.15,0.22,duckMats.wingTip);
- g.add(wingR);
-
- g.userData={wingL,wingR,phase:Math.random()*Math.PI*2};
- return g;
-}
-
-function spawnDuck(){
- const d=makeVoxelDuck();
- const side=Math.random()<0.5?-1:1;
- const startX=side*(38+Math.random()*22);
- const startZ=-42+Math.random()*72;
- const startY=9+Math.random()*11;
- const endX=-side*(38+Math.random()*22);
- const endZ=-42+Math.random()*72;
- const endY=8+Math.random()*12;
- d.position.set(startX,startY,startZ);
- d.userData.from=new THREE.Vector3(startX,startY,startZ);
- d.userData.to=new THREE.Vector3(endX,endY,endZ);
- d.userData.t=Math.random()*0.4;
- d.userData.speed=0.14+Math.random()*0.07;
- scene.add(d);
- ducks.push(d);
-}
-for(let i=0;i<11;i++)spawnDuck();
-
-// Figura Voxel dos Caçadores (3 Oponentes IA visíveis no mapa; jogador em 1.ª pessoa)
-function makeVoxelHunter(shirtHex,hatHex,label){
- const g=new THREE.Group();
- const shirtMat=new THREE.MeshStandardMaterial({color:shirtHex,roughness:.85});
- const pantsMat=new THREE.MeshStandardMaterial({color:0x2e3a32,roughness:.9});
- const skinMat=new THREE.MeshStandardMaterial({color:0xd9a077,roughness:.8});
- const hatMat=new THREE.MeshStandardMaterial({color:hatHex,roughness:.85});
- const gunMat=new THREE.MeshStandardMaterial({color:0x282b2e,roughness:.5,metalness:.4});
-
- // Pernas, tronco, cabeça, chapéu e espingarda voxel
- addVoxel(g,-0.22,0.55,0,0.34,1.1,0.36,pantsMat);
- addVoxel(g,0.22,0.55,0,0.34,1.1,0.36,pantsMat);
- addVoxel(g,0,1.55,0,0.82,0.95,0.48,shirtMat);
- addVoxel(g,0,2.32,0,0.58,0.58,0.58,skinMat);
- addVoxel(g,0,2.68,0,0.78,0.2,0.78,hatMat);
- addVoxel(g,0,2.85,0,0.48,0.22,0.48,hatMat);
- addVoxel(g,0.42,1.55,0.35,0.14,0.16,1.05,gunMat);
- g.userData={name:label,postId:1,slotIndex:0,aimTimer:1+Math.random()*2};
- return g;
-}
-
-const aiHunters=[
- makeVoxelHunter(0x3a6b8c,0x274961,'IA 1'),
- makeVoxelHunter(0x8c4a3a,0x633226,'IA 2'),
- makeVoxelHunter(0x6b4c8c,0x493261,'IA 3')
-];
-aiHunters.forEach(h=>scene.add(h));
-
-// Estado da Caçada (90s, 40 balas no total, carregador de 5 balas, 2.5s de recarga)
-const TOTAL_AMMO_LIMIT=40;
-const CLIP_SIZE=5;
-const RELOAD_MS=2500;
-const ROUND_SECONDS=90;
-const MAX_PER_POST=2;
-
-let playing=false;
-let timeLeft=ROUND_SECONDS;
-let clipAmmo=CLIP_SIZE;
-let reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE; // 5 + 35 = 40 balas totais
-let reloading=false;
-let reloadStart=0;
-let reloadTimer=null;
-let msgTimer=null;
-
-let activePostId=1;
-let yaw=0, pitch=0;
-
-// Distribuição inicial: jogador no Posto 1 (slot 0), 3 IA distribuídas pelos postos (máx. 2 por posto)
-const postOccupants={1:['PLAYER'],2:['IA 1'],3:['IA 2'],4:['IA 3'],5:[]};
-
-function getPostCount(postId){return (postOccupants[postId]||[]).length;}
-
-function syncEntitiesToPosts(){
- // Posiciona o jogador no seu posto
- const pDef=POST_DEFS.find(p=>p.id===activePostId)||POST_DEFS[0];
- const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
- const offsetX=(mySlot<=0?-0.85:0.85);
- camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
-
- // Posiciona cada caçador IA no respetivo posto
- aiHunters.forEach(ai=>{
-  const label=ai.userData.name;
-  let foundPost=1, slot=0;
-  for(const pid of [1,2,3,4,5]){
-   const idxSlot=(postOccupants[pid]||[]).indexOf(label);
-   if(idxSlot!==-1){foundPost=pid;slot=idxSlot;break;}
-  }
-  const pd=POST_DEFS.find(p=>p.id===foundPost)||POST_DEFS[0];
-  const sx=(slot<=0?-0.85:0.85);
-  ai.position.set(pd.pos.x+sx,0,pd.pos.z+0.5);
-  ai.userData.postId=foundPost;
- });
-
- renderPostsUI();
-}
-
-function selectPost(postId){
- if(postId===activePostId){
-  say('JÁ ESTÁS NO POSTO '+postId);
-  return;
- }
- if(getPostCount(postId)>=MAX_PER_POST){
-  say('POSTO '+postId+' CHEIO (MÁX. 2)',1100);
-  return;
- }
- // Remove jogador do posto atual e coloca no novo
- postOccupants[activePostId]=(postOccupants[activePostId]||[]).filter(x=>x!=='PLAYER');
- postOccupants[postId].push('PLAYER');
- activePostId=postId;
- yaw=0;pitch=0;
- syncEntitiesToPosts();
- say('POSTO '+postId+' ATIVO');
-}
-
-function stepAIHunters(dt){
- // IA ocasionalmente tenta mudar para um posto livre (<2 caçadores)
- aiHunters.forEach(ai=>{
-  ai.userData.aimTimer-=dt;
-  // Olha genericamente para a zona da lagoa/céu
-  const targetAngle=Math.atan2(10-ai.position.x,-22-ai.position.z)+Math.sin(performance.now()*0.001+ai.userData.postId)*0.45;
-  ai.rotation.y=targetAngle;
-
-  if(ai.userData.aimTimer<=0){
-   ai.userData.aimTimer=5+Math.random()*6;
-   if(Math.random()<0.42){
-    const candidates=[1,2,3,4,5].filter(pid=>pid!==ai.userData.postId && getPostCount(pid)<MAX_PER_POST);
-    if(candidates.length){
-     const nextPost=candidates[Math.floor(Math.random()*candidates.length)];
-     postOccupants[ai.userData.postId]=(postOccupants[ai.userData.postId]||[]).filter(x=>x!==ai.userData.name);
-     postOccupants[nextPost].push(ai.userData.name);
-     syncEntitiesToPosts();
-    }
-   }
-  }
- });
-}
-
-// HUD e Botões dos 5 Postos
-const postsDiv=document.getElementById('posts');
-const postsInfo=document.getElementById('postsInfo');
-POST_DEFS.forEach(p=>{
- const btn=document.createElement('button');
- btn.className='post';
- btn.dataset.post=p.id;
- btn.textContent=p.id;
- btn.onclick=()=>selectPost(p.id);
- postsDiv.appendChild(btn);
-});
-
-function renderPostsUI(){
- const totalActive=1+aiHunters.length;
- document.getElementById('huntersCount').textContent=totalActive+'/8';
- document.querySelectorAll('.post').forEach(btn=>{
-  const pid=Number(btn.dataset.post);
-  const cnt=getPostCount(pid);
-  btn.classList.toggle('active',pid===activePostId);
-  btn.classList.toggle('full',cnt>=MAX_PER_POST && pid!==activePostId);
-  btn.title='Posto '+pid+' ('+cnt+'/'+MAX_PER_POST+' caçadores)';
- });
- const curCnt=getPostCount(activePostId);
- postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+MAX_PER_POST+' caçadores aqui';
-}
-
-function updateHUD(){
- document.getElementById('time').textContent=timeLeft;
- document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
-}
-
-function say(txt,dur=850){
- const el=document.getElementById('message');
- el.textContent=txt;
- el.style.opacity=1;
- clearTimeout(msgTimer);
- msgTimer=setTimeout(()=>{el.style.opacity=0;},dur);
-}
-
-// Áudio simples via Web Audio
-let audioCtx=null, soundOn=true;
-function ensureAudio(){
- if(audioCtx)return;
- const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)return;
- audioCtx=new AC();
-}
-function tone(freq,dur,type='sine',vol=0.12){
- if(!soundOn||!audioCtx)return;
- const o=audioCtx.createOscillator(),g=audioCtx.createGain();
- o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
- g.gain.setValueAtTime(vol,audioCtx.currentTime);
- g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
- o.connect(g).connect(audioCtx.destination);
- o.start();o.stop(audioCtx.currentTime+dur);
-}
-function shotSound(){
- if(!soundOn||!audioCtx)return;
- const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.22,audioCtx.sampleRate);
- const ch=buf.getChannelData(0);
- for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.exp(-i/(ch.length*0.35));
- const src=audioCtx.createBufferSource();src.buffer=buf;
- const flt=audioCtx.createBiquadFilter();flt.type='lowpass';flt.frequency.value=1100;
- const g=audioCtx.createGain();g.gain.setValueAtTime(0.45,audioCtx.currentTime);
- g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
- src.connect(flt).connect(g).connect(audioCtx.destination);
- src.start();
- tone(72,0.16,'triangle',0.22);
-}
-
-document.getElementById('sound').onclick=()=>{
- soundOn=!soundOn;
- document.getElementById('sound').textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';
-};
-document.getElementById('mode').onclick=()=>say('3 OPONENTES IA · MULTIPLAYER EM BREVE',1200);
-
-// Disparo e recarga (40 balas totais, carregador de 5, recarga de 2.5s)
-const raycaster=new THREE.Raycaster();
-const crossEl=document.getElementById('cross');
-const reloadWrap=document.getElementById('reloadBarWrap');
-const reloadBar=document.getElementById('reloadBar');
-
-function startReload(){
- if(reloading || reserveAmmo<=0 || clipAmmo>=CLIP_SIZE)return;
- reloading=true;
- reloadStart=performance.now();
- reloadWrap.style.opacity=1;
- say('A RECARREGAR (2.5S)',1200);
- clearTimeout(reloadTimer);
- reloadTimer=setTimeout(()=>{
-  const need=CLIP_SIZE-clipAmmo;
-  const take=Math.min(need,reserveAmmo);
-  clipAmmo+=take;
-  reserveAmmo-=take;
-  reloading=false;
-  reloadWrap.style.opacity=0;
-  reloadBar.style.width='0%';
-  updateHUD();
-  tone(260,0.14,'triangle',0.09);
- },RELOAD_MS);
-}
-
-function shoot(){
- if(!playing || reloading)return;
- if(clipAmmo<=0){
-  if(reserveAmmo>0)startReload();
-  else say('SEM MUNIÇÕES (40/40 GASTAS)',1100);
-  return;
- }
- clipAmmo--;
- updateHUD();
- shotSound();
-
- raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
- const hits=raycaster.intersectObjects(ducks,true);
- if(hits.length){
-  let obj=hits[0].object;
-  while(obj.parent && !ducks.includes(obj))obj=obj.parent;
-  if(ducks.includes(obj)){
-   crossEl.classList.add('hit');
-   setTimeout(()=>crossEl.classList.remove('hit'),160);
-   say('PATO ABATIDO!');
-   scene.remove(obj);
-   ducks.splice(ducks.indexOf(obj),1);
-   setTimeout(()=>{if(playing)spawnDuck();},900);
-  }
- }
-
- if(clipAmmo===0 && reserveAmmo>0){
-  startReload();
- }
-}
-
-// Controlo tátil / rato na 1.ª pessoa
-let dragging=false, lastX=0, lastY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{
- if(!playing)return;
- dragging=true;lastX=e.clientX;lastY=e.clientY;
- renderer.domElement.setPointerCapture(e.pointerId);
-});
-renderer.domElement.addEventListener('pointermove',e=>{
- if(!dragging||!playing)return;
- const dx=e.clientX-lastX, dy=e.clientY-lastY;
- yaw-=dx*0.0042;
- pitch-=dy*0.0036;
- pitch=THREE.MathUtils.clamp(pitch,-0.65,0.62);
- lastX=e.clientX;lastY=e.clientY;
-});
-renderer.domElement.addEventListener('pointerup',()=>{
- if(dragging && playing)shoot();
- dragging=false;
-});
-renderer.domElement.addEventListener('pointercancel',()=>{dragging=false;});
-
-// Teclas numéricas 1-5 no PC para alternar de posto
-addEventListener('keydown',e=>{
- if(!playing)return;
- if(['1','2','3','4','5'].includes(e.key))selectPost(Number(e.key));
- if(e.key.toLowerCase()==='r')startReload();
-});
-
-function resetRound(){
- timeLeft=ROUND_SECONDS;
- clipAmmo=CLIP_SIZE;
- reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
- reloading=false;
- reloadWrap.style.opacity=0;
- reloadBar.style.width='0%';
- clearTimeout(reloadTimer);
-
- // Repõe distribuição inicial nos 5 postos
- postOccupants[1]=['PLAYER'];
- postOccupants[2]=['IA 1'];
- postOccupants[3]=['IA 2'];
- postOccupants[4]=['IA 3'];
- postOccupants[5]=[];
- activePostId=1;yaw=0;pitch=0;
- syncEntitiesToPosts();
- updateHUD();
-}
-
-const overlay=document.getElementById('overlay');
-document.getElementById('play').onclick=()=>{
- ensureAudio();
- if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
- resetRound();
- playing=true;
- overlay.style.display='none';
- say('CAÇADA INICIADA · 90S');
-};
-
-setInterval(()=>{
- if(!playing)return;
- if(timeLeft>0){
-  timeLeft--;
-  updateHUD();
-  if(timeLeft===0){
-   playing=false;
-   reloading=false;
-   reloadWrap.style.opacity=0;
-   clearTimeout(reloadTimer);
-   document.getElementById('ovTitle').textContent='TEMPO ESGOTADO (90S)';
-   document.getElementById('ovTitle').parentElement.querySelector('.tag').textContent='FIM DA CAÇADA · PONTUAÇÃO POR DEFINIR';
-   document.getElementById('play').textContent='NOVA CAÇADA (90S)';
-   overlay.style.display='flex';
-  }
- }
-},1000);
-
-// Loop principal de animação
-let prev=performance.now();
-function loop(now){
- requestAnimationFrame(loop);
- const dt=Math.min((now-prev)/1000,0.05);
- prev=now;
-
- if(reloading){
-  const pct=Math.min(100,((now-reloadStart)/RELOAD_MS)*100);
-  reloadBar.style.width=pct+'%';
- }
-
- ducks.forEach(d=>{
-  d.userData.t+=dt*d.userData.speed;
-  const pingPong=0.5-0.5*Math.cos(d.userData.t*Math.PI);
-  d.position.lerpVectors(d.userData.from,d.userData.to,pingPong);
-  d.position.y+=Math.sin(now*0.0025+d.userData.phase)*0.22;
-
-  const dx=d.userData.to.x-d.userData.from.x;
-  const dz=d.userData.to.z-d.userData.from.z;
-  d.rotation.y=Math.atan2(-dz,dx);
-
-  const flap=Math.sin(now*0.017+d.userData.phase)*0.78;
-  d.userData.wingL.rotation.x=flap;
-  d.userData.wingR.rotation.x=-flap;
- });
-
- if(playing)stepAIHunters(dt);
-
- camera.rotation.order='YXZ';
- camera.rotation.y=yaw;
- camera.rotation.x=pitch;
-
- renderer.render(scene,camera);
-}
-
-resetRound();
-requestAnimationFrame(loop);
-
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-});
-})();
-</script>
-</body>
-</html>
+ ctx.fillStyle='#efb94c';ctx.fillRect(u*12,u*4
