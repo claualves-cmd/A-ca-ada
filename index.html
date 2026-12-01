@@ -949,3 +949,207 @@ function checkWinCondition(actor){
  }
  return false;
 }
+
+const raycaster=new THREE.Raycaster();
+const crossEl=document.getElementById('cross');
+const reloadWrap=document.getElementById('reloadBarWrap');
+const reloadBar=document.getElementById('reloadBar');
+
+function startReload(){
+ if(reloading || reserveAmmo<=0 || clipAmmo>=CLIP_SIZE)return;
+ reloading=true;
+ reloadStart=performance.now();
+ reloadWrap.style.opacity=1;
+ say('A RECARREGAR (2.5S)',1200);
+ clearTimeout(reloadTimer);
+ reloadTimer=setTimeout(()=>{
+  const need=CLIP_SIZE-clipAmmo;
+  const take=Math.min(need,reserveAmmo);
+  clipAmmo+=take;
+  reserveAmmo-=take;
+  reloading=false;
+  reloadWrap.style.opacity=0;
+  reloadBar.style.width='0%';
+  updateHUD();
+  tone(260,0.14,'triangle',0.09);
+ },RELOAD_MS);
+}
+
+function shoot(){
+ if(!playing || reloading)return;
+ if(clipAmmo<=0){
+  if(reserveAmmo>0)startReload();
+  else say('SEM MUNIÇÕES (40/40 GASTAS)',1100);
+  return;
+ }
+ clipAmmo--;
+ updateHUD();
+ shotSound();
+
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hits=raycaster.intersectObjects(birds,true);
+ if(hits.length){
+  let obj=hits[0].object;
+  while(obj.parent && !birds.includes(obj))obj=obj.parent;
+  if(birds.includes(obj)){
+   const spec=obj.userData.spec;
+   playerScore+=spec.pts;
+   updateHUD();
+
+   if(spec.kind==='duck'){
+    crossEl.classList.add('hit');
+    setTimeout(()=>crossEl.classList.remove('hit'),160);
+    if(spec.jamAI){
+     aiAimBlockedUntil=performance.now()+3500;
+     say(spec.label+' +' +spec.pts+' · MIRA IA BLOQUEADA!',1350);
+    }else{
+     say(spec.label+' +' +spec.pts+' PTS!');
+    }
+    tone(520,0.12,'triangle',0.12);
+   }else{
+    say(spec.label+' '+spec.pts+' PTS!',1350);
+    tone(150,0.22,'sawtooth',0.14);
+   }
+
+   scene.remove(obj);
+   birds.splice(birds.indexOf(obj),1);
+   setTimeout(()=>{if(playing)spawnBird();},900);
+   checkWinCondition('PLAYER');
+  }
+ }
+
+ if(clipAmmo===0 && reserveAmmo>0){
+  startReload();
+ }
+}
+
+let dragging=false, lastX=0, lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!playing)return;
+ dragging=true;lastX=e.clientX;lastY=e.clientY;
+ renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dragging||!playing)return;
+ const dx=e.clientX-lastX, dy=e.clientY-lastY;
+ yaw-=dx*0.0042;
+ pitch-=dy*0.0042;
+ pitch=THREE.MathUtils.clamp(pitch,-0.55,1.28);
+ lastX=e.clientX;lastY=e.clientY;
+});
+renderer.domElement.addEventListener('pointerup',()=>{
+ if(dragging && playing)shoot();
+ dragging=false;
+});
+renderer.domElement.addEventListener('pointercancel',()=>{dragging=false;});
+
+addEventListener('keydown',e=>{
+ if(!playing)return;
+ if(['1','2','3','4','5'].includes(e.key))selectPost(Number(e.key));
+ if(e.key.toLowerCase()==='r')startReload();
+});
+
+function resetRound(){
+ timeLeft=ROUND_SECONDS;
+ playerScore=0;
+ clipAmmo=CLIP_SIZE;
+ reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
+ reloading=false;
+ aiAimBlockedUntil=0;
+ reloadWrap.style.opacity=0;
+ reloadBar.style.width='0%';
+ document.getElementById('jamBadge').style.display='none';
+ document.getElementById('cross').classList.remove('jammed');
+ clearTimeout(reloadTimer);
+
+ activeAI=ALL_AI.slice(0,aiCount);
+ ALL_AI.forEach((h,idx)=>{
+  h.visible=idx<aiCount;
+  h.userData.score=0;
+ });
+
+ for(const k of [1,2,3,4,5])postOccupants[k]=[];
+ postOccupants[1].push('PLAYER');
+ activeAI.forEach((ai,i)=>{
+  const pid=(i%4)+2;
+  if(getPostCount(pid)<MAX_PER_POST)postOccupants[pid].push(ai.userData.name);
+  else postOccupants[5].push(ai.userData.name);
+ });
+
+ activePostId=1;yaw=0;pitch=0.18;
+ syncEntitiesToPosts();
+ updateHUD();
+ renderRankingUI();
+}
+
+document.getElementById('play').onclick=()=>{
+ ensureAudio();
+ if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
+ resetRound();
+ playing=true;
+ overlay.style.display='none';
+ say('MODO 1 VS '+aiCount+' · META '+WIN_TARGET+' PTS');
+};
+
+setInterval(()=>{
+ if(!playing)return;
+ if(timeLeft>0){
+  timeLeft--;
+  updateHUD();
+  if(timeLeft===0){
+   finishRound('TEMPO ESGOTADO (90S)');
+  }
+ }
+},1000);
+
+let prev=performance.now();
+function loop(now){
+ requestAnimationFrame(loop);
+ const dt=Math.min((now-prev)/1000,0.05);
+ prev=now;
+
+ if(reloading){
+  const pct=Math.min(100,((now-reloadStart)/RELOAD_MS)*100);
+  reloadBar.style.width=pct+'%';
+ }
+
+ birds.forEach(b=>{
+  const ud=b.userData;
+  ud.angle+=ud.angularSpeed*dt;
+  const nx=ud.centerX+Math.cos(ud.angle)*ud.radiusX;
+  const nz=ud.centerZ+Math.sin(ud.angle)*ud.radiusZ;
+  const ny=ud.baseY+Math.sin(now*0.0014+ud.phase)*ud.bobAmp;
+
+  const vx=-Math.sin(ud.angle)*ud.radiusX*ud.angularSpeed;
+  const vz=Math.cos(ud.angle)*ud.radiusZ*ud.angularSpeed;
+  b.position.set(nx,ny,nz);
+  b.rotation.y=Math.atan2(-vz,vx);
+  b.rotation.z=-Math.sign(ud.angularSpeed)*0.16;
+
+  const flap=Math.sin(now*0.015+ud.phase)*0.75;
+  ud.wingL.rotation.x=flap;
+  ud.wingR.rotation.x=-flap;
+ });
+
+ if(playing)stepAIHunters(dt,now);
+
+ camera.rotation.order='YXZ';
+ camera.rotation.y=yaw;
+ camera.rotation.x=pitch;
+
+ renderer.render(scene,camera);
+}
+
+resetRound();
+requestAnimationFrame(loop);
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+});
+})();
+</script>
+</body>
+</html>
