@@ -9,9 +9,10 @@
 <style>
 :root{
  --gold:#efb94c;
- --glass:rgba(8,18,16,.82);
+ --glass:rgba(8,18,16,.84);
  --line:rgba(255,255,255,.16);
  --warn:#e0634b;
+ --ok:#52c48c;
 }
 *{box-sizing:border-box}
 html,body{
@@ -37,10 +38,10 @@ canvas{display:block}
  padding:9px 12px;box-shadow:0 8px 26px rgba(0,0,0,.38);
 }
 .brand{font-weight:900;letter-spacing:1.4px;font-size:13px;color:var(--gold)}
-.sub{font-size:10px;opacity:.78;letter-spacing:1.3px;margin-top:2px}
+.sub{font-size:10px;opacity:.78;letter-spacing:1.2px;margin-top:2px}
 .stats{display:flex;gap:6px}
-.stat{text-align:center;min-width:56px}
-.stat b{display:block;font-size:19px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat{text-align:center;min-width:54px}
+.stat b{display:block;font-size:18px;line-height:1.15;font-variant-numeric:tabular-nums}
 .stat small{font-size:9px;opacity:.72;letter-spacing:1px}
 #left{
  position:fixed;left:12px;bottom:14px;
@@ -69,12 +70,20 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 #install{background:#24543b;border-color:#68b888;display:none}
 #cross{
  position:fixed;left:50%;top:50%;width:28px;height:28px;
- transform:translate(-50%,-50%);pointer-events:none;z-index:2;
+ transform:translate(-50%,-50%);pointer-events:none;z-index:2;transition:transform .12s;
 }
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}
 #cross:before{width:2px;height:26px;left:13px;top:1px}
 #cross:after{height:2px;width:26px;top:13px;left:1px}
 #cross.hit:before,#cross.hit:after{background:var(--gold)}
+#cross.jammed{transform:translate(-50%,-50%) scale(1.6) rotate(45deg)}
+#cross.jammed:before,#cross.jammed:after{background:var(--warn)}
+#jamBadge{
+ position:fixed;left:50%;top:calc(50% - 42px);transform:translateX(-50%);
+ background:rgba(130,32,24,.92);border:1px solid #ff9482;color:#fff;
+ padding:4px 10px;border-radius:99px;font-size:10.5px;font-weight:850;
+ letter-spacing:1.2px;display:none;pointer-events:none;z-index:3;
+}
 #reloadBarWrap{
  position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);
  width:120px;height:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);
@@ -82,10 +91,10 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 }
 #reloadBar{height:100%;width:0%;background:var(--gold);transition:width .05s linear}
 #message{
- position:fixed;left:50%;top:22%;transform:translateX(-50%);
- font-size:13px;font-weight:900;letter-spacing:1.6px;color:#ffe29e;
+ position:fixed;left:50%;top:21%;transform:translateX(-50%);
+ font-size:13px;font-weight:900;letter-spacing:1.5px;color:#ffe29e;
  text-shadow:0 2px 8px rgba(0,0,0,.85);opacity:0;transition:opacity .18s;
- pointer-events:none;text-align:center;z-index:2;max-width:85vw;
+ pointer-events:none;text-align:center;z-index:2;max-width:88vw;
 }
 #hint{
  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
@@ -94,27 +103,50 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 }
 #overlay{
  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
- background:linear-gradient(rgba(6,14,12,.72),rgba(6,14,12,.88));z-index:10;
+ background:linear-gradient(rgba(6,14,12,.76),rgba(6,14,12,.92));z-index:10;padding:12px;
 }
 #overlay .card{
- width:min(90vw,425px);padding:24px;
- background:rgba(10,22,19,.95);border:1px solid rgba(255,255,255,.2);
- border-radius:20px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.65);
+ width:min(94vw,460px);max-height:92vh;overflow-y:auto;padding:22px;
+ background:rgba(10,22,19,.97);border:1px solid rgba(255,255,255,.2);
+ border-radius:20px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.7);
 }
-#overlay h1{margin:0;font-size:23px;letter-spacing:1.2px;color:var(--gold)}
-#overlay .tag{font-size:10px;letter-spacing:2px;opacity:.75;margin-top:5px}
-#overlay p{font-size:12.5px;color:#d6e3d8;line-height:1.58;margin:12px 0}
-#overlay .rules{
+#overlay h1{margin:0;font-size:21px;letter-spacing:1.1px;color:var(--gold)}
+#overlay .tag{font-size:10px;letter-spacing:2px;opacity:.75;margin-top:4px}
+#overlay p{font-size:12px;color:#d6e3d8;line-height:1.52;margin:10px 0}
+.modeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.modeBtn{
+ padding:9px 4px;border-radius:10px;border:1px solid var(--line);
+ background:rgba(255,255,255,.05);color:#e8f2e9;font-weight:800;font-size:12px;cursor:pointer;
+}
+.modeBtn.active{background:#9c6b27;border-color:#ffe19c;color:#fff}
+.tabs{display:flex;gap:6px;justify-content:center;margin:10px 0 8px}
+.tabBtn{
+ padding:6px 11px;border-radius:9px;border:1px solid var(--line);
+ background:rgba(255,255,255,.04);color:#cfe0d2;font-size:11px;font-weight:750;cursor:pointer;
+}
+.tabBtn.active{background:rgba(239,185,76,.18);border-color:var(--gold);color:var(--gold)}
+.boxPane{
  text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
- border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.55;color:#e5efe6;
+ border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.52;color:#e5efe6;
 }
+.rankRow{
+ display:flex;justify-content:space-between;align-items:center;
+ padding:5px 8px;border-radius:8px;margin-bottom:4px;background:rgba(0,0,0,.25);
+ font-size:11.5px;
+}
+.rankRow.me{border:1px solid rgba(239,185,76,.5);background:rgba(156,107,39,.18)}
+.rankRow:last-child{margin-bottom:0}
 #overlay button.primary{
- width:100%;margin-top:14px;background:#9c6b27;border:0;color:#fff;
- padding:13px 20px;border-radius:12px;font-size:14px;font-weight:850;letter-spacing:1px;cursor:pointer;
+ width:100%;margin-top:12px;background:#9c6b27;border:0;color:#fff;
+ padding:13px 18px;border-radius:12px;font-size:13.5px;font-weight:850;letter-spacing:1px;cursor:pointer;
 }
 #overlay button.primary:active{transform:scale(.98);background:#b37c2f}
+.introLine{
+ font-style:italic;color:#f3d28a;font-size:11.5px;
+ border-left:2px solid var(--gold);padding-left:9px;text-align:left;margin:8px 0 10px;
+}
 @media(max-width:640px){
- .brand{font-size:11px}.stats{gap:4px}.stat{min-width:46px}.stat b{font-size:16.5px}
+ .brand{font-size:11px}.stats{gap:4px}.stat{min-width:44px}.stat b{font-size:16px}
  #hint{bottom:112px;font-size:10px}
  #posts{grid-template-columns:repeat(5,32px);gap:4px}
  .post{padding:6px 0;font-size:11px}
@@ -128,12 +160,13 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 <div id="top">
  <div class="panel">
   <div class="brand">RESERVA DA PEDRA FERIDA</div>
-  <div class="sub">CAÇADA AOS PATOS · MUNDO VOXEL GIGANTE</div>
+  <div class="sub" id="hudModeSub">MODO 1 VS 3 · ALVO: 150 PTS</div>
  </div>
  <div class="stats">
+  <div class="panel stat"><b id="score">0</b><small>PONTOS</small></div>
   <div class="panel stat"><b id="time">90</b><small>TEMPO</small></div>
   <div class="panel stat"><b id="ammo">5/35</b><small>CARREG.</small></div>
-  <div class="panel stat"><b id="huntersCount">4/8</b><small>CAÇADORES</small></div>
+  <div class="panel stat"><b id="huntersCount">4/8</b><small>CAÇAD.</small></div>
  </div>
 </div>
 
@@ -148,10 +181,11 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 <div id="right">
  <button id="install" class="ctrl">⬇ INSTALAR</button>
  <button id="sound" class="ctrl">♫ SOM ON</button>
- <button id="mode" class="ctrl">3 IA · SOLO</button>
+ <button id="menuBtn" class="ctrl">☰ MENU</button>
 </div>
 
 <div id="cross"></div>
+<div id="jamBadge">MIRA BLOQUEADA!</div>
 <div id="reloadBarWrap"><div id="reloadBar"></div></div>
 <div id="message"></div>
 <div id="hint">Arrasta para mirar · Larga para disparar · Toca 1–5 para mudar de posto</div>
@@ -159,15 +193,42 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 <div id="overlay">
  <div class="card">
   <h1 id="ovTitle">RESERVA DA PEDRA FERIDA</h1>
-  <div class="tag">MUNDO VOXEL 3D GIGANTE · 1.ª RESERVA</div>
-  <p>Explora a <b>Reserva da Pedra Ferida</b> num mapa voxel 3D gigante com <b>5 postos de caça</b>, tu e <b>3 caçadores IA</b>.</p>
-  <div class="rules">
-   • <b>Cenário:</b> falésias da Pedra Ferida, lagoa, bosque em clusters de blocos, juncos e cabana voxel.<br>
-   • <b>Patos voxel detalhados:</b> colar branco no pescoço, cabeça verde-esmeralda, espelho azul nas asas, penas escalonadas e pés laranja.<br>
-   • <b>Postos 1 a 5:</b> toca no número para trocar de posto (máximo <b>2 caçadores por posto</b>, sem placas a tapar a mira).<br>
-   • <b>Tempo &amp; Munição:</b> <b>90s</b> · <b>40 balas</b> no total · carregador de <b>5</b> (recarga em <b>2.5s</b>).
+  <div class="tag" id="ovTag">BRASÃO VOXEL · INTRO &amp; MENU DE CAÇADA</div>
+  <div class="introLine" id="ovIntro">
+   "Na névoa da Pedra Ferida, os bandos cruzam o céu sobre a lagoa e os caçadores disputam cada posto antes do soar da corneta."
   </div>
-  <button id="play" class="primary">ENTRAR NA RESERVA (90S)</button>
+
+  <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">ESCOLHE O CONFRONTO</div>
+  <div class="modeGrid" id="modeGrid">
+   <button class="modeBtn" data-ai="1">1 vs 1</button>
+   <button class="modeBtn" data-ai="2">1 vs 2</button>
+   <button class="modeBtn active" data-ai="3">1 vs 3</button>
+   <button class="modeBtn" data-ai="4">1 vs 4</button>
+  </div>
+
+  <div class="tabs">
+   <button class="tabBtn active" data-tab="rules">INSTRUÇÕES &amp; AVES</button>
+   <button class="tabBtn" data-tab="rank">CLASSIFICAÇÃO &amp; RANKING</button>
+  </div>
+
+  <div class="boxPane" id="paneRules">
+   <b>4 Patos:</b><br>
+   • <b>Pato Comum:</b> +10 pts<br>
+   • <b>Pato-Real (colar branco):</b> +20 pts<br>
+   • <b>Pato Dourado:</b> +35 pts<br>
+   • <b>Pato Neblina (escuro):</b> +15 pts e <b>bloqueia a mira dos rivais por 3.5s</b><br><br>
+   <b>Proibido abater (perda de pontos):</b><br>
+   • <b>Coruja:</b> −25 pts · <b>Cegonha:</b> −30 pts · <b>Pombo:</b> −15 pts<br><br>
+   <b>Regras:</b> 90s · 40 balas (carregador de 5, recarga 2.5s) · máx. 2 caçadores por posto · quem atingir <b>150 pts</b> ou tiver mais pontos no fim lidera a classificação.
+  </div>
+
+  <div class="boxPane" id="paneRank" style="display:none">
+   <div id="liveMatchStandings" style="margin-bottom:8px"></div>
+   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">RANKING DA RESERVA (TOP 5)</div>
+   <div id="highScoresList"></div>
+  </div>
+
+  <button id="play" class="primary">INICIAR CAÇADA (1 VS 3)</button>
  </div>
 </div>
 
@@ -177,12 +238,714 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 function buildAppIcon(size=192){
  const c=document.createElement('canvas');c.width=c.height=size;
  const ctx=c.getContext('2d');
- ctx.fillStyle='#0e2119';ctx.fillRect(0,0,size,size);
+ const g=ctx.createLinearGradient(0,0,0,size);
+ g.addColorStop(0,'#173327');
+ g.addColorStop(1,'#09120e');
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,size,size);
+
+ ctx.strokeStyle='rgba(239,185,76,0.45)';
+ ctx.lineWidth=6;
+ ctx.strokeRect(10,10,size-20,size-20);
+
  const u=size/16;
- ctx.fillStyle='#5c4f46';ctx.fillRect(u*2,u*10,u*5,u*4);
- ctx.fillStyle='#1c3b2c';ctx.fillRect(u*7,u*11,u*7,u*3);
- ctx.fillStyle='#2a6f82';ctx.fillRect(u*9,u*9,u*5,u*2);
- ctx.fillStyle='#8a6238';ctx.fillRect(u*4,u*6,u*6,u*3);
- ctx.fillStyle='#c9ae78';ctx.fillRect(u*9,u*6,u*2,u*3);
- ctx.fillStyle='#176b4f';ctx.fillRect(u*9,u*3,u*3,u*3);
- ctx.fillStyle='#efb94c';ctx.fillRect(u*12,u*4
+ ctx.fillStyle='#594c43';ctx.fillRect(u*1.5,u*10.5,u*5,u*4);
+ ctx.fillStyle='#1d422f';ctx.fillRect(u*6.5,u*11.5,u*8,u*3);
+ ctx.fillStyle='#2a758a';ctx.fillRect(u*8.5,u*9.5,u*6,u*2.2);
+
+ ctx.fillStyle='#7d5630';ctx.fillRect(u*4,u*7.2,u*5.5,u*2.4);
+ ctx.fillStyle='#c9ae79';ctx.fillRect(u*8.5,u*7.2,u*1.8,u*2.2);
+ ctx.fillStyle='#f4f7f5';ctx.fillRect(u*8.4,u*6.4,u*2,u*0.8);
+
+ ctx.fillStyle='#147553';ctx.fillRect(u*8.4,u*3.6,u*3.2,u*2.8);
+ ctx.fillStyle='#efb94c';ctx.fillRect(u*11.6,u*4.6,u*2.4,u*1.2);
+ ctx.fillStyle='#ffffff';ctx.fillRect(u*10.1,u*4.2,u*0.9,u*0.9);
+ ctx.fillStyle='#090d0b';ctx.fillRect(u*10.5,u*4.5,u*0.5,u*0.5);
+
+ ctx.strokeStyle='rgba(239,185,76,0.75)';
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.arc(u*13.2,u*2.8,u*1.1,0,Math.PI*2);
+ ctx.stroke();
+
+ return c.toDataURL('image/png');
+}
+try{
+ const icon=buildAppIcon(192);
+ const link=document.createElement('link');link.rel='icon';link.type='image/png';link.href=icon;document.head.appendChild(link);
+ const appleLink=document.createElement('link');appleLink.rel='apple-touch-icon';appleLink.href=icon;document.head.appendChild(appleLink);
+ const manifest={
+  name:'Reserva da Pedra Ferida 3D',short_name:'Pedra Ferida',
+  start_url:'.',display:'standalone',background_color:'#0d1714',theme_color:'#0d1714',
+  icons:[{src:icon,sizes:'192x192',type:'image/png',purpose:'any maskable'}]
+ };
+ const mLink=document.createElement('link');mLink.rel='manifest';
+ mLink.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+ document.head.appendChild(mLink);
+}catch(_){}
+
+let deferredPrompt=null;
+const installBtn=document.getElementById('install');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block';});
+installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none';};
+
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9ab9b0);
+scene.fog=new THREE.FogExp2(0x9ab9b0,0.0026);
+
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,420);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xd9f0ec,0x384a29,1.5));
+const sun=new THREE.DirectionalLight(0xffe6ba,2.35);
+sun.position.set(-85,115,65);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-140;sun.shadow.camera.right=140;
+sun.shadow.camera.top=140;sun.shadow.camera.bottom=-140;
+sun.shadow.camera.far=340;
+scene.add(sun);
+
+const mats={
+ grassA:new THREE.MeshStandardMaterial({color:0x3d6631,roughness:.92}),
+ grassB:new THREE.MeshStandardMaterial({color:0x4b763b,roughness:.9}),
+ sand:new THREE.MeshStandardMaterial({color:0xbba670,roughness:.88}),
+ water:new THREE.MeshStandardMaterial({color:0x2b7688,roughness:.2,metalness:.18,transparent:true,opacity:.88}),
+ reed:new THREE.MeshStandardMaterial({color:0x637d3b,roughness:.85}),
+ bark:new THREE.MeshStandardMaterial({color:0x593b23,roughness:.92}),
+ barkDark:new THREE.MeshStandardMaterial({color:0x422a17,roughness:.94}),
+ leafA:new THREE.MeshStandardMaterial({color:0x224a28,roughness:.86}),
+ leafB:new THREE.MeshStandardMaterial({color:0x2f6033,roughness:.86}),
+ leafC:new THREE.MeshStandardMaterial({color:0x41723a,roughness:.85}),
+ leafD:new THREE.MeshStandardMaterial({color:0x528243,roughness:.84}),
+ rock:new THREE.MeshStandardMaterial({color:0x646a64,roughness:.9}),
+ scarRock:new THREE.MeshStandardMaterial({color:0x4d413b,roughness:.92}),
+ scarVein:new THREE.MeshStandardMaterial({color:0x855a42,roughness:.85}),
+ woodWall:new THREE.MeshStandardMaterial({color:0x7d5331,roughness:.88}),
+ roof:new THREE.MeshStandardMaterial({color:0x3a2c22,roughness:.9}),
+ postWood:new THREE.MeshStandardMaterial({color:0x543822,roughness:.88}),
+ postMoss:new THREE.MeshStandardMaterial({color:0x4a6b35,roughness:.88})
+};
+
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function addVoxel(parent,x,y,z,sx,sy,sz,material,cast=true,receive=true){
+ const m=new THREE.Mesh(boxGeo,material);
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=cast;
+ m.receiveShadow=receive;
+ parent.add(m);
+ return m;
+}
+
+const world=new THREE.Group();
+scene.add(world);
+
+const WORLD_HALF=120;
+const cellSize=6;
+const gridCount=Math.floor((WORLD_HALF*2)/cellSize);
+const terrainGeo=new THREE.BoxGeometry(cellSize,3.2,cellSize);
+const terrainInst=new THREE.InstancedMesh(terrainGeo,mats.grassA,gridCount*gridCount);
+terrainInst.receiveShadow=true;
+
+const dummy=new THREE.Object3D();
+const cGrassA=new THREE.Color(0x3d6631);
+const cGrassB=new THREE.Color(0x4c773c);
+const cSand=new THREE.Color(0xbba670);
+const cPeak=new THREE.Color(0x36572b);
+const cScar=new THREE.Color(0x574840);
+
+const SCAR_X=-26, SCAR_Z=-48;
+const LAKE_X=16, LAKE_Z=-22;
+
+let idx=0;
+for(let gx=0;gx<gridCount;gx++){
+ for(let gz=0;gz<gridCount;gz++){
+  const wx=-WORLD_HALF+(gx+0.5)*cellSize;
+  const wz=-WORLD_HALF+(gz+0.5)*cellSize;
+  const distEdge=Math.max(Math.abs(wx),Math.abs(wz));
+  const distScar=Math.hypot(wx-SCAR_X,wz-SCAR_Z);
+  const distLake=Math.hypot(wx-LAKE_X,wz-LAKE_Z);
+
+  let h=Math.sin(wx*0.035)*Math.cos(wz*0.035)*1.1;
+  let col=cGrassA;
+
+  if(distEdge>86){
+   h+=3.5+((distEdge-86)/34)*22+Math.sin(wx*0.07)*3+Math.cos(wz*0.07)*3;
+   col=cPeak;
+  }else if(((gx+gz)&1)===0){
+   col=cGrassB;
+  }
+
+  if(distScar<26){
+   h+=(1-distScar/26)*11;
+   col=distScar<16?cScar:cPeak;
+  }
+
+  if(distLake<22){
+   h=-1.8;
+   col=cSand;
+  }else if(distLake<26.5){
+   h=-0.3;
+   col=cSand;
+  }
+
+  dummy.position.set(wx,h-1.6,wz);
+  dummy.scale.set(1,1,1);
+  dummy.updateMatrix();
+  terrainInst.setMatrixAt(idx,dummy.matrix);
+  terrainInst.setColorAt(idx,col);
+  idx++;
+ }
+}
+terrainInst.instanceMatrix.needsUpdate=true;
+if(terrainInst.instanceColor)terrainInst.instanceColor.needsUpdate=true;
+world.add(terrainInst);
+
+const lakeWater=new THREE.Mesh(new THREE.BoxGeometry(46,0.6,46),mats.water);
+lakeWater.position.set(LAKE_X,-0.45,LAKE_Z);
+lakeWater.receiveShadow=true;
+world.add(lakeWater);
+
+for(let i=0;i<36;i++){
+ const ang=(i/36)*Math.PI*2;
+ const r=21.2+((i%3)*0.9);
+ const rx=LAKE_X+Math.cos(ang)*r;
+ const rz=LAKE_Z+Math.sin(ang)*r;
+ addVoxel(world,rx,0.35,rz,0.22,1.1,0.22,mats.reed);
+ addVoxel(world,rx+0.28,0.25,rz+0.15,0.18,0.85,0.18,mats.reed);
+}
+
+const pedraFerida=new THREE.Group();
+pedraFerida.position.set(SCAR_X,0,SCAR_Z);
+addVoxel(pedraFerida,-5.2,5.5,0,7.5,11,9.5,mats.scarRock);
+addVoxel(pedraFerida,5.4,6.2,0.6,7.5,12.4,9.8,mats.scarRock);
+addVoxel(pedraFerida,-4.2,11.8,-0.5,5.2,2.2,6.8,mats.rock);
+addVoxel(pedraFerida,4.8,13.0,0.4,5.4,2.4,7.0,mats.rock);
+addVoxel(pedraFerida,0,5.2,0,2.8,9.8,7.2,mats.scarVein);
+addVoxel(pedraFerida,0.3,7.5,3.8,2.2,4.5,1.4,mats.scarVein);
+world.add(pedraFerida);
+
+function spawnRefinedVoxelTree(x,z,scale=1,seed=1){
+ const t=new THREE.Group();
+ t.position.set(x,0,z);
+ t.scale.setScalar(scale);
+
+ const hTrunk=4.4+(seed%3)*0.7;
+ addVoxel(t,0,hTrunk*0.5,0,0.52,hTrunk,0.52,mats.bark);
+ addVoxel(t,0.32,0.25,0.15,0.26,0.5,0.26,mats.barkDark);
+ addVoxel(t,-0.3,0.22,-0.2,0.26,0.45,0.26,mats.barkDark);
+ addVoxel(t,0.55,hTrunk*0.72,0.18,0.24,1.15,0.24,mats.barkDark);
+ addVoxel(t,-0.55,hTrunk*0.66,-0.22,0.24,1.05,0.24,mats.barkDark);
+
+ const palette=[mats.leafA,mats.leafB,mats.leafC,mats.leafD];
+ const offsets=[
+  [0,hTrunk+0.3,0,1.45,0.95,1.45],
+  [0.95,hTrunk+0.1,0.55,1.25,0.85,1.25],
+  [-0.95,hTrunk+0.15,-0.5,1.3,0.9,1.2],
+  [0.55,hTrunk+0.2,-0.85,1.15,0.8,1.15],
+  [-0.55,hTrunk+0.05,0.9,1.2,0.85,1.15],
+  [0.25,hTrunk+1.05,0.2,1.15,0.85,1.15],
+  [-0.5,hTrunk+0.95,0.35,0.95,0.75,0.95],
+  [0.45,hTrunk+1.0,-0.35,0.9,0.75,0.9],
+  [0.05,hTrunk+1.75,-0.05,0.85,0.75,0.85]
+ ];
+ offsets.forEach((o,i)=>{
+  const m=palette[(seed+i)%palette.length];
+  addVoxel(t,o[0],o[1],o[2],o[3],o[4],o[5],m);
+ });
+ world.add(t);
+}
+
+const POST_DEFS=[
+ {id:1,pos:new THREE.Vector3(-22,2.2,36)},
+ {id:2,pos:new THREE.Vector3(-42,2.2,-18)},
+ {id:3,pos:new THREE.Vector3(14,2.2,-68)},
+ {id:4,pos:new THREE.Vector3(44,2.2,-16)},
+ {id:5,pos:new THREE.Vector3(36,2.2,32)}
+];
+
+POST_DEFS.forEach(p=>{
+ const g=new THREE.Group();
+ g.position.set(p.pos.x,0,p.pos.z);
+ addVoxel(g,0,0.12,0,3.2,0.24,3.2,mats.postWood);
+ addVoxel(g,-1.45,0.26,-1.45,0.24,0.12,0.24,mats.postMoss);
+ addVoxel(g,1.45,0.26,1.45,0.24,0.12,0.24,mats.postMoss);
+ world.add(g);
+});
+
+const cabin=new THREE.Group();cabin.position.set(-56,0,18);
+addVoxel(cabin,0,1.7,0,7.2,3.4,6.0,mats.woodWall);
+addVoxel(cabin,0,3.8,0,8.0,0.75,6.8,mats.roof);
+addVoxel(cabin,0,4.45,0,5.8,0.65,4.6,mats.roof);
+addVoxel(cabin,0,5.0,0,3.4,0.55,2.6,mats.roof);
+addVoxel(cabin,0,1.05,3.1,1.4,2.1,0.22,mats.barkDark);
+world.add(cabin);
+
+for(let i=0;i<220;i++){
+ const ang=i*2.39996;
+ const rad=15+((i*17)%84);
+ const x=Math.cos(ang)*rad;
+ const z=Math.sin(ang)*rad;
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const inLake=Math.hypot(x-LAKE_X,z-LAKE_Z)<25;
+ const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<18;
+ const nearCabin=Math.hypot(x+56,z-18)<8.5;
+ if(!nearPost && !inLake && !inScar && !nearCabin){
+  spawnRefinedVoxelTree(x,z,0.85+((i%6)*0.14),i+1);
+ }
+}
+
+for(let i=0;i<70;i++){
+ const x=-82+((i*23)%164);
+ const z=-82+((i*37)%164);
+ if(Math.hypot(x-LAKE_X,z-LAKE_Z)<24)continue;
+ if(Math.hypot(x-SCAR_X,z-SCAR_Z)<15)continue;
+ const rg=new THREE.Group();rg.position.set(x,0,z);
+ addVoxel(rg,0,0.42,0,1.3,0.84,1.1,mats.rock);
+ addVoxel(rg,0.55,0.24,0.3,0.8,0.48,0.75,mats.rock);
+ world.add(rg);
+}
+
+const birds=[];
+const DUCK_TYPES={
+ comum:{kind:'duck',sub:'comum',label:'PATO COMUM',pts:10,body:0x7d5630,head:0x2d6646,collar:0xc9ae79,wing:0x6b4928,bill:0xe8a838},
+ real:{kind:'duck',sub:'real',label:'PATO-REAL',pts:20,body:0x6e4b28,head:0x137050,collar:0xf6f9f7,wing:0x276385,bill:0xf2ba44},
+ dourado:{kind:'duck',sub:'dourado',label:'PATO DOURADO',pts:35,body:0xc98a22,head:0x8f5314,collar:0xfff0b8,wing:0xe8b438,bill:0xffcf54},
+ neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:15,body:0x39444a,head:0x222a30,collar:0x8da0ab,wing:0x4b5b66,bill:0x9eb2bd,jamAI:true}
+};
+const FORBIDDEN_TYPES={
+ coruja:{kind:'forbidden',sub:'coruja',label:'CORUJA (PROIBIDO!)',pts:-25,body:0x8c6d4a,belly:0xe3d2b6,wing:0x694f33,accent:0xf5b82e},
+ cegonha:{kind:'forbidden',sub:'cegonha',label:'CEGONHA (PROIBIDO!)',pts:-30,body:0xf4f6f5,belly:0xffffff,wing:0x1d2124,accent:0xd94b2b},
+ pombo:{kind:'forbidden',sub:'pombo',label:'POMBO (PROIBIDO!)',pts:-15,body:0x7c858e,belly:0xa7b0b8,wing:0x586169,accent:0xc44337}
+};
+
+const eyeMat=new THREE.MeshStandardMaterial({color:0x090c0a,roughness:.25});
+
+function buildBirdMesh(spec){
+ const g=new THREE.Group();
+ if(spec.kind==='duck'){
+  const bodyM=new THREE.MeshStandardMaterial({color:spec.body,roughness:.8});
+  const headM=new THREE.MeshStandardMaterial({color:spec.head,roughness:.55});
+  const collarM=new THREE.MeshStandardMaterial({color:spec.collar,roughness:.65});
+  const wingM=new THREE.MeshStandardMaterial({color:spec.wing,roughness:.7});
+  const billM=new THREE.MeshStandardMaterial({color:spec.bill,roughness:.5});
+
+  addVoxel(g,0,0,0,1.16,0.52,0.72,bodyM);
+  addVoxel(g,0.48,-0.04,0,0.38,0.46,0.64,collarM);
+  addVoxel(g,0.44,0.22,0,0.36,0.14,0.5,collarM);
+  addVoxel(g,-0.68,0.1,0,0.34,0.22,0.46,bodyM);
+  addVoxel(g,0.48,0.38,0,0.3,0.26,0.42,headM);
+  addVoxel(g,0.62,0.64,0,0.46,0.42,0.46,headM);
+  addVoxel(g,1.0,0.58,0,0.38,0.15,0.26,billM);
+  addVoxel(g,0.74,0.7,0.24,0.08,0.08,0.04,eyeMat);
+  addVoxel(g,0.74,0.7,-0.24,0.08,0.08,0.04,eyeMat);
+
+  const wingL=new THREE.Group();wingL.position.set(0.06,0.22,0.38);
+  addVoxel(wingL,-0.08,0,0.34,0.64,0.12,0.66,wingM);
+  g.add(wingL);
+
+  const wingR=new THREE.Group();wingR.position.set(0.06,0.22,-0.38);
+  addVoxel(wingR,-0.08,0,-0.34,0.64,0.12,0.66,wingM);
+  g.add(wingR);
+  g.userData={wingL,wingR,spec};
+ }else{
+  const bodyM=new THREE.MeshStandardMaterial({color:spec.body,roughness:.8});
+  const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.8});
+  const wingM=new THREE.MeshStandardMaterial({color:spec.wing,roughness:.82});
+  const accM=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.5});
+
+  addVoxel(g,0,0,0,1.08,0.48,0.66,bodyM);
+  addVoxel(g,0.35,-0.14,0,0.45,0.26,0.56,bellyM);
+  addVoxel(g,-0.68,0.08,0,0.42,0.16,0.52,wingM);
+  addVoxel(g,0.58,0.46,0,0.42,0.44,0.46,bodyM);
+  addVoxel(g,0.74,0.7,0.23,0.08,0.08,0.04,eyeMat);
+  addVoxel(g,0.74,0.7,-0.23,0.08,0.08,0.04,eyeMat);
+
+  if(spec.sub==='cegonha'){
+   addVoxel(g,0.52,0.28,0,0.22,0.44,0.24,bellyM);
+   addVoxel(g,1.12,0.46,0,0.66,0.13,0.16,accM);
+  }else if(spec.sub==='coruja'){
+   addVoxel(g,0.56,0.96,0.16,0.16,0.22,0.14,bodyM);
+   addVoxel(g,0.56,0.96,-0.16,0.16,0.22,0.14,bodyM);
+   addVoxel(g,0.88,0.44,0,0.2,0.16,0.16,accM);
+  }else{
+   addVoxel(g,0.92,0.44,0,0.22,0.12,0.16,accM);
+  }
+
+  const wingL=new THREE.Group();wingL.position.set(0.05,0.2,0.35);
+  addVoxel(wingL,-0.08,0,0.42,0.56,0.1,0.82,wingM);
+  g.add(wingL);
+
+  const wingR=new THREE.Group();wingR.position.set(0.05,0.2,-0.35);
+  addVoxel(wingR,-0.08,0,-0.42,0.56,0.1,0.82,wingM);
+  g.add(wingR);
+  g.userData={wingL,wingR,spec};
+ }
+ return g;
+}
+
+function pickBirdSpec(){
+ const r=Math.random();
+ if(r<0.28)return DUCK_TYPES.comum;
+ if(r<0.50)return DUCK_TYPES.real;
+ if(r<0.64)return DUCK_TYPES.dourado;
+ if(r<0.78)return DUCK_TYPES.neblina;
+ if(r<0.86)return FORBIDDEN_TYPES.coruja;
+ if(r<0.93)return FORBIDDEN_TYPES.cegonha;
+ return FORBIDDEN_TYPES.pombo;
+}
+
+function spawnBird(forcedSpec=null){
+ const spec=forcedSpec||pickBirdSpec();
+ const b=buildBirdMesh(spec);
+ const centerX=(Math.random()-0.5)*48;
+ const centerZ=-35+(Math.random()-0.5)*36;
+ const radiusX=26+Math.random()*26;
+ const radiusZ=22+Math.random()*24;
+ const baseY=11+Math.random()*12;
+ const angle=Math.random()*Math.PI*2;
+ const dir=Math.random()<0.5?1:-1;
+ const angularSpeed=(0.14+Math.random()*0.07)*dir;
+
+ Object.assign(b.userData,{
+  centerX,centerZ,radiusX,radiusZ,baseY,angle,angularSpeed,
+  bobAmp:0.65+Math.random()*0.55,
+  phase:Math.random()*Math.PI*2
+ });
+
+ b.position.set(centerX+Math.cos(angle)*radiusX,baseY,centerZ+Math.sin(angle)*radiusZ);
+ scene.add(b);
+ birds.push(b);
+}
+
+for(let i=0;i<14;i++){
+ if(i<3)spawnBird(DUCK_TYPES.comum);
+ else if(i<6)spawnBird(DUCK_TYPES.real);
+ else if(i<8)spawnBird(DUCK_TYPES.dourado);
+ else if(i<10)spawnBird(DUCK_TYPES.neblina);
+ else spawnBird();
+}
+
+function makeVoxelHunter(shirtHex,hatHex,label){
+ const g=new THREE.Group();
+ const shirtMat=new THREE.MeshStandardMaterial({color:shirtHex,roughness:.85});
+ const pantsMat=new THREE.MeshStandardMaterial({color:0x2e3a32,roughness:.9});
+ const skinMat=new THREE.MeshStandardMaterial({color:0xd9a077,roughness:.8});
+ const hatMat=new THREE.MeshStandardMaterial({color:hatHex,roughness:.85});
+ const gunMat=new THREE.MeshStandardMaterial({color:0x282b2e,roughness:.5,metalness:.4});
+
+ addVoxel(g,-0.22,0.55,0,0.34,1.1,0.36,pantsMat);
+ addVoxel(g,0.22,0.55,0,0.34,1.1,0.36,pantsMat);
+ addVoxel(g,0,1.55,0,0.82,0.95,0.48,shirtMat);
+ addVoxel(g,0,2.32,0,0.58,0.58,0.58,skinMat);
+ addVoxel(g,0,2.68,0,0.78,0.2,0.78,hatMat);
+ addVoxel(g,0,2.85,0,0.48,0.22,0.48,hatMat);
+ addVoxel(g,0.42,1.55,0.35,0.14,0.16,1.05,gunMat);
+ g.userData={name:label,score:0,postId:1,aimTimer:1+Math.random()*2,shotTimer:2.2+Math.random()*2.5};
+ return g;
+}
+
+const ALL_AI=[
+ makeVoxelHunter(0x3a6b8c,0x274961,'IA 1'),
+ makeVoxelHunter(0x8c4a3a,0x633226,'IA 2'),
+ makeVoxelHunter(0x6b4c8c,0x493261,'IA 3'),
+ makeVoxelHunter(0x8c733a,0x5e4c24,'IA 4')
+];
+ALL_AI.forEach(h=>scene.add(h));
+
+const TOTAL_AMMO_LIMIT=40;
+const CLIP_SIZE=5;
+const RELOAD_MS=2500;
+const ROUND_SECONDS=90;
+const MAX_PER_POST=2;
+const WIN_TARGET=150;
+const RANK_KEY='pedra_ferida_ranking_v1';
+
+let aiCount=3;
+let activeAI=[];
+let playing=false;
+let timeLeft=ROUND_SECONDS;
+let playerScore=0;
+let clipAmmo=CLIP_SIZE;
+let reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
+let reloading=false;
+let reloadStart=0;
+let reloadTimer=null;
+let msgTimer=null;
+let aiAimBlockedUntil=0;
+
+let activePostId=1;
+let yaw=0, pitch=0.18;
+const postOccupants={1:[],2:[],3:[],4:[],5:[]};
+
+function loadRanking(){
+ try{
+  const raw=localStorage.getItem(RANK_KEY);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(Array.isArray(parsed) && parsed.length)return parsed;
+  }
+ }catch(_){}
+ return [
+  {name:'Caçador Mestre',pts:150,mode:'1 vs 3'},
+  {name:'Vigia da Lagoa',pts:115,mode:'1 vs 2'},
+  {name:'Rastreador Sul',pts:85,mode:'1 vs 1'},
+  {name:'Olho de Falésia',pts:60,mode:'1 vs 4'}
+ ];
+}
+
+function saveRankingEntry(pts){
+ const list=loadRanking();
+ list.push({name:'Tu (Jogador)',pts,mode:'1 vs '+aiCount,date:new Date().toLocaleDateString('pt-PT')});
+ list.sort((a,b)=>b.pts-a.pts);
+ const top=list.slice(0,5);
+ try{localStorage.setItem(RANK_KEY,JSON.stringify(top));}catch(_){}
+ return top;
+}
+
+function renderRankingUI(){
+ const standingsEl=document.getElementById('liveMatchStandings');
+ const rows=[{name:'Tu',pts:playerScore,isMe:true}];
+ activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false}));
+ rows.sort((a,b)=>b.pts-a.pts);
+
+ standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CLASSIFICAÇÃO DESTA CAÇADA (META '+WIN_TARGET+' PTS)</div>'+
+  rows.map((r,i)=>'<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+r.name+'</span><b>'+r.pts+' pts</b></div>').join('');
+
+ const top=loadRanking();
+ document.getElementById('highScoresList').innerHTML=top.map((item,i)=>
+  '<div class="rankRow"><span><b>#'+(i+1)+'</b> '+item.name+' <small style="opacity:.7">('+item.mode+')</small></span><b>'+item.pts+' pts</b></div>'
+ ).join('');
+}
+
+function getPostCount(postId){return (postOccupants[postId]||[]).length;}
+
+function syncEntitiesToPosts(){
+ const pDef=POST_DEFS.find(p=>p.id===activePostId)||POST_DEFS[0];
+ const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
+ const offsetX=(mySlot<=0?-0.85:0.85);
+ camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
+
+ activeAI.forEach(ai=>{
+  const label=ai.userData.name;
+  let foundPost=1, slot=0;
+  for(const pid of [1,2,3,4,5]){
+   const idxSlot=(postOccupants[pid]||[]).indexOf(label);
+   if(idxSlot!==-1){foundPost=pid;slot=idxSlot;break;}
+  }
+  const pd=POST_DEFS.find(p=>p.id===foundPost)||POST_DEFS[0];
+  const sx=(slot<=0?-0.85:0.85);
+  ai.position.set(pd.pos.x+sx,0,pd.pos.z+0.5);
+  ai.userData.postId=foundPost;
+ });
+
+ renderPostsUI();
+}
+
+function selectPost(postId){
+ if(postId===activePostId){
+  say('JÁ ESTÁS NO POSTO '+postId);
+  return;
+ }
+ if(getPostCount(postId)>=MAX_PER_POST){
+  say('POSTO '+postId+' CHEIO (MÁX. 2)',1100);
+  return;
+ }
+ postOccupants[activePostId]=(postOccupants[activePostId]||[]).filter(x=>x!=='PLAYER');
+ postOccupants[postId].push('PLAYER');
+ activePostId=postId;
+ yaw=0;pitch=0.18;
+ syncEntitiesToPosts();
+ say('POSTO '+postId+' ATIVO');
+}
+
+function stepAIHunters(dt,now){
+ const jammed=now<aiAimBlockedUntil;
+ document.getElementById('jamBadge').style.display=jammed?'block':'none';
+ document.getElementById('cross').classList.toggle('jammed',jammed);
+
+ activeAI.forEach(ai=>{
+  ai.userData.aimTimer-=dt;
+  ai.userData.shotTimer-=dt;
+
+  const targetAngle=Math.atan2(LAKE_X-ai.position.x,LAKE_Z-ai.position.z)+Math.sin(now*0.001+ai.userData.postId)*0.45;
+  ai.rotation.y=targetAngle;
+
+  if(!jammed && ai.userData.shotTimer<=0){
+   ai.userData.shotTimer=3.2+Math.random()*3.0;
+   const duckTargets=birds.filter(b=>b.userData.spec && b.userData.spec.kind==='duck');
+   if(duckTargets.length && Math.random()<0.65){
+    const pick=duckTargets[Math.floor(Math.random()*duckTargets.length)];
+    ai.userData.score+=pick.userData.spec.pts;
+    if(pick.userData.spec.jamAI){
+     aiAimBlockedUntil=now+3500;
+    }
+    scene.remove(pick);
+    birds.splice(birds.indexOf(pick),1);
+    setTimeout(()=>{if(playing)spawnBird();},900);
+    updateHUD();
+    checkWinCondition('IA');
+   }
+  }
+
+  if(ai.userData.aimTimer<=0){
+   ai.userData.aimTimer=5+Math.random()*6;
+   if(Math.random()<0.42){
+    const candidates=[1,2,3,4,5].filter(pid=>pid!==ai.userData.postId && getPostCount(pid)<MAX_PER_POST);
+    if(candidates.length){
+     const nextPost=candidates[Math.floor(Math.random()*candidates.length)];
+     postOccupants[ai.userData.postId]=(postOccupants[ai.userData.postId]||[]).filter(x=>x!==ai.userData.name);
+     postOccupants[nextPost].push(ai.userData.name);
+     syncEntitiesToPosts();
+    }
+   }
+  }
+ });
+}
+
+const postsDiv=document.getElementById('posts');
+const postsInfo=document.getElementById('postsInfo');
+POST_DEFS.forEach(p=>{
+ const btn=document.createElement('button');
+ btn.className='post';
+ btn.dataset.post=p.id;
+ btn.textContent=p.id;
+ btn.onclick=()=>selectPost(p.id);
+ postsDiv.appendChild(btn);
+});
+
+function renderPostsUI(){
+ const totalActive=1+activeAI.length;
+ document.getElementById('huntersCount').textContent=totalActive+'/8';
+ document.querySelectorAll('.post').forEach(btn=>{
+  const pid=Number(btn.dataset.post);
+  const cnt=getPostCount(pid);
+  btn.classList.toggle('active',pid===activePostId);
+  btn.classList.toggle('full',cnt>=MAX_PER_POST && pid!==activePostId);
+  btn.title='Posto '+pid+' ('+cnt+'/'+MAX_PER_POST+' caçadores)';
+ });
+ const curCnt=getPostCount(activePostId);
+ postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+MAX_PER_POST+' caçadores aqui';
+}
+
+function updateHUD(){
+ document.getElementById('score').textContent=playerScore;
+ document.getElementById('time').textContent=timeLeft;
+ document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+ document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · META '+WIN_TARGET+' PTS';
+}
+
+function say(txt,dur=1050){
+ const el=document.getElementById('message');
+ el.textContent=txt;
+ el.style.opacity=1;
+ clearTimeout(msgTimer);
+ msgTimer=setTimeout(()=>{el.style.opacity=0;},dur);
+}
+
+let audioCtx=null, soundOn=true;
+function ensureAudio(){
+ if(audioCtx)return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ audioCtx=new AC();
+}
+function tone(freq,dur,type='sine',vol=0.12){
+ if(!soundOn||!audioCtx)return;
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+ g.gain.setValueAtTime(vol,audioCtx.currentTime);
+ g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+ o.connect(g).connect(audioCtx.destination);
+ o.start();o.stop(audioCtx.currentTime+dur);
+}
+function shotSound(){
+ if(!soundOn||!audioCtx)return;
+ const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.22,audioCtx.sampleRate);
+ const ch=buf.getChannelData(0);
+ for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.exp(-i/(ch.length*0.35));
+ const src=audioCtx.createBufferSource();src.buffer=buf;
+ const flt=audioCtx.createBiquadFilter();flt.type='lowpass';flt.frequency.value=1100;
+ const g=audioCtx.createGain();g.gain.setValueAtTime(0.45,audioCtx.currentTime);
+ g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
+ src.connect(flt).connect(g).connect(audioCtx.destination);
+ src.start();
+ tone(72,0.16,'triangle',0.22);
+}
+
+document.getElementById('sound').onclick=()=>{
+ soundOn=!soundOn;
+ document.getElementById('sound').textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';
+};
+
+const overlay=document.getElementById('overlay');
+document.getElementById('menuBtn').onclick=()=>{
+ playing=false;
+ reloading=false;
+ reloadWrap.style.opacity=0;
+ clearTimeout(reloadTimer);
+ renderRankingUI();
+ document.getElementById('ovTitle').textContent='RESERVA DA PEDRA FERIDA';
+ document.getElementById('ovTag').textContent='MENU PRINCIPAL · CONFRONTO 1 VS '+aiCount;
+ document.getElementById('play').textContent='CONTINUAR / INICIAR (1 VS '+aiCount+')';
+ overlay.style.display='flex';
+};
+
+document.querySelectorAll('.modeBtn').forEach(btn=>{
+ btn.onclick=()=>{
+  aiCount=Number(btn.dataset.ai);
+  document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('active',b===btn));
+  document.getElementById('play').textContent='INICIAR CAÇADA (1 VS '+aiCount+')';
+  updateHUD();
+ };
+});
+
+document.querySelectorAll('.tabBtn').forEach(btn=>{
+ btn.onclick=()=>{
+  const tab=btn.dataset.tab;
+  document.querySelectorAll('.tabBtn').forEach(b=>b.classList.toggle('active',b===btn));
+  document.getElementById('paneRules').style.display=tab==='rules'?'block':'none';
+  document.getElementById('paneRank').style.display=tab==='rank'?'block':'none';
+  if(tab==='rank')renderRankingUI();
+ };
+});
+
+function finishRound(reasonText){
+ if(!playing)return;
+ playing=false;
+ reloading=false;
+ reloadWrap.style.opacity=0;
+ clearTimeout(reloadTimer);
+ saveRankingEntry(playerScore);
+ renderRankingUI();
+ document.querySelector('.tabBtn[data-tab="rank"]').click();
+ document.getElementById('ovTitle').textContent=reasonText;
+ document.getElementById('ovTag').textContent='PONTUAÇÃO FINAL: '+playerScore+' PTS · MODO 1 VS '+aiCount;
+ document.getElementById('play').textContent='NOVA CAÇADA (1 VS '+aiCount+')';
+ overlay.style.display='flex';
+}
+
+function checkWinCondition(actor){
+ if(playerScore>=WIN_TARGET){
+  finishRound('VITÓRIA! ATINGISTE '+WIN_TARGET+' PTS');
+  return true;
+ }
+ if(actor==='IA'){
+  const leader=activeAI.find(ai=>ai.userData.score>=WIN_TARGET);
+  if(leader){
+   finishRound(leader.userData.name+' ATINGIU '+WIN_TARGET+' PTS');
+   return true;
+  }
+ }
+ return false;
+}
