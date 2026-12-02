@@ -28,10 +28,28 @@ canvas{display:block}
  position:fixed;inset:0;pointer-events:none;
  background:radial-gradient(ellipse at center,transparent 46%,rgba(0,0,0,.35) 100%);
 }
+#scopeOverlay{
+ position:fixed;inset:0;pointer-events:none;z-index:2;
+ display:none;align-items:center;justify-content:center;
+ background:radial-gradient(circle at center,transparent 23%,rgba(2,6,5,.88) 44%,rgba(1,3,2,.97) 100%);
+}
+#scopeOverlay.active{display:flex}
+.scopeRing{
+ width:min(68vh,74vw);height:min(68vh,74vw);
+ border-radius:50%;
+ border:2px solid rgba(239,185,76,.65);
+ box-shadow:0 0 0 999px rgba(1,4,3,.82),inset 0 0 36px rgba(0,0,0,.75);
+ position:relative;
+}
+.scopeRing:before,.scopeRing:after{
+ content:"";position:absolute;background:rgba(239,185,76,.45);
+}
+.scopeRing:before{width:1px;height:100%;left:50%;top:0}
+.scopeRing:after{height:1px;width:100%;top:50%;left:0}
 #top{
  position:fixed;top:12px;left:12px;right:12px;
  display:flex;justify-content:space-between;align-items:flex-start;
- gap:8px;pointer-events:none;z-index:2;
+ gap:8px;pointer-events:none;z-index:3;
 }
 .panel{
  background:var(--glass);border:1px solid var(--line);
@@ -46,7 +64,7 @@ canvas{display:block}
 .stat small{font-size:8.5px;opacity:.72;letter-spacing:1px}
 #left{
  position:fixed;left:12px;bottom:14px;
- display:flex;flex-direction:column;gap:6px;z-index:2;
+ display:flex;flex-direction:column;gap:6px;z-index:3;
 }
 #posts{display:grid;grid-template-columns:repeat(5,36px);gap:5px}
 .post{
@@ -60,7 +78,7 @@ canvas{display:block}
 #postsInfo{font-size:10px;color:#d6e4d8;opacity:.88;line-height:1.35}
 #right{
  position:fixed;right:12px;bottom:14px;
- display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:2;
+ display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:3;
 }
 button.ctrl{
  color:#fff;background:rgba(8,18,16,.84);border:1px solid var(--line);
@@ -68,10 +86,11 @@ button.ctrl{
  backdrop-filter:blur(8px);cursor:pointer;
 }
 button.ctrl:active{transform:scale(.96);background:#7c5a26}
+button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 #install{background:#24543b;border-color:#68b888;display:none}
 #cross{
  position:fixed;left:50%;top:50%;width:28px;height:28px;
- transform:translate(-50%,-50%);pointer-events:none;z-index:2;transition:transform .12s;
+ transform:translate(-50%,-50%);pointer-events:none;z-index:3;transition:transform .12s;
 }
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}
 #cross:before{width:2px;height:26px;left:13px;top:1px}
@@ -83,24 +102,24 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
  position:fixed;left:50%;top:calc(50% - 42px);transform:translateX(-50%);
  background:rgba(130,32,24,.92);border:1px solid #ff9482;color:#fff;
  padding:4px 10px;border-radius:99px;font-size:10.5px;font-weight:850;
- letter-spacing:1.2px;display:none;pointer-events:none;z-index:3;
+ letter-spacing:1.2px;display:none;pointer-events:none;z-index:4;
 }
 #reloadBarWrap{
  position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);
  width:120px;height:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);
- border-radius:99px;overflow:hidden;opacity:0;pointer-events:none;z-index:2;
+ border-radius:99px;overflow:hidden;opacity:0;pointer-events:none;z-index:3;
 }
 #reloadBar{height:100%;width:0%;background:var(--gold);transition:width .05s linear}
 #message{
  position:fixed;left:50%;top:21%;transform:translateX(-50%);
  font-size:13px;font-weight:900;letter-spacing:1.5px;color:#ffe29e;
  text-shadow:0 2px 8px rgba(0,0,0,.85);opacity:0;transition:opacity .18s;
- pointer-events:none;text-align:center;z-index:2;max-width:88vw;
+ pointer-events:none;text-align:center;z-index:3;max-width:88vw;
 }
 #hint{
  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
  font-size:11px;color:#eef5eecc;background:rgba(6,14,12,.72);
- padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;z-index:1;
+ padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;z-index:2;
 }
 
 /* ================= INTRO CINEMATOGRÁFICA ESTILO HOLLYWOOD ================= */
@@ -212,7 +231,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
  background:linear-gradient(rgba(6,14,12,.80),rgba(6,14,12,.94));z-index:10;padding:12px;
 }
 #overlay .card{
- width:min(95vw,510px);max-height:92vh;overflow-y:auto;padding:20px;
+ width:min(95vw,520px);max-height:92vh;overflow-y:auto;padding:20px;
  background:rgba(10,22,19,.97);border:1px solid rgba(255,255,255,.2);
  border-radius:20px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.7);
 }
@@ -240,6 +259,15 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
  border-color:#98f5c4;
  background:linear-gradient(180deg,rgba(48,118,82,.46),rgba(26,68,47,.36));
 }
+.reserveCard.penedoCard{
+ grid-column:1 / -1;
+ border-color:rgba(239,185,76,.35);
+ background:linear-gradient(180deg,rgba(92,64,28,.26),rgba(42,30,16,.24));
+}
+.reserveCard.penedoCard.active{
+ border-color:#ffe29e;
+ background:linear-gradient(180deg,rgba(168,114,36,.44),rgba(104,68,19,.34));
+}
 .reserveTitle{font-weight:900;font-size:12px;color:#ffe29e;letter-spacing:.4px}
 .reserveCard.fullWidth .reserveTitle{color:#a8f7cc}
 .reserveMeta{font-size:10px;opacity:.84;margin-top:3px;line-height:1.35}
@@ -247,11 +275,6 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
  display:inline-block;margin-top:6px;padding:2px 7px;border-radius:99px;
  font-size:9px;font-weight:800;letter-spacing:.8px;
  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);color:#cde0d1;
-}
-.reserveSoon{
- grid-column:1 / -1;padding:7px 10px;border-radius:10px;
- border:1px dashed rgba(255,255,255,.18);background:rgba(255,255,255,.02);
- font-size:10px;color:#b8cfc0;text-align:center;letter-spacing:.7px;
 }
 
 .modeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px}
@@ -293,6 +316,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 <body>
 <div id="game"></div>
 <div id="vignette"></div>
+<div id="scopeOverlay"><div class="scopeRing"></div></div>
 
 <div id="top">
  <div class="panel">
@@ -317,6 +341,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 
 <div id="right">
  <button id="install" class="ctrl">⬇ INSTALAR</button>
+ <button id="zoomBtn" class="ctrl" style="display:none">🔭 MIRA 2.2X</button>
  <button id="sound" class="ctrl">♫ SOM ON</button>
  <button id="menuBtn" class="ctrl">☰ PATU'S HUB</button>
 </div>
@@ -325,7 +350,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
 <div id="jamBadge">MIRA BLOQUEADA!</div>
 <div id="reloadBarWrap"><div id="reloadBar"></div></div>
 <div id="message"></div>
-<div id="hint">Arrasta para mirar · Toque rápido dispara (sem gastar ao varrer) · Postos 1–5</div>
+<div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–5</div>
 
 <!-- Ecrã de Intro Cinematográfica estilo Hollywood -->
 <div id="introScreen">
@@ -339,7 +364,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
   <h1 class="cineMainTitle">PATU'S</h1>
   <div class="cineDivider"></div>
   <div class="cineCreator">CRIADO POR <b>KLAUS ALVES</b></div>
-  <div class="cineTagline">INICIAÇÃO · PEDRA FERIDA · MONTE BRANCO · CAMPEONATO 5 / 3 / 1</div>
+  <div class="cineTagline">INICIAÇÃO · PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · CAMPEONATO 5 / 3 / 1</div>
 
   <div class="cineActions">
    <button id="pressStartBtn">PRESS START</button>
@@ -362,7 +387,7 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
   <div class="reserveGrid" id="reserveGrid">
    <div class="reserveCard fullWidth" data-map="treino">
     <div class="reserveTitle">CAMPO DE INICIAÇÃO · CARREIRA DE TIRO</div>
-    <div class="reserveMeta">Treino livre sem tempo nem rivais · Alvos fixos e móveis (patos, coelhos e alvos protegidos) para afinar o cálculo do tiro e o controlo a 1 dedo</div>
+    <div class="reserveMeta">Treino livre sem tempo nem rivais · Alvos fixos e móveis para afinar o cálculo do tiro e o controlo a 1 dedo</div>
     <span class="reserveBadge">TREINO LIVRE · SEM PRESSÃO</span>
    </div>
    <div class="reserveCard active" data-map="pedra">
@@ -375,7 +400,11 @@ button.ctrl:active{transform:scale(.96);background:#7c5a26}
     <div class="reserveMeta">36 Coelhos nas tocas · Toupeira protegida</div>
     <span class="reserveBadge">90S · TOCAS</span>
    </div>
-   <div class="reserveSoon">EM BREVE: SERRA (VEADOS &amp; JAVALIS · MIRA TELESCÓPICA · 180S)</div>
+   <div class="reserveCard penedoCard" data-map="penedofurado">
+    <div class="reserveTitle">RESERVA DO PENEDO FURADO</div>
+    <div class="reserveMeta">Veados, Corças &amp; Javalis na serra · Mira Telescópica · Lobo Ibérico protegido</div>
+    <span class="reserveBadge">120S · GRANDE CAÇA · MIRA 2.2X</span>
+   </div>
   </div>
 
   <div id="modeSection">
@@ -526,7 +555,8 @@ const mats={
  burrowHole:new THREE.MeshStandardMaterial({color:0x17100b,roughness:1}),
  targetRed:new THREE.MeshStandardMaterial({color:0xd94136,roughness:.65}),
  targetWhite:new THREE.MeshStandardMaterial({color:0xf4f6f2,roughness:.65}),
- targetGold:new THREE.MeshStandardMaterial({color:0xefb94c,roughness:.45,metalness:.25})
+ targetGold:new THREE.MeshStandardMaterial({color:0xefb94c,roughness:.45,metalness:.25}),
+ antlerMat:new THREE.MeshStandardMaterial({color:0xe8dec5,roughness:.6})
 };
 
 const boxGeo=new THREE.BoxGeometry(1,1,1);
@@ -543,11 +573,14 @@ function addVoxel(parent,x,y,z,sx,sy,sz,material,cast=true,receive=true){
 const worldTreino=new THREE.Group();
 const worldPedra=new THREE.Group();
 const worldMonteBranco=new THREE.Group();
+const worldPenedoFurado=new THREE.Group();
 scene.add(worldTreino);
 scene.add(worldPedra);
 scene.add(worldMonteBranco);
+scene.add(worldPenedoFurado);
 worldTreino.visible=false;
 worldMonteBranco.visible=false;
+worldPenedoFurado.visible=false;
 
 const POST_DEFS=[
  {id:1,pos:new THREE.Vector3(-22,2.2,36)},
@@ -569,11 +602,11 @@ function buildTerrainGrid(targetGroup,mode){
  terrainInst.receiveShadow=true;
 
  const dummy=new THREE.Object3D();
- const cGrassA=new THREE.Color(mode==='pedra'?0x4b8729:mode==='treino'?0x518c32:0x5f9433);
- const cGrassB=new THREE.Color(mode==='pedra'?0x5ca132:mode==='treino'?0x63a63c:0x73a83d);
+ const cGrassA=new THREE.Color(mode==='pedra'?0x4b8729:mode==='treino'?0x518c32:mode==='penedofurado'?0x3d6e2c:0x5f9433);
+ const cGrassB=new THREE.Color(mode==='pedra'?0x5ca132:mode==='treino'?0x63a63c:mode==='penedofurado'?0x4e8536:0x73a83d);
  const cSand=new THREE.Color(mode==='pedra'?0xbba670:0xcab578);
- const cPeak=new THREE.Color(mode==='pedra'?0x36592b:0x527337);
- const cRidgeRock=new THREE.Color(mode==='pedra'?0x616c75:0xc9c6bd);
+ const cPeak=new THREE.Color(mode==='pedra'?0x36592b:mode==='penedofurado'?0x2d4a26:0x527337);
+ const cRidgeRock=new THREE.Color(mode==='pedra'?0x616c75:mode==='penedofurado'?0x6b655c:0xc9c6bd);
  const cScar=new THREE.Color(0x594941);
 
  let idx=0;
@@ -590,9 +623,9 @@ function buildTerrainGrid(targetGroup,mode){
    if(radial>70){
     const t=Math.min(1,(radial-70)/62);
     const smoothCurve=t*t*(3-2*t);
-    const ridgeHeight=(mode==='pedra'?(10+valleyWave*17):(7+valleyWave*11))+Math.sin(wx*0.055+wz*0.04)*2.8;
+    const ridgeHeight=(mode==='penedofurado'?(14+valleyWave*21):mode==='pedra'?(10+valleyWave*17):(7+valleyWave*11))+Math.sin(wx*0.055+wz*0.04)*2.8;
     h+=smoothCurve*ridgeHeight;
-    col=smoothCurve>0.62?cRidgeRock:cPeak;
+    col=smoothCurve>0.58?cRidgeRock:cPeak;
    }
 
    if(mode==='pedra'){
@@ -608,6 +641,13 @@ function buildTerrainGrid(targetGroup,mode){
     if(Math.abs(wx)<22 && wz>-55 && wz<45 && (Math.abs(wx%10)<1.4)){
      h=-0.12;
      col=cSand;
+    }
+   }else if(mode==='penedofurado'){
+    // Penedo Furado imponente ao norte
+    const distPenedo=Math.hypot(wx,wz+58);
+    if(distPenedo<24){
+     h+=(1-distPenedo/24)*15;
+     col=distPenedo<14?cRidgeRock:cPeak;
     }
    }else{
     const trail=Math.abs(Math.sin(wx*0.045)*18-wz);
@@ -677,7 +717,7 @@ function addPostPlatforms(targetGroup){
  });
 }
 
-// --- MAPA 0: CAMPO DE INICIAÇÃO (CARREIRA DE TIRO & TREINO) ---
+// --- MAPA 0: CAMPO DE INICIAÇÃO ---
 buildTerrainGrid(worldTreino,'treino');
 addPostPlatforms(worldTreino);
 
@@ -827,6 +867,43 @@ for(let i=0;i<220;i++){
  addVoxel(worldMonteBranco,x,0.32,z,0.2,0.65+(i%2)*0.2,0.2,i%3===0?mats.dryGrass:mats.grassBlade,false,false);
 }
 
+// --- MAPA 3: RESERVA DO PENEDO FURADO (VEADOS, CORÇAS, JAVALIS & LOBO) ---
+buildTerrainGrid(worldPenedoFurado,'penedofurado');
+addPostPlatforms(worldPenedoFurado);
+
+// Formação rochosa característica do Penedo Furado com abertura central ("furado")
+const penedoArch=new THREE.Group();
+penedoArch.position.set(0,0,-58);
+addVoxel(penedoArch,-6.5,5.2,0,6.5,10.4,8.5,mats.rock);
+addVoxel(penedoArch,6.5,5.2,0,6.5,10.4,8.5,mats.rock);
+addVoxel(penedoArch,0,11.6,0,19.5,3.2,8.5,mats.rock);
+addVoxel(penedoArch,-11.5,3.4,1.2,4.5,6.8,6.5,mats.scarRock);
+addVoxel(penedoArch,11.5,3.8,-1.0,4.5,7.6,6.5,mats.scarRock);
+worldPenedoFurado.add(penedoArch);
+
+// Refúgio florestal de serra
+const forestOutpost=new THREE.Group();
+forestOutpost.position.set(24,0,-36);
+forestOutpost.rotation.y=-0.35;
+addVoxel(forestOutpost,0,1.8,0,6.4,3.6,5.2,mats.postWood);
+addVoxel(forestOutpost,0,3.95,0,7.4,0.45,6.2,mats.roof);
+addVoxel(forestOutpost,0,1.45,2.68,1.1,0.95,0.14,mats.windowGlow,false,false);
+worldPenedoFurado.add(forestOutpost);
+
+// Floresta densa de carvalhos e pinheiros nas encostas
+for(let i=0;i<220;i++){
+ const ang=i*2.39996;
+ const rad=24+((i*17)%88);
+ const x=Math.cos(ang)*rad;
+ const z=Math.sin(ang)*rad;
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const nearArch=Math.hypot(x,z+58)<18;
+ const nearOutpost=Math.hypot(x-24,z+36)<8.5;
+ if(!nearPost && !nearArch && !nearOutpost){
+  spawnRefinedVoxelTree(worldPenedoFurado,x,z,0.95+((i%5)*0.16),i+19,i%3!==0);
+ }
+}
+
 // Ponta da arma em primeiro plano
 const gunView=new THREE.Group();
 gunView.position.set(0.28,-0.25,-0.52);
@@ -843,6 +920,7 @@ camera.add(gunView);
 
 let gunRecoil=0;
 let flashTimer=0;
+let zoomed=false;
 
 // --- ENTIDADES & ALVOS ---
 const targets=[];
@@ -869,6 +947,13 @@ const RABBIT_TYPES={
  branco:{kind:'rabbit',sub:'branco',label:'COELHO MONTE BRANCO',pts:40,fur:0xf2f0ea,belly:0xffffff,ear:0xe3b8b8}
 };
 const MOLE_SPEC={kind:'mole',sub:'toupeira',label:'TOUPEIRA PROTEGIDA!',pts:-25,fur:0x2b2827,snout:0xe39696,paw:0xd9a79c};
+
+const PENEDO_SPECIES={
+ corca:{kind:'deer',sub:'corca',label:'CORÇA DA SERRA',pts:20,coat:0xa86f3b,belly:0xeadcc6,accent:0x7a4b22,antlers:false,scale:0.95,speed:3.2},
+ veado:{kind:'deer',sub:'veado',label:'VEADO-VERMELHO',pts:35,coat:0x8c5327,belly:0xe6d5b8,accent:0x5e3414,antlers:true,scale:1.25,speed:2.7},
+ javali:{kind:'deer',sub:'javali',label:'JAVALI DO PENEDO',pts:45,coat:0x3a332e,belly:0x63574e,accent:0x211c19,antlers:false,boar:true,scale:1.12,speed:3.5},
+ lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x686e75,belly:0xc8cfd4,accent:0xd94b2b,wolf:true,scale:1.08,speed:4.1}
+};
 
 function pickWeighted(list){
  const tot=list.reduce((s,x)=>s+x.w,0);
@@ -966,6 +1051,65 @@ function buildMoleMesh(){
  return g;
 }
 
+function buildPenedoAnimalMesh(spec){
+ const g=new THREE.Group();
+ const coatM=new THREE.MeshStandardMaterial({color:spec.coat,roughness:.85});
+ const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.82});
+ const accM=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.86});
+
+ if(spec.boar){
+  // Javali encorpado com crista e presas
+  addVoxel(g,0,0.58,0,1.55,0.78,0.86,coatM);
+  addVoxel(g,-0.1,0.98,0,1.1,0.18,0.34,accM);
+  addVoxel(g,0.78,0.54,0,0.62,0.54,0.64,coatM);
+  addVoxel(g,1.12,0.46,0,0.36,0.28,0.38,accM);
+  addVoxel(g,1.16,0.36,0.22,0.08,0.22,0.08,mats.antlerMat);
+  addVoxel(g,1.16,0.36,-0.22,0.08,0.22,0.08,mats.antlerMat);
+  addVoxel(g,-0.86,0.64,0,0.22,0.32,0.14,accM);
+  addVoxel(g,-0.52,0.18,0.28,0.24,0.36,0.24,accM);
+  addVoxel(g,-0.52,0.18,-0.28,0.24,0.36,0.24,accM);
+  addVoxel(g,0.52,0.18,0.28,0.24,0.36,0.24,accM);
+  addVoxel(g,0.52,0.18,-0.28,0.24,0.36,0.24,accM);
+ }else if(spec.wolf){
+  // Lobo ibérico esguio com cauda e focinho
+  addVoxel(g,0,0.64,0,1.48,0.56,0.62,coatM);
+  addVoxel(g,0.1,0.48,0,1.15,0.22,0.52,bellyM);
+  addVoxel(g,0.76,0.88,0,0.52,0.46,0.48,coatM);
+  addVoxel(g,1.08,0.82,0,0.38,0.24,0.28,bellyM);
+  addVoxel(g,0.72,1.22,0.16,0.14,0.28,0.14,accM);
+  addVoxel(g,0.72,1.22,-0.16,0.14,0.28,0.14,accM);
+  addVoxel(g,-0.88,0.66,0,0.56,0.24,0.24,accM);
+  addVoxel(g,-0.52,0.22,0.22,0.2,0.44,0.2,coatM);
+  addVoxel(g,-0.52,0.22,-0.22,0.2,0.44,0.2,coatM);
+  addVoxel(g,0.52,0.22,0.22,0.2,0.44,0.2,coatM);
+  addVoxel(g,0.52,0.22,-0.22,0.2,0.44,0.2,coatM);
+ }else{
+  // Veado / Corça de serra com pescoço alto e galhada no veado-macho
+  addVoxel(g,0,0.78,0,1.56,0.68,0.72,coatM);
+  addVoxel(g,0.08,0.58,0,1.25,0.24,0.62,bellyM);
+  addVoxel(g,0.68,1.18,0,0.42,0.72,0.46,coatM);
+  addVoxel(g,0.92,1.52,0,0.52,0.44,0.48,coatM);
+  addVoxel(g,0.86,1.82,0.18,0.14,0.28,0.14,accM);
+  addVoxel(g,0.86,1.82,-0.18,0.14,0.28,0.14,accM);
+  addVoxel(g,-0.88,0.88,0,0.34,0.28,0.24,bellyM);
+  addVoxel(g,-0.56,0.24,0.24,0.22,0.48,0.22,accM);
+  addVoxel(g,-0.56,0.24,-0.24,0.22,0.48,0.22,accM);
+  addVoxel(g,0.56,0.24,0.24,0.22,0.48,0.22,accM);
+  addVoxel(g,0.56,0.24,-0.24,0.22,0.48,0.22,accM);
+  if(spec.antlers){
+   addVoxel(g,0.84,1.95,0.24,0.12,0.78,0.12,mats.antlerMat);
+   addVoxel(g,0.98,2.15,0.36,0.1,0.42,0.1,mats.antlerMat);
+   addVoxel(g,0.84,1.95,-0.24,0.12,0.78,0.12,mats.antlerMat);
+   addVoxel(g,0.98,2.15,-0.36,0.1,0.42,0.1,mats.antlerMat);
+  }
+ }
+ addVoxel(g,1.02,1.58,0.25,0.08,0.08,0.04,eyeMat);
+ addVoxel(g,1.02,1.58,-0.25,0.08,0.08,0.04,eyeMat);
+ g.scale.setScalar(spec.scale||1);
+ g.userData={spec};
+ return g;
+}
+
 function buildRangeBullseyeMesh(label,pts,isForbidden=false){
  const g=new THREE.Group();
  addVoxel(g,0,0.75,0,0.24,1.5,0.24,mats.postWood);
@@ -989,7 +1133,7 @@ function spawnImpactCloud(pos,spec){
  if(spec.sub==='dourado'){mainHex=0xffe07d;accHex=0xffb326;}
  else if(spec.sub==='neblina'){mainHex=0x7c8e99;accHex=0xb8c7d1;}
  else if(spec.kind==='forbidden'||spec.kind==='mole'){mainHex=0xe86b58;accHex=0x3a2624;}
- else if(spec.kind==='rabbit'){mainHex=0xd8c3a5;accHex=0x7a5c3e;}
+ else if(spec.kind==='rabbit'||spec.kind==='deer'){mainHex=0xd8c3a5;accHex=0x7a5c3e;}
 
  const matA=new THREE.MeshBasicMaterial({color:mainHex,transparent:true,opacity:.92});
  const matB=new THREE.MeshBasicMaterial({color:accHex,transparent:true,opacity:.92});
@@ -1285,7 +1429,7 @@ function stepMonteBrancoEntities(dt,now){
     ent.position.x+=(dx/dist)*ud.speed*dt;
     ent.position.z+=(dz/dist)*ud.speed*dt;
     ent.position.y=Math.abs(Math.sin(now*0.014+ent.id))*0.24;
-    ent.rotation.y=Math.atan2(-dz,dx);
+    ent.rotation.y=Math.atan2(dx,dz);
    }
    if(ud.timer<=0 || dist<=0.35){
     ud.state='retreating';
@@ -1297,6 +1441,61 @@ function stepMonteBrancoEntities(dt,now){
     ent.visible=false;
     ud.state='hidden';
     ud.timer=1.8+Math.random()*5.5;
+   }
+  }
+ });
+}
+
+// --- MAPA 3 (RESERVA DO PENEDO FURADO - VEADOS, CORÇAS, JAVALIS & LOBO IBÉRICO) ---
+function spawnPenedoAnimal(forcedSpec=null){
+ const pool=[
+  PENEDO_SPECIES.corca,PENEDO_SPECIES.corca,
+  PENEDO_SPECIES.veado,PENEDO_SPECIES.veado,
+  PENEDO_SPECIES.javali,PENEDO_SPECIES.javali,
+  PENEDO_SPECIES.lobo
+ ];
+ const spec=forcedSpec||pool[Math.floor(Math.random()*pool.length)];
+ const mesh=buildPenedoAnimalMesh(spec);
+ const ang=Math.random()*Math.PI*2;
+ const rad=18+Math.random()*48;
+ mesh.position.set(Math.cos(ang)*rad,0,Math.sin(ang)*rad);
+ Object.assign(mesh.userData,{
+  waypoint:new THREE.Vector3((Math.random()-0.5)*76,0,(Math.random()-0.5)*76),
+  pauseTimer:0.4+Math.random()*1.4,
+  phase:Math.random()*Math.PI*2
+ });
+ scene.add(mesh);
+ targets.push(mesh);
+}
+
+function seedPenedoPopulation(){
+ for(let i=0;i<5;i++)spawnPenedoAnimal(PENEDO_SPECIES.corca);
+ for(let i=0;i<4;i++)spawnPenedoAnimal(PENEDO_SPECIES.veado);
+ for(let i=0;i<3;i++)spawnPenedoAnimal(PENEDO_SPECIES.javali);
+ spawnPenedoAnimal(PENEDO_SPECIES.lobo);
+}
+
+function stepPenedoEntities(dt,now){
+ targets.forEach(ent=>{
+  if(!ent.visible)return;
+  const ud=ent.userData;
+  const spec=ud.spec;
+  const dx=ud.waypoint.x-ent.position.x;
+  const dz=ud.waypoint.z-ent.position.z;
+  const dist=Math.hypot(dx,dz);
+
+  if(dist>1.2){
+   const spd=spec.speed*(ud.sprintMult||1);
+   ent.position.x+=(dx/dist)*spd*dt;
+   ent.position.z+=(dz/dist)*spd*dt;
+   ent.position.y=Math.abs(Math.sin(now*0.011+ud.phase))*0.18;
+   ent.rotation.y=Math.atan2(dx,dz);
+  }else{
+   ud.pauseTimer-=dt;
+   if(ud.pauseTimer<=0){
+    ud.waypoint.set((Math.random()-0.5)*82,0,(Math.random()-0.5)*82);
+    ud.pauseTimer=0.6+Math.random()*1.8;
+    ud.sprintMult=0.85+Math.random()*0.55;
    }
   }
  });
@@ -1355,7 +1554,6 @@ ALL_AI.forEach(h=>scene.add(h));
 const TOTAL_AMMO_LIMIT=40;
 const CLIP_SIZE=5;
 const RELOAD_MS=2500;
-const ROUND_SECONDS=90;
 const MAX_PER_POST=2;
 const LEAGUE_KEY='patus_global_league_v1';
 const MAP_RECORD_PREFIX='patus_map_rec_';
@@ -1365,7 +1563,7 @@ let aiCount=3;
 let activeAI=[];
 let playing=false;
 let introActive=true;
-let timeLeft=ROUND_SECONDS;
+let timeLeft=90;
 let playerScore=0;
 let clipAmmo=CLIP_SIZE;
 let reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
@@ -1381,6 +1579,21 @@ let aiAimBlockedUntil=0;
 let activePostId=1;
 let yaw=0, pitch=0.18;
 const postOccupants={1:[],2:[],3:[],4:[],5:[]};
+
+function getRoundSecondsForMap(){
+ if(currentMap==='penedofurado')return 120;
+ return 90;
+}
+
+function setZoomState(active){
+ zoomed=(currentMap==='penedofurado')?Boolean(active):false;
+ camera.fov=zoomed?32:68;
+ camera.updateProjectionMatrix();
+ document.getElementById('scopeOverlay').classList.toggle('active',zoomed);
+ const zBtn=document.getElementById('zoomBtn');
+ zBtn.classList.toggle('zoomOn',zoomed);
+ zBtn.textContent=zoomed?'🔭 MIRA 1.0X':'🔭 MIRA 2.2X';
+}
 
 function loadGlobalLeague(){
  try{
@@ -1421,9 +1634,9 @@ function loadMapRecords(mapId){
    if(Array.isArray(parsed) && parsed.length)return parsed;
   }
  }catch(_){}
- return mapId==='pedra'
-  ? [{name:'Vigia da Lagoa',pts:130,mode:'1 vs 3'},{name:'Caçador Mestre',pts:95,mode:'1 vs 2'}]
-  : [{name:'Guarda da Herdade',pts:165,mode:'1 vs 3'},{name:'Rastreador de Tocas',pts:120,mode:'1 vs 2'}];
+ if(mapId==='pedra')return [{name:'Vigia da Lagoa',pts:130,mode:'1 vs 3'},{name:'Caçador Mestre',pts:95,mode:'1 vs 2'}];
+ if(mapId==='penedofurado')return [{name:'Atirador da Serra',pts:190,mode:'1 vs 3'},{name:'Batedor do Penedo',pts:145,mode:'1 vs 2'}];
+ return [{name:'Guarda da Herdade',pts:165,mode:'1 vs 3'},{name:'Rastreador de Tocas',pts:120,mode:'1 vs 2'}];
 }
 
 function saveMapRecord(mapId,pts){
@@ -1466,7 +1679,11 @@ function renderRankingUI(){
  ).join('');
 
  const recMap=currentMap==='treino'?'pedra':currentMap;
- const mapTitle=recMap==='pedra'?'RECORDES · RESERVA DA PEDRA FERIDA':'RECORDES · HERDADE DO MONTE BRANCO';
+ const mapTitle=recMap==='pedra'
+  ?'RECORDES · RESERVA DA PEDRA FERIDA'
+  :recMap==='penedofurado'
+  ?'RECORDES · RESERVA DO PENEDO FURADO'
+  :'RECORDES · HERDADE DO MONTE BRANCO';
  document.getElementById('mapRecordTitle').textContent=mapTitle;
  const top=loadMapRecords(recMap);
  document.getElementById('highScoresList').innerHTML=top.map((item,i)=>
@@ -1492,6 +1709,13 @@ function updateRulesPane(){
    • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
    • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15)<br>
    • <b>Pódio Global:</b> 1.º (+5 pts) · 2.º (+3 pts) · 3.º (+1 pt).
+  `;
+ }else if(currentMap==='penedofurado'){
+  pane.innerHTML=`
+   <b>Reserva do Penedo Furado (Grande Caça na Serra · 120s):</b><br>
+   • <b>Corça da Serra:</b> +20 pts · <b>Veado-Vermelho:</b> +35 pts · <b>Javali do Penedo:</b> +45 pts<br>
+   • <b>Espécie Protegida:</b> <b>Lobo Ibérico (−35 pts)</b> — não abatas o lobo!<br>
+   • Usa o botão <b>MIRA 2.2X</b> (ou tecla <b>Z</b>) para ampliar à distância nas encostas.
   `;
  }else{
   pane.innerHTML=`
@@ -1540,7 +1764,7 @@ function selectPost(postId){
  postOccupants[postId].push('PLAYER');
  activePostId=postId;
  yaw=0;
- pitch=currentMap==='pedra'?0.18:-0.05;
+ pitch=currentMap==='pedra'?0.18:-0.02;
  syncEntitiesToPosts();
  say('POSTO '+postId+' ATIVO');
 }
@@ -1569,7 +1793,7 @@ function stepAIHunters(dt,now){
   const validTargets=targets.filter(t=>
    t.visible &&
    t.userData.spec &&
-   (t.userData.spec.kind==='duck' || t.userData.spec.kind==='rabbit')
+   (t.userData.spec.kind==='duck' || t.userData.spec.kind==='rabbit' || t.userData.spec.kind==='deer')
   );
 
   if(!ai.userData.currentTarget || !validTargets.includes(ai.userData.currentTarget) || Math.random()<0.02){
@@ -1581,11 +1805,11 @@ function stepAIHunters(dt,now){
   let aimPoint=ai.userData.fallbackPoint;
   if(ai.userData.currentTarget){
    aimPoint=ai.userData.currentTarget.position.clone();
-   aimPoint.y+=0.35;
+   aimPoint.y+=currentMap==='penedofurado'?0.9:0.35;
   }else{
    aimPoint.set(
     Math.sin(now*0.001+ai.userData.postId)*22,
-    currentMap==='pedra'?14:1.0,
+    currentMap==='pedra'?14:1.2,
     Math.cos(now*0.0008+ai.userData.postId)*22
    );
   }
@@ -1615,6 +1839,7 @@ function stepAIHunters(dt,now){
      remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
     }
     triggerHitReaction(pick);
+    if(currentMap==='penedofurado' && targets.length<11)spawnPenedoAnimal();
     ai.userData.currentTarget=null;
     updateHUD();
     checkMonteBrancoDepleted();
@@ -1655,6 +1880,9 @@ function renderPostsUI(){
  }else if(currentMap==='pedra'){
   document.getElementById('extraStatLbl').textContent='CAÇAD.';
   document.getElementById('extraStatVal').textContent=totalActive+'/5';
+ }else if(currentMap==='penedofurado'){
+  document.getElementById('extraStatLbl').textContent='SERRA';
+  document.getElementById('extraStatVal').textContent=targets.length;
  }else{
   document.getElementById('extraStatLbl').textContent='COELHOS';
   document.getElementById('extraStatVal').textContent=remainingRabbitsPool+'/'+MONTE_TOTAL_RABBITS;
@@ -1672,6 +1900,7 @@ function renderPostsUI(){
 }
 
 function updateHUD(){
+ document.getElementById('zoomBtn').style.display=(currentMap==='penedofurado')?'inline-block':'none';
  if(currentMap==='treino'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · INICIAÇÃO";
   document.getElementById('hudModeSub').textContent='CARREIRA DE TIRO · SEM TEMPO';
@@ -1680,6 +1909,11 @@ function updateHUD(){
  }else if(currentMap==='pedra'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PEDRA FERIDA";
   document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 90S';
+  document.getElementById('time').textContent=timeLeft;
+  document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+ }else if(currentMap==='penedofurado'){
+  document.getElementById('hudReserveTitle').textContent="PATU'S · PENEDO FURADO";
+  document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 120S';
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }else{
@@ -1746,6 +1980,10 @@ function shotSound(){
  tone(72,0.16,'triangle',0.22);
 }
 
+document.getElementById('zoomBtn').onclick=()=>{
+ if(currentMap==='penedofurado')setZoomState(!zoomed);
+};
+
 document.getElementById('sound').onclick=()=>{
  soundOn=!soundOn;
  document.getElementById('sound').textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';
@@ -1776,6 +2014,7 @@ skipIntroBtn.onclick=openMainMenuFromIntro;
 document.getElementById('menuBtn').onclick=()=>{
  playing=false;
  reloading=false;
+ setZoomState(false);
  reloadWrap.style.opacity=0;
  clearTimeout(reloadTimer);
  updateRulesPane();
@@ -1789,10 +2028,12 @@ document.getElementById('menuBtn').onclick=()=>{
 document.querySelectorAll('.reserveCard').forEach(card=>{
  card.onclick=()=>{
   currentMap=card.dataset.map;
+  setZoomState(false);
   document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c===card));
   worldTreino.visible=(currentMap==='treino');
   worldPedra.visible=(currentMap==='pedra');
   worldMonteBranco.visible=(currentMap==='montebranco');
+  worldPenedoFurado.visible=(currentMap==='penedofurado');
   document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')';
   updateRulesPane();
   renderRankingUI();
@@ -1819,10 +2060,11 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
  };
 });
 
-function finishRound(reasonLabel='FIM DA RONDA (90S)'){
+function finishRound(reasonLabel='FIM DA RONDA'){
  if(!playing || currentMap==='treino')return;
  playing=false;
  reloading=false;
+ setZoomState(false);
  reloadWrap.style.opacity=0;
  clearTimeout(reloadTimer);
 
@@ -1901,7 +2143,7 @@ function shoot(){
    const spec=obj.userData.spec;
    playerScore+=spec.pts;
 
-   if(spec.kind==='duck' || spec.kind==='rabbit'){
+   if(spec.kind==='duck' || spec.kind==='rabbit' || spec.kind==='deer'){
     crossEl.classList.add('hit');
     setTimeout(()=>crossEl.classList.remove('hit'),160);
     if(spec.jamsOthers && currentMap!=='treino'){
@@ -1923,6 +2165,7 @@ function shoot(){
    triggerHitReaction(obj);
 
    if(currentMap==='pedra' && targets.length<8)spawnFlock(4);
+   if(currentMap==='penedofurado' && targets.length<11)spawnPenedoAnimal();
    checkMonteBrancoDepleted();
   }
  }
@@ -1953,8 +2196,9 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const dx=e.clientX-lastX;
  const dy=e.clientY-lastY;
  totalDragDist+=Math.hypot(dx,dy);
- yaw-=dx*0.0040;
- pitch-=dy*0.0040;
+ const sens=zoomed?0.0018:0.0040;
+ yaw-=dx*sens;
+ pitch-=dy*sens;
  pitch=THREE.MathUtils.clamp(pitch,-0.55,1.28);
  lastX=e.clientX;
  lastY=e.clientY;
@@ -1974,6 +2218,7 @@ addEventListener('keydown',e=>{
  if(!playing)return;
  if(['1','2','3','4','5'].includes(e.key))selectPost(Number(e.key));
  if(e.key.toLowerCase()==='r')startReload();
+ if(e.key.toLowerCase()==='z' && currentMap==='penedofurado')setZoomState(!zoomed);
  if(e.code==='Space')shoot();
 });
 
@@ -1984,11 +2229,12 @@ function clearAllEntities(){
 }
 
 function resetRound(){
- timeLeft=ROUND_SECONDS;
+ timeLeft=getRoundSecondsForMap();
  playerScore=0;
  clipAmmo=CLIP_SIZE;
  reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
  reloading=false;
+ setZoomState(false);
  playerAimBlockedUntil=0;
  aiAimBlockedUntil=0;
  reloadWrap.style.opacity=0;
@@ -2001,11 +2247,14 @@ function resetRound(){
  worldTreino.visible=(currentMap==='treino');
  worldPedra.visible=(currentMap==='pedra');
  worldMonteBranco.visible=(currentMap==='montebranco');
+ worldPenedoFurado.visible=(currentMap==='penedofurado');
 
  if(currentMap==='treino'){
   seedTreinoTargets();
  }else if(currentMap==='pedra'){
   seedPedraFlocks();
+ }else if(currentMap==='penedofurado'){
+  seedPenedoPopulation();
  }else{
   seedMonteBrancoPopulation();
  }
@@ -2031,7 +2280,7 @@ function resetRound(){
 
  activePostId=1;
  yaw=0;
- pitch=currentMap==='pedra'?0.18:-0.04;
+ pitch=currentMap==='pedra'?0.18:-0.02;
  syncEntitiesToPosts();
  updateHUD();
  renderRankingUI();
@@ -2045,6 +2294,7 @@ document.getElementById('play').onclick=()=>{
  overlay.style.display='none';
  if(currentMap==='treino')say('CAMPO DE INICIAÇÃO · TREINO LIVRE');
  else if(currentMap==='pedra')say('RESERVA DA PEDRA FERIDA · 90S');
+ else if(currentMap==='penedofurado')say('RESERVA DO PENEDO FURADO · 120S');
  else say('HERDADE DO MONTE BRANCO · 36 COELHOS');
 };
 
@@ -2054,13 +2304,15 @@ setInterval(()=>{
   timeLeft--;
   updateHUD();
   if(timeLeft===0){
-   finishRound('FIM DA RONDA (90S)');
+   finishRound('FIM DA RONDA');
   }
  }
 },1000);
 
 flockTimer=setInterval(()=>{
- if(playing && currentMap==='pedra')spawnFlock(4);
+ if(!playing)return;
+ if(currentMap==='pedra')spawnFlock(4);
+ else if(currentMap==='penedofurado' && targets.length<13)spawnPenedoAnimal();
 },6500);
 
 let prev=performance.now();
@@ -2106,6 +2358,8 @@ function loop(now){
    ud.wingL.rotation.x=flap;
    ud.wingR.rotation.x=-flap;
   });
+ }else if(currentMap==='penedofurado'){
+  stepPenedoEntities(dt,now);
  }else{
   stepMonteBrancoEntities(dt,now);
  }
@@ -2141,14 +2395,13 @@ function loop(now){
 
  if(playing)stepAIHunters(dt,now);
 
- // Movimento cinematográfico de câmara durante a abertura Hollywood
  if(introActive){
   gunView.visible=false;
   const t=now*0.00022;
   camera.position.set(Math.sin(t)*38,16+Math.sin(t*1.7)*3.5,Math.cos(t)*42);
   camera.lookAt(0,5,-24);
  }else{
-  gunView.visible=true;
+  gunView.visible=!zoomed;
   camera.rotation.order='YXZ';
   camera.rotation.y=yaw;
   camera.rotation.x=pitch;
