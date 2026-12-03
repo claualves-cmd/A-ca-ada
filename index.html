@@ -8,351 +8,224 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #6ab2e0; font-family: system-ui, -apple-system, sans-serif; color: #f5f2eb;
+      background: #0d1419; font-family: system-ui, -apple-system, sans-serif; color: #f4f1ea;
       touch-action: none;
     }
-    #view2d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #glcanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
     .hud-top {
       position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
       pointer-events: none;
     }
     .box {
-      background: rgba(10, 16, 21, 0.80); border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px; padding: 10px 14px; pointer-events: auto;
+      background: rgba(10, 16, 21, 0.78); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px 14px;
+      pointer-events: auto;
     }
-    .box h1 { margin: 0; font-size: 15px; font-weight: 800; }
-    .box p { margin: 3px 0 0; font-size: 12px; color: #cbd6db; }
+    .box h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.04em; }
+    .box p { margin: 3px 0 0; font-size: 12px; color: #c7d2d7; }
     .cams { display: flex; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
     button {
-      border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(13, 20, 26, 0.88);
-      color: #f5f2eb; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(13, 20, 26, 0.86);
+      color: #f4f1ea; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700;
       cursor: pointer;
     }
     button.active { background: #d6b370; color: #11161a; border-color: #d6b370; }
     .hud-bottom {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
-      background: rgba(10, 16, 21, 0.78); border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 999px; padding: 7px 14px; font-size: 12px; color: #e5ebee;
+      background: rgba(10, 16, 21, 0.76); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px; padding: 7px 14px; font-size: 12px; color: #e2e8ec;
       pointer-events: none; white-space: nowrap;
     }
   </style>
 </head>
 <body>
-  <canvas id="view2d"></canvas>
+  <canvas id="glcanvas"></canvas>
 
   <div class="hud-top">
     <div class="box">
       <h1>PATU'S · Reserva da Pedra Ferida</h1>
-      <p id="status">Mapa compacto · Sem fauna · Canvas 2D</p>
+      <p id="info">A gerar mapa amplo e arborizado...</p>
     </div>
-    <div class="cams" id="cam-bar"></div>
+    <div class="cams" id="cam-buttons"></div>
   </div>
 
-  <div class="hud-bottom">Arrasta para rodar · WASD / Setas para mover · Roda = zoom</div>
+  <div class="hud-bottom">Arrasta para olhar · WASD / Setas para mover · Shift = rápido · Roda = zoom</div>
 
   <script>
     (function () {
-      const canvas = document.getElementById("view2d");
-      const ctx = canvas.getContext("2d");
-      const statusEl = document.getElementById("status");
+      const canvas = document.getElementById("glcanvas");
+      const infoEl = document.getElementById("info");
 
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(window.innerWidth * dpr);
-        canvas.height = Math.floor(window.innerHeight * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const gl =
+        canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" }) ||
+        canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" });
+
+      if (!gl) {
+        infoEl.textContent = "WebGL não suportado neste navegador.";
+        return;
       }
-      resize();
-      window.addEventListener("resize", resize);
 
-      // Relevo da reserva compacta (sem animais)
-      const POND_X = -10, POND_Z = -4, POND_R = 13.5;
-      const BUNKER_X = 13, BUNKER_Z = -10;
+      const isWebGL2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
+      const extUint = isWebGL2 ? true : gl.getExtension("OES_element_index_uint");
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+
+      const SKY_VS = `
+        attribute vec2 aQuad;
+        varying vec2 vUv;
+        void main() {
+          vUv = aQuad * 0.5 + 0.5;
+          gl_Position = vec4(aQuad, 0.9999, 1.0);
+        }
+      `;
+
+      const SKY_FS = `
+        precision mediump float;
+        varying vec2 vUv;
+        void main() {
+          float h = clamp(vUv.y, 0.0, 1.0);
+          vec3 horizon = vec3(0.76, 0.82, 0.82);
+          vec3 midSky = vec3(0.46, 0.66, 0.82);
+          vec3 zenith = vec3(0.23, 0.44, 0.67);
+          vec3 col = mix(horizon, midSky, smoothstep(0.35, 0.68, h));
+          col = mix(col, zenith, smoothstep(0.65, 1.0, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      const WORLD_VS = `
+        attribute vec3 aPos;
+        attribute vec3 aNormal;
+        attribute vec3 aColor;
+
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        uniform vec3 uSunDir;
+        uniform vec3 uCamPos;
+
+        varying vec3 vColor;
+        varying float vDist;
+
+        void main() {
+          vec3 n = normalize(aNormal);
+          vec3 l = normalize(uSunDir);
+          vec3 v = normalize(uCamPos - aPos);
+          vec3 h = normalize(l + v);
+
+          float ndotl = max(dot(n, l), 0.0);
+          float hemi = 0.5 + 0.5 * n.y;
+          float ao = clamp(0.80 + 0.20 * n.y + clamp(aPos.y * 0.012, -0.14, 0.12), 0.60, 1.15);
+          float spec = pow(max(dot(n, h), 0.0), 30.0) * 0.22;
+
+          vColor = aColor * (0.29 + ndotl * 0.78 + hemi * 0.18) * ao + vec3(1.0, 0.96, 0.86) * spec;
+
+          vec4 viewPos = uView * vec4(aPos, 1.0);
+          vDist = -viewPos.z;
+          gl_Position = uProj * viewPos;
+        }
+      `;
+
+      const WORLD_FS = `
+        precision mediump float;
+        varying vec3 vColor;
+        varying float vDist;
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+
+        void main() {
+          float f = 1.0 - exp(-uFogDensity * uFogDensity * vDist * vDist);
+          f = clamp(f, 0.0, 1.0);
+          vec3 col = mix(vColor, uFogColor, f);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      }
+
+      function createProgram(vsSrc, fsSrc) {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(p);
+        return p;
+      }
+
+      const skyProg = createProgram(SKY_VS, SKY_FS);
+      const skyQuadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
+
+      const prog = createProgram(WORLD_VS, WORLD_FS);
+      const locPos = gl.getAttribLocation(prog, "aPos");
+      const locNorm = gl.getAttribLocation(prog, "aNormal");
+      const locCol = gl.getAttribLocation(prog, "aColor");
+      const uProj = gl.getUniformLocation(prog, "uProj");
+      const uView = gl.getUniformLocation(prog, "uView");
+      const uSunDir = gl.getUniformLocation(prog, "uSunDir");
+      const uCamPos = gl.getUniformLocation(prog, "uCamPos");
+      const uFogColor = gl.getUniformLocation(prog, "uFogColor");
+      const uFogDensity = gl.getUniformLocation(prog, "uFogDensity");
+
+      const fogCol = [0.75, 0.80, 0.81];
+      gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
+
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad * 0.5);
+        const nf = 1.0 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
+
+      function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+      function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function cross(a, b) {
+        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      }
+      function norm(a) {
+        const l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0] / l, a[1] / l, a[2] / l];
+      }
+
+      function mat4LookAt(eye, target, up) {
+        const z = norm(sub(eye, target));
+        const x = norm(cross(up, z));
+        const y = cross(z, x);
+        return new Float32Array([
+          x[0], y[0], z[0], 0,
+          x[1], y[1], z[1], 0,
+          x[2], y[2], z[2], 0,
+          -dot(x, eye), -dot(y, eye), -dot(z, eye), 1
+        ]);
+      }
 
       function hash2(x, z) {
         const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
         return s - Math.floor(s);
       }
 
-      function getH(x, z) {
-        const dPond = Math.hypot(x - POND_X, z - POND_Z);
-        let h = 1.6 + Math.sin(x * 0.14) * 1.1 + Math.cos(z * 0.14) * 1.1;
-        if (dPond < POND_R + 3.0) {
-          const t = Math.max(0, 1 - dPond / (POND_R + 3.0));
-          h -= Math.pow(t, 1.2) * 4.4;
-        }
-        const dBunk = Math.hypot(x - BUNKER_X, z - BUNKER_Z);
-        if (dBunk < 13) {
-          h += Math.max(0, 1 - dBunk / 13) * 3.4;
-        }
-        return Math.round(h);
+      function vnoise(x, z) {
+        const ix = Math.floor(x), iz = Math.floor(z);
+        const fx = x - ix, fz = z - iz;
+        const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+        const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+        const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+        return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
       }
 
-      // Lista de prismas/caixas 3D alinhadas aos eixos para renderizar com ordem de profundidade
-      const boxes = [];
-      function addBox(x, y, z, sx, sy, sz, topCol, leftCol, rightCol) {
-        boxes.push({
-          x, y, z, sx, sy, sz,
-          topCol,
-          leftCol: leftCol || shadeHex(topCol, -18),
-          rightCol: rightCol || shadeHex(topCol, -32)
-        });
-      }
-
-      function shadeHex(hex, delta) {
-        const n = parseInt(hex.slice(1), 16);
-        const r = Math.min(255, Math.max(0, ((n >> 16) & 255) + delta));
-        const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + delta));
-        const b = Math.min(255, Math.max(0, (n & 255) + delta));
-        return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
-      }
-
-      // Terreno em degraus com relva no topo e terra castanha nas laterais
-      const HALF = 34;
-      const STEP = 2;
-      for (let x = -HALF; x <= HALF; x += STEP) {
-        for (let z = -HALF; z <= HALF; z += STEP) {
-          const h = getH(x, z);
-          if (h < -0.5) {
-            addBox(x, -4.5, z, STEP, h + 4.5, STEP, "#4d4434", "#3d3528", "#332c21");
-          } else {
-            const topH = Math.max(0.45, Math.min(0.65, (h + 4.5) * 0.14));
-            const soilH = Math.max(0.5, (h + 4.5) - topH);
-            const gTop = (Math.abs(x + z) % 4 === 0) ? "#699a38" : "#5c8c2e";
-            addBox(x, -4.5, z, STEP, soilH, STEP, "#7a5230", "#634125", "#52351e");
-            addBox(x, -4.5 + soilH, z, STEP, topH, STEP, gTop, shadeHex(gTop, -14), shadeHex(gTop, -26));
-
-            if (hash2(x * 1.9, z * 2.1) > 0.85) {
-              const tuftTop = hash2(x, z) > 0.92 ? "#f4d34e" : "#4b7826";
-              addBox(x + 0.2, h, z - 0.2, 0.5, 0.65, 0.5, tuftTop);
-            }
-          }
-        }
-      }
-
-      // Lagoa e nenúfares
-      addBox(POND_X, -1.2, POND_Z, POND_R * 2.05, 1.2, POND_R * 2.05, "#3694bd", "#277496", "#1e5d78");
-      const lilies = [
-        [-13, -5, true], [-8, -2, false], [-11, 1, true], [-7, -7, true], [-15, -1, false]
-      ];
-      for (const [lx, lz, hasFlower] of lilies) {
-        addBox(lx, 0.05, lz, 1.1, 0.12, 1.1, "#497d2c");
-        if (hasFlower) {
-          addBox(lx + 0.15, 0.17, lz - 0.15, 0.35, 0.28, 0.35, "#faf8f2");
-        }
-      }
-
-      // Abrigo de troncos com cobertura de relva
-      const bY = getH(BUNKER_X, BUNKER_Z);
-      const logCols = ["#c99449", "#b68038"];
-      for (let r = 0; r < 5; r++) {
-        const y = bY + r * 0.72;
-        const c = logCols[r % 2];
-        addBox(BUNKER_X, y, BUNKER_Z - 3.2, 8.2, 0.72, 0.8, c);
-        addBox(BUNKER_X - 3.7, y, BUNKER_Z, 0.8, 0.72, 7.2, c);
-        addBox(BUNKER_X + 3.7, y, BUNKER_Z, 0.8, 0.72, 7.2, c);
-        addBox(BUNKER_X - 2.5, y, BUNKER_Z + 3.2, 3.0, 0.72, 0.8, c);
-        addBox(BUNKER_X + 2.5, y, BUNKER_Z + 3.2, 3.0, 0.72, 0.8, c);
-        addBox(BUNKER_X, y, BUNKER_Z + 3.2, 2.0, 0.72, 0.8, r < 3 ? "#181310" : c);
-      }
-      addBox(BUNKER_X, bY + 3.6, BUNKER_Z, 8.8, 0.55, 7.8, "#754f30");
-      addBox(BUNKER_X, bY + 4.15, BUNKER_Z, 8.8, 0.45, 7.8, "#649437");
-
-      // Árvores variadas
-      const treeSpots = [
-        [-24, -15, 0], [-19, -22, 1], [-27, -5, 0],
-        [4, -22, 1], [22, -18, 0], [23, 5, 1],
-        [-22, 14, 1], [8, 18, 0], [-7, -26, 0]
-      ];
-      let treeTotal = 0;
-      for (const [tx, tz, kind] of treeSpots) {
-        const ty = getH(tx, tz);
-        if (ty < 0.2) continue;
-        treeTotal += 1;
-        addBox(tx, ty, tz, 1.1, 3.4, 1.1, "#5e3e23");
-        const leaf = kind === 0 ? "#4d7d2d" : "#3d6824";
-        if (kind === 0) {
-          addBox(tx, ty + 3.4, tz, 4.4, 1.3, 4.4, leaf);
-          addBox(tx + 0.2, ty + 4.7, tz - 0.2, 3.2, 1.3, 3.2, shadeHex(leaf, 12));
-          addBox(tx, ty + 6.0, tz, 1.8, 1.0, 1.8, leaf);
-        } else {
-          addBox(tx, ty + 3.4, tz, 3.8, 1.4, 3.8, leaf);
-          addBox(tx - 0.2, ty + 4.8, tz + 0.2, 2.8, 1.3, 2.8, shadeHex(leaf, 12));
-        }
-      }
-
-      // Nuvens voxel no céu
-      const clouds = [
-        [-18, 16, -24, 1.0],
-        [14, 18, -28, 1.15],
-        [2, 15, -18, 0.85]
-      ];
-      for (const [cx, cy, cz, sc] of clouds) {
-        addBox(cx, cy, cz, 5.2 * sc, 1.1 * sc, 3.0 * sc, "#f6f9fc");
-        addBox(cx + 1.2 * sc, cy + 1.0 * sc, cz, 3.0 * sc, 1.0 * sc, 2.4 * sc, "#ffffff");
-      }
-
-      statusEl.textContent = `Mapa carregado · ${treeTotal} árvores · Lagoa & Abrigo · Sem fauna`;
-
-      const views = [
-        { name: "Vista Geral", cam: [0, 18, 34], yaw: 0, pitch: 0.36, zoom: 18 },
-        { name: "Lagoa", cam: [-16, 11, 16], yaw: -0.25, pitch: 0.32, zoom: 21 },
-        { name: "Abrigo", cam: [6, 12, 14], yaw: 0.35, pitch: 0.30, zoom: 22 },
-        { name: "Alto", cam: [18, 26, 26], yaw: 0.45, pitch: 0.50, zoom: 16 }
-      ];
-
-      let camPos = [...views[0].cam];
-      let yaw = views[0].yaw;
-      let pitch = views[0].pitch;
-      let zoom = views[0].zoom;
-
-      function applyView(idx) {
-        const v = views[idx];
-        camPos = [...v.cam];
-        yaw = v.yaw;
-        pitch = v.pitch;
-        zoom = v.zoom;
-        document.querySelectorAll("#cam-bar button").forEach((b, i) => b.classList.toggle("active", i === idx));
-      }
-
-      const camBar = document.getElementById("cam-bar");
-      views.forEach((v, i) => {
-        const btn = document.createElement("button");
-        btn.textContent = v.name;
-        btn.onclick = () => applyView(i);
-        camBar.appendChild(btn);
-      });
-      applyView(0);
-
-      let dragging = false, lx = 0, ly = 0;
-      const keys = {};
-      canvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
-      window.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        yaw += (e.clientX - lx) * 0.006;
-        pitch = Math.max(0.08, Math.min(1.15, pitch + (e.clientY - ly) * 0.005));
-        lx = e.clientX; ly = e.clientY;
-      });
-      window.addEventListener("pointerup", () => { dragging = false; });
-      canvas.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        zoom = Math.max(8, Math.min(42, zoom - e.deltaY * 0.015));
-      }, { passive: false });
-      window.addEventListener("keydown", (e) => { keys[e.code] = true; });
-      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-      function projectPoint(wx, wy, wz, w, h, cosY, sinY, cosP, sinP) {
-        const dx = wx - camPos[0];
-        const dy = wy - camPos[1];
-        const dz = wz - camPos[2];
-
-        const rx = dx * cosY - dz * sinY;
-        const rz1 = dx * sinY + dz * cosY;
-
-        const ry = dy * cosP - rz1 * sinP;
-        const rz = dy * sinP + rz1 * cosP;
-
-        const dist = Math.max(2, 42 + rz);
-        const scale = (zoom * 18) / dist;
-        return {
-          sx: w * 0.5 + rx * scale,
-          sy: h * 0.54 - ry * scale,
-          depth: rz
-        };
-      }
-
-      function drawPrism(b, w, h, cosY, sinY, cosP, sinP) {
-        const hx = b.sx * 0.5, hz = b.sz * 0.5;
-        const x0 = b.x - hx, x1 = b.x + hx;
-        const y0 = b.y, y1 = b.y + b.sy;
-        const z0 = b.z - hz, z1 = b.z + hz;
-
-        const c = projectPoint(b.x, y0 + b.sy * 0.5, b.z, w, h, cosY, sinY, cosP, sinP);
-        if (c.depth > 160) return null;
-
-        const p000 = projectPoint(x0, y0, z0, w, h, cosY, sinY, cosP, sinP);
-        const p100 = projectPoint(x1, y0, z0, w, h, cosY, sinY, cosP, sinP);
-        const p101 = projectPoint(x1, y0, z1, w, h, cosY, sinY, cosP, sinP);
-        const p001 = projectPoint(x0, y0, z1, w, h, cosY, sinY, cosP, sinP);
-
-        const p010 = projectPoint(x0, y1, z0, w, h, cosY, sinY, cosP, sinP);
-        const p110 = projectPoint(x1, y1, z0, w, h, cosY, sinY, cosP, sinP);
-        const p111 = projectPoint(x1, y1, z1, w, h, cosY, sinY, cosP, sinP);
-        const p011 = projectPoint(x0, y1, z1, w, h, cosY, sinY, cosP, sinP);
-
-        return { depth: c.depth, b, pts: { p000, p100, p101, p001, p010, p110, p111, p011 } };
-      }
-
-      function fillQuad(a, d, c, f, color) {
-        ctx.beginPath();
-        ctx.moveTo(a.sx, a.sy);
-        ctx.lineTo(d.sx, d.sy);
-        ctx.lineTo(c.sx, c.sy);
-        ctx.lineTo(f.sx, f.sy);
-        ctx.closePath();
-        ctx.fillStyle = color;
-        ctx.fill();
-      }
-
-      let last = performance.now();
-      function loop(now) {
-        requestAnimationFrame(loop);
-        const dt = Math.min((now - last) / 1000, 0.05);
-        last = now;
-
-        const spd = 16 * dt;
-        const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
-        const rgtX = Math.cos(yaw), rgtZ = -Math.sin(yaw);
-        if (keys["KeyW"] || keys["ArrowUp"]) { camPos[0] += fwdX * spd; camPos[2] += fwdZ * spd; }
-        if (keys["KeyS"] || keys["ArrowDown"]) { camPos[0] -= fwdX * spd; camPos[2] -= fwdZ * spd; }
-        if (keys["KeyD"] || keys["ArrowRight"]) { camPos[0] += rgtX * spd; camPos[2] += rgtZ * spd; }
-        if (keys["KeyA"] || keys["ArrowLeft"]) { camPos[0] -= rgtX * spd; camPos[2] -= rgtZ * spd; }
-
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
-        skyGrad.addColorStop(0, "#4382bd");
-        skyGrad.addColorStop(0.65, "#89c2e3");
-        skyGrad.addColorStop(1, "#cfe4dc");
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, w, h * 0.65);
-
-        ctx.fillStyle = "#5f8c35";
-        ctx.fillRect(0, h * 0.65, w, h * 0.35);
-
-        const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-        const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
-
-        const visible = [];
-        for (let i = 0; i < boxes.length; i++) {
-          const item = drawPrism(boxes[i], w, h, cosY, sinY, cosP, sinP);
-          if (item) visible.push(item);
-        }
-        visible.sort((a, b) => b.depth - a.depth);
-
-        for (const item of visible) {
-          const { b, pts } = item;
-          const { p000, p100, p101, p001, p010, p110, p111, p011 } = pts;
-
-          // Face frontal visível
-          if (p001.sy > p011.sy) {
-            fillQuad(p011, p111, p101, p001, b.leftCol);
-          }
-          // Face lateral direita
-          if (p101.sx < p100.sx || p111.sx < p110.sx) {
-            fillQuad(p111, p110, p100, p101, b.rightCol);
-          }
-          // Face superior
-          if (p011.sy < p001.sy) {
-            fillQuad(p010, p110, p111, p011, b.topCol);
-          }
-        }
-      }
-
-      requestAnimationFrame(loop);
-    })();
-  </script>
-</body>
-</html>
+      function fbm(x, z) {
+        return
