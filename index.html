@@ -18,7 +18,7 @@
       pointer-events: none;
     }
     .box {
-      background: rgba(10, 16, 21, 0.78); backdrop-filter: blur(6px);
+      background: rgba(10, 16, 21, 0.78); backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px 14px;
       pointer-events: auto;
     }
@@ -45,12 +45,12 @@
   <div class="hud-top">
     <div class="box">
       <h1>PATU'S · Reserva da Pedra Ferida</h1>
-      <p id="info">Mapa 700×700 · Sem fauna · WebGL</p>
+      <p id="info">A gerar cenário detalhado...</p>
     </div>
     <div class="cams" id="cam-buttons"></div>
   </div>
 
-  <div class="hud-bottom">Arrasta para olhar · WASD / Setas para mover · Shift = rápido</div>
+  <div class="hud-bottom">Arrasta para olhar · WASD / Setas para mover · Shift = rápido · Roda = zoom</div>
 
   <script>
     (function () {
@@ -73,7 +73,32 @@
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
 
-      const VS = `
+      // Céu em gradiente simples no fundo com shader
+      const SKY_VS = `
+        attribute vec2 aQuad;
+        varying vec2 vUv;
+        void main() {
+          vUv = aQuad * 0.5 + 0.5;
+          gl_Position = vec4(aQuad, 0.9999, 1.0);
+        }
+      `;
+
+      const SKY_FS = `
+        precision mediump float;
+        varying vec2 vUv;
+        void main() {
+          float h = clamp(vUv.y, 0.0, 1.0);
+          vec3 horizon = vec3(0.76, 0.81, 0.80);
+          vec3 midSky = vec3(0.50, 0.67, 0.80);
+          vec3 zenith = vec3(0.27, 0.46, 0.66);
+          vec3 col = mix(horizon, midSky, smoothstep(0.38, 0.68, h));
+          col = mix(col, zenith, smoothstep(0.65, 1.0, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      // Shader principal com luz direcional, brilho especular suave, oclusão por altura/face e bruma
+      const WORLD_VS = `
         attribute vec3 aPos;
         attribute vec3 aNormal;
         attribute vec3 aColor;
@@ -81,24 +106,33 @@
         uniform mat4 uProj;
         uniform mat4 uView;
         uniform vec3 uSunDir;
+        uniform vec3 uCamPos;
 
         varying vec3 vColor;
         varying float vDist;
 
         void main() {
-          vec4 worldPos = vec4(aPos, 1.0);
           vec3 n = normalize(aNormal);
-          float ndotl = max(dot(n, normalize(uSunDir)), 0.0);
-          float skyFill = 0.5 + 0.5 * n.y;
-          float light = 0.36 + ndotl * 0.72 + skyFill * 0.16;
-          vColor = aColor * light;
-          vec4 viewPos = uView * worldPos;
+          vec3 l = normalize(uSunDir);
+          vec3 v = normalize(uCamPos - aPos);
+          vec3 h = normalize(l + v);
+
+          float ndotl = max(dot(n, l), 0.0);
+          float hemi = 0.5 + 0.5 * n.y;
+          // Escurece ligeiramente faces laterais/inferiores e zonas baixas para dar profundidade voxel
+          float ao = clamp(0.78 + 0.22 * n.y + clamp(aPos.y * 0.012, -0.14, 0.12), 0.58, 1.15);
+          float spec = pow(max(dot(n, h), 0.0), 28.0) * 0.22;
+
+          vec3 lit = aColor * (0.28 + ndotl * 0.78 + hemi * 0.18) * ao + vec3(1.0, 0.95, 0.84) * spec;
+          vColor = lit;
+
+          vec4 viewPos = uView * vec4(aPos, 1.0);
           vDist = -viewPos.z;
           gl_Position = uProj * viewPos;
         }
       `;
 
-      const FS = `
+      const WORLD_FS = `
         precision mediump float;
         varying vec3 vColor;
         varying float vDist;
@@ -123,26 +157,32 @@
         return sh;
       }
 
-      const prog = gl.createProgram();
-      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
-      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
-      gl.linkProgram(prog);
-      gl.useProgram(prog);
+      function createProgram(vsSrc, fsSrc) {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(p);
+        return p;
+      }
 
+      const skyProg = createProgram(SKY_VS, SKY_FS);
+      const skyQuadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
+
+      const prog = createProgram(WORLD_VS, WORLD_FS);
       const locPos = gl.getAttribLocation(prog, "aPos");
       const locNorm = gl.getAttribLocation(prog, "aNormal");
       const locCol = gl.getAttribLocation(prog, "aColor");
       const uProj = gl.getUniformLocation(prog, "uProj");
       const uView = gl.getUniformLocation(prog, "uView");
       const uSunDir = gl.getUniformLocation(prog, "uSunDir");
+      const uCamPos = gl.getUniformLocation(prog, "uCamPos");
       const uFogColor = gl.getUniformLocation(prog, "uFogColor");
       const uFogDensity = gl.getUniformLocation(prog, "uFogDensity");
 
-      const fogCol = [0.69, 0.76, 0.78];
+      const fogCol = [0.74, 0.79, 0.79];
       gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
-      gl.uniform3f(uSunDir, 0.62, 0.58, -0.52);
-      gl.uniform3f(uFogColor, fogCol[0], fogCol[1], fogCol[2]);
-      gl.uniform1f(uFogDensity, 0.00145);
 
       function mat4Perspective(fovRad, aspect, near, far) {
         const f = 1.0 / Math.tan(fovRad * 0.5);
@@ -192,27 +232,27 @@
       }
 
       function fbm(x, z) {
-        return 0.55 * vnoise(x, z) + 0.3 * vnoise(x * 2.05, z * 2.05) + 0.15 * vnoise(x * 4.1, z * 4.1);
+        return 0.52 * vnoise(x, z) + 0.28 * vnoise(x * 2.05, z * 2.05) + 0.2 * vnoise(x * 4.1, z * 4.1);
       }
 
-      function riverX(z) { return Math.sin(z * 0.0085) * 68 + Math.cos(z * 0.0038) * 35; }
-      function riverW(z) { return 18 + Math.exp(-Math.pow((z + 25) / 95, 2)) * 32; }
-      function trailX(z) { return riverX(z) + riverW(z) + 34 + Math.sin(z * 0.011) * 16; }
+      function riverX(z) { return Math.sin(z * 0.008) * 76 + Math.cos(z * 0.0035) * 42; }
+      function riverW(z) { return 20 + Math.exp(-Math.pow((z + 25) / 105, 2)) * 36; }
+      function trailX(z) { return riverX(z) + riverW(z) + 38 + Math.sin(z * 0.01) * 18; }
 
       function terrainH(x, z) {
         const rx = riverX(z), rw = riverW(z);
         const dRiv = Math.abs(x - rx);
         let carve = 0;
-        if (dRiv < rw * 1.45) {
-          carve = Math.pow(Math.max(0, 1 - dRiv / (rw * 1.45)), 1.35) * 11.5;
+        if (dRiv < rw * 1.48) {
+          carve = Math.pow(Math.max(0, 1 - dRiv / (rw * 1.48)), 1.35) * 12.5;
         }
-        const slope = x < rx ? Math.min(34, Math.pow((rx - x) * 0.065, 1.35) * 14) : 0;
-        const hills = Math.max(0, (-z - 160) * 0.055) * (0.6 + fbm(x * 0.006, z * 0.006));
-        const base = 4.2 + slope + hills + (fbm(x * 0.005 + 7.2, z * 0.005 - 4.4) - 0.42) * 24 - carve;
+        const slope = x < rx ? Math.min(38, Math.pow((rx - x) * 0.06, 1.35) * 15) : 0;
+        const hills = Math.max(0, (-z - 170) * 0.055) * (0.6 + fbm(x * 0.0055, z * 0.0055));
+        const base = 4.5 + slope + hills + (fbm(x * 0.0048 + 7.2, z * 0.0048 - 4.4) - 0.42) * 26 - carve;
         const dTrail = Math.abs(x - trailX(z));
-        if (dTrail < 9) {
-          const b = 1 - dTrail / 9;
-          return base * (1 - b * 0.6) + Math.max(1.5, base * 0.92) * (b * 0.6);
+        if (dTrail < 10) {
+          const b = 1 - dTrail / 10;
+          return base * (1 - b * 0.65) + Math.max(1.6, base * 0.92) * (b * 0.65);
         }
         return base;
       }
@@ -224,12 +264,12 @@
       let vertCount = 0;
 
       const FACES = [
-        { dir: [0, 1, 0], corners: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]] },
-        { dir: [0, -1, 0], corners: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
-        { dir: [1, 0, 0], corners: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]] },
-        { dir: [-1, 0, 0], corners: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]] },
-        { dir: [0, 0, 1], corners: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
-        { dir: [0, 0, -1], corners: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]] }
+        { dir: [0, 1, 0], shade: 1.0, corners: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]] },
+        { dir: [0, -1, 0], shade: 0.55, corners: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+        { dir: [1, 0, 0], shade: 0.86, corners: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]] },
+        { dir: [-1, 0, 0], shade: 0.78, corners: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]] },
+        { dir: [0, 0, 1], shade: 0.84, corners: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+        { dir: [0, 0, -1], shade: 0.74, corners: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]] }
       ];
 
       function pushBox(cx, y0, cz, sx, sy, sz, rgb) {
@@ -237,17 +277,20 @@
         const z0 = cz - sz * 0.5;
         for (const f of FACES) {
           const [nx, ny, nz] = f.dir;
+          const r = rgb[0] * f.shade;
+          const g = rgb[1] * f.shade;
+          const b = rgb[2] * f.shade;
           for (const [ux, uy, uz] of f.corners) {
             posArr.push(x0 + ux * sx, y0 + uy * sy, z0 + uz * sz);
             normArr.push(nx, ny, nz);
-            colArr.push(rgb[0], rgb[1], rgb[2]);
+            colArr.push(r, g, b);
           }
           idxArr.push(vertCount, vertCount + 1, vertCount + 2, vertCount, vertCount + 2, vertCount + 3);
           vertCount += 4;
         }
       }
 
-      function hexToRgb(hex, jitter = 0.04) {
+      function hexToRgb(hex, jitter = 0.05) {
         const r = ((hex >> 16) & 255) / 255;
         const g = ((hex >> 8) & 255) / 255;
         const b = (hex & 255) / 255;
@@ -259,9 +302,12 @@
         ];
       }
 
-      const HALF = 350;
-      const STEP = 7;
+      // Terreno voxelizado de maior alcance (840x840) com degraus mais finos (passo 6) e mais detalhe ambiental
+      const HALF = 420;
+      const STEP = 6;
       let trees = 0;
+      let rocks = 0;
+      let reeds = 0;
 
       for (let x = -HALF; x <= HALF; x += STEP) {
         for (let z = -HALF; z <= HALF; z += STEP) {
@@ -270,46 +316,62 @@
           const dRiv = Math.abs(x - rx);
           const dTrail = Math.abs(x - trailX(z));
 
-          let colHex = 0x5d7e39;
-          if (h < -1.0) colHex = 0x4b4537;
-          else if (h <= 0.7 || dRiv < rw * 1.08) colHex = 0x7b6b4d;
-          else if (dTrail < 6.0 && h > 0) colHex = 0x8b6742;
-          else if (x < rx - rw * 1.2 && h > 4) colHex = 0x46652c;
-          else colHex = vnoise(x * 0.03, z * 0.03) > 0.52 ? 0x68893f : 0x557334;
+          let colHex = 0x5f8239;
+          if (h < -1.0) colHex = 0x464133;
+          else if (h <= 0.8 || dRiv < rw * 1.1) colHex = 0x7e6d4d;
+          else if (dTrail < 6.5 && h > 0) colHex = 0x8d6741;
+          else if (x < rx - rw * 1.2 && h > 4) colHex = 0x45662b;
+          else colHex = fbm(x * 0.025, z * 0.025) > 0.51 ? 0x6a8d40 : 0x547433;
 
           const yBot = Math.min(-3, h - 4);
           const yLen = Math.max(1.0, h - yBot);
-          pushBox(x, yBot, z, STEP, yLen, STEP, hexToRgb(colHex, 0.04));
+          pushBox(x, yBot, z, STEP, yLen, STEP, hexToRgb(colHex, 0.05));
 
-          if (dRiv > rw + 3 && dRiv < rw + 22 && dTrail > 7 && hash2(x * 1.7, z) > 0.84) {
+          // Pedras e cascalho no trilho
+          if (dTrail < 6.0 && h > 0.2 && hash2(x * 2.1, z * 1.3) > 0.65) {
+            pushBox(x, h, z, 1.1, 0.55, 1.1, hexToRgb(0x7c5937, 0.08));
+          }
+
+          // Rochedos em camadas com musgo
+          if (dRiv > rw + 2.5 && dRiv < rw + 26 && dTrail > 8 && hash2(x * 1.7, z) > 0.81) {
             const ry = Math.max(0, h);
-            const rS = 3.0 + hash2(x, z) * 3.5;
-            pushBox(x, ry, z, rS, rS * 0.75, rS, hexToRgb(0x7c817d, 0.06));
-            pushBox(x + 0.4, ry + rS * 0.75, z, rS * 0.65, 0.45, rS * 0.65, hexToRgb(0x5d8237, 0.05));
+            const rS = 3.2 + hash2(x, z) * 4.2;
+            pushBox(x, ry, z, rS, rS * 0.72, rS * 0.9, hexToRgb(0x7d827d, 0.06));
+            pushBox(x + 0.5, ry + rS * 0.72, z - 0.3, rS * 0.68, rS * 0.45, rS * 0.68, hexToRgb(0x909590, 0.06));
+            pushBox(x + 0.5, ry + rS * 1.17, z - 0.3, rS * 0.56, 0.42, rS * 0.56, hexToRgb(0x5f8537, 0.05));
+            rocks += 1;
           }
 
-          if (dRiv < rw + 1.5 && h > -1.8 && h < 1.6 && hash2(z, x * 2.3) > 0.74) {
-            const sh = 1.8 + hash2(x + 4, z) * 1.8;
-            pushBox(x, 0, z, 0.35, sh, 0.35, hexToRgb(0x4c6e2c, 0.05));
-            pushBox(x, sh, z, 0.5, 0.75, 0.5, hexToRgb(0x5c3721, 0.05));
+          // Juncos e tabúas junto às margens
+          if (dRiv < rw + 2.0 && h > -2.0 && h < 1.8 && hash2(z, x * 2.3) > 0.68) {
+            for (let k = 0; k < 2; k++) {
+              const ox = (k - 0.5) * 1.4;
+              const sh = 1.9 + hash2(x + k * 7, z) * 1.9;
+              pushBox(x + ox, 0, z - ox * 0.5, 0.34, sh, 0.34, hexToRgb(0x4c702b, 0.06));
+              pushBox(x + ox, sh, z - ox * 0.5, 0.48, 0.75, 0.48, hexToRgb(0x5e3720, 0.05));
+              reeds += 1;
+            }
           }
 
-          if (x % 21 === 0 && z % 21 === 0 && dRiv > rw + 9 && dTrail > 9 && h > 0.8 && hash2(x * 0.5, z * 0.5) > 0.42) {
+          // Árvores com tronco e 4 camadas de copa voxel
+          if (x % 18 === 0 && z % 18 === 0 && dRiv > rw + 9 && dTrail > 9 && h > 0.8 && hash2(x * 0.5, z * 0.5) > 0.38) {
             const tx = x + (hash2(x, z) - 0.5) * 5;
             const tz = z + (hash2(z, x) - 0.5) * 5;
-            const th = 6.5 + hash2(tx, tz) * 4.0;
-            pushBox(tx, h, tz, 1.7, th, 1.7, hexToRgb(0x5a3b22, 0.05));
-            const cHex = [0x395e27, 0x476e30, 0x2e4f1f][Math.floor(hash2(tx + 3, tz + 7) * 3)];
+            const th = 7.0 + hash2(tx, tz) * 4.5;
+            pushBox(tx, h, tz, 1.65, th, 1.65, hexToRgb(0x5b3b22, 0.05));
+            const cHex = [0x385e26, 0x487030, 0x2e501e][Math.floor(hash2(tx + 3, tz + 7) * 3)];
             const by = h + th;
-            pushBox(tx, by, tz, 8.2, 2.4, 8.2, hexToRgb(cHex, 0.05));
-            pushBox(tx + 0.3, by + 2.4, tz - 0.2, 6.0, 2.4, 6.0, hexToRgb(cHex, 0.05));
-            pushBox(tx - 0.2, by + 4.8, tz + 0.2, 3.6, 1.8, 3.6, hexToRgb(cHex, 0.05));
+            pushBox(tx, by, tz, 8.8, 2.2, 8.8, hexToRgb(cHex, 0.06));
+            pushBox(tx + 0.3, by + 2.2, tz - 0.2, 6.6, 2.2, 6.6, hexToRgb(cHex, 0.06));
+            pushBox(tx - 0.2, by + 4.4, tz + 0.2, 4.4, 2.0, 4.4, hexToRgb(cHex, 0.06));
+            pushBox(tx, by + 6.4, tz, 2.4, 1.5, 2.4, hexToRgb(cHex, 0.05));
             trees += 1;
           }
         }
       }
 
-      pushBox(0, -1.2, 0, 1400, 1.2, 1400, [0.18, 0.42, 0.50]);
+      // Superfície de água da lagoa e do rio
+      pushBox(0, -1.0, 0, 1800, 1.0, 1800, [0.17, 0.43, 0.52]);
 
       function makeBuf(data, target) {
         const b = gl.createBuffer();
@@ -327,17 +389,17 @@
       const indexType = use32Bit ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
       const idxBuf = makeBuf(indexData, gl.ELEMENT_ARRAY_BUFFER);
 
-      infoEl.textContent = `Mapa carregado (${HALF * 2}×${HALF * 2}) · ${trees} árvores · Sem fauna`;
+      infoEl.textContent = `${HALF * 2}×${HALF * 2} · ${trees} árvores · ${rocks} rochedos · ${reeds} juncos · Sem fauna`;
 
       const views = [
-        { name: "Panorâmica", pos: [95, 38, 175], look: [-8, 5, -35] },
-        { name: "Lagoa", pos: [-26, 8, 48], look: [8, 3, -45] },
-        { name: "Trilho", pos: [56, 12, 95], look: [-10, 4, -30] },
-        { name: "Encosta", pos: [-78, 30, -170], look: [12, 5, 10] }
+        { name: "Panorâmica", pos: [105, 42, 195], look: [-8, 5, -40] },
+        { name: "Lagoa", pos: [-28, 8.5, 52], look: [8, 3, -50] },
+        { name: "Trilho", pos: [62, 12.5, 105], look: [-10, 4, -35] },
+        { name: "Encosta", pos: [-88, 34, -195], look: [12, 5, 10] }
       ];
 
       let eye = [...views[0].pos];
-      let yaw = 0, pitch = 0;
+      let yaw = 0, pitch = 0, fovDeg = 60;
 
       function setView(i) {
         const v = views[i];
@@ -367,6 +429,10 @@
         lx = e.clientX; ly = e.clientY;
       });
       window.addEventListener("pointerup", () => { dragging = false; });
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        fovDeg = Math.max(25, Math.min(82, fovDeg + e.deltaY * 0.02));
+      }, { passive: false });
       window.addEventListener("keydown", (e) => { keys[e.code] = true; });
       window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
@@ -379,7 +445,9 @@
       resize();
       window.addEventListener("resize", resize);
 
+      const sunDir = [0.62, 0.58, -0.52];
       let last = performance.now();
+
       function frame(now) {
         requestAnimationFrame(frame);
         const dt = Math.min((now - last) / 1000, 0.05);
@@ -387,7 +455,7 @@
 
         const fwd = [Math.sin(yaw), 0, -Math.cos(yaw)];
         const rgt = [Math.cos(yaw), 0, Math.sin(yaw)];
-        const spd = (keys["ShiftLeft"] || keys["ShiftRight"] ? 95 : 42) * dt;
+        const spd = (keys["ShiftLeft"] || keys["ShiftRight"] ? 105 : 46) * dt;
 
         if (keys["KeyW"] || keys["ArrowUp"]) { eye[0] += fwd[0]*spd; eye[2] += fwd[2]*spd; }
         if (keys["KeyS"] || keys["ArrowDown"]) { eye[0] -= fwd[0]*spd; eye[2] -= fwd[2]*spd; }
@@ -401,12 +469,29 @@
         ];
         const target = [eye[0] + lookDir[0], eye[1] + lookDir[1], eye[2] + lookDir[2]];
 
-        const proj = mat4Perspective((60 * Math.PI) / 180, canvas.width / canvas.height, 0.5, 1800);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        // Desenha fundo em gradiente de céu
+        gl.disable(gl.DEPTH_TEST);
+        gl.useProgram(skyProg);
+        const skyLoc = gl.getAttribLocation(skyProg, "aQuad");
+        gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+        gl.enableVertexAttribArray(skyLoc);
+        gl.vertexAttribPointer(skyLoc, 2, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.enable(gl.DEPTH_TEST);
+
+        // Desenha o cenário voxelizado
+        const proj = mat4Perspective((fovDeg * Math.PI) / 180, canvas.width / canvas.height, 0.5, 2200);
         const view = mat4LookAt(eye, target, [0, 1, 0]);
 
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.useProgram(prog);
         gl.uniformMatrix4fv(uProj, false, proj);
         gl.uniformMatrix4fv(uView, false, view);
+        gl.uniform3f(uSunDir, sunDir[0], sunDir[1], sunDir[2]);
+        gl.uniform3f(uCamPos, eye[0], eye[1], eye[2]);
+        gl.uniform3f(uFogColor, fogCol[0], fogCol[1], fogCol[2]);
+        gl.uniform1f(uFogDensity, 0.00125);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
         gl.enableVertexAttribArray(locPos);
