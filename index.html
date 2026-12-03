@@ -73,7 +73,6 @@
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
 
-      // Céu em gradiente simples no fundo com shader
       const SKY_VS = `
         attribute vec2 aQuad;
         varying vec2 vUv;
@@ -89,15 +88,14 @@
         void main() {
           float h = clamp(vUv.y, 0.0, 1.0);
           vec3 horizon = vec3(0.76, 0.81, 0.80);
-          vec3 midSky = vec3(0.50, 0.67, 0.80);
-          vec3 zenith = vec3(0.27, 0.46, 0.66);
+          vec3 midSky = vec3(0.49, 0.66, 0.80);
+          vec3 zenith = vec3(0.26, 0.45, 0.65);
           vec3 col = mix(horizon, midSky, smoothstep(0.38, 0.68, h));
           col = mix(col, zenith, smoothstep(0.65, 1.0, h));
           gl_FragColor = vec4(col, 1.0);
         }
       `;
 
-      // Shader principal com luz direcional, brilho especular suave, oclusão por altura/face e bruma
       const WORLD_VS = `
         attribute vec3 aPos;
         attribute vec3 aNormal;
@@ -119,7 +117,6 @@
 
           float ndotl = max(dot(n, l), 0.0);
           float hemi = 0.5 + 0.5 * n.y;
-          // Escurece ligeiramente faces laterais/inferiores e zonas baixas para dar profundidade voxel
           float ao = clamp(0.78 + 0.22 * n.y + clamp(aPos.y * 0.012, -0.14, 0.12), 0.58, 1.15);
           float spec = pow(max(dot(n, h), 0.0), 28.0) * 0.22;
 
@@ -302,12 +299,122 @@
         ];
       }
 
-      // Terreno voxelizado de maior alcance (840x840) com degraus mais finos (passo 6) e mais detalhe ambiental
+      // 4 tipos de árvores bem distintos entre si
+      function buildVariedTree(tx, h, tz, r1, r2, r3) {
+        const variant = Math.floor(r1 * 4) % 4;
+        const barkHex = variant === 1 ? 0x4a301c : 0x5c3c22;
+        const barkRgb = hexToRgb(barkHex, 0.05);
+
+        const palettes = [
+          [0x3c6328, 0x4c7632, 0x30521f], // folha larga / carvalho
+          [0x264724, 0x2f562b, 0x1e3a1d], // conífera / pinheiro escuro
+          [0x4b7333, 0x5c853c, 0x3d6128], // árvore alta / choupo-amieiro
+          [0x355825, 0x436b2d, 0x29461c]  // árvore ramificada / sobreiro aberto
+        ];
+        const pal = palettes[variant];
+        const c1 = hexToRgb(pal[0], 0.06);
+        const c2 = hexToRgb(pal[1], 0.06);
+        const c3 = hexToRgb(pal[2], 0.06);
+
+        if (variant === 0) {
+          // Tipo 0: copa larga e orgânica em blocos deslocados
+          const th = 5.8 + r2 * 2.5;
+          pushBox(tx, h, tz, 1.8, th, 1.8, barkRgb);
+          const by = h + th;
+          pushBox(tx, by, tz, 9.6, 2.2, 9.2, c1);
+          pushBox(tx + 1.8, by + 0.4, tz - 1.2, 5.2, 2.0, 5.2, c2);
+          pushBox(tx - 1.6, by + 0.2, tz + 1.4, 5.0, 2.0, 4.8, c3);
+          pushBox(tx - 0.3, by + 2.2, tz + 0.2, 7.2, 2.2, 7.0, c2);
+          pushBox(tx + 0.4, by + 4.4, tz - 0.3, 4.4, 1.8, 4.4, c1);
+        } else if (variant === 1) {
+          // Tipo 1: conífera estreita em pirâmide de 5 camadas
+          const th = 4.2 + r2 * 2.0;
+          pushBox(tx, h, tz, 1.4, th, 1.4, barkRgb);
+          const layers = [
+            [7.6, 1.6, c3],
+            [6.2, 1.6, c1],
+            [4.8, 1.6, c2],
+            [3.3, 1.5, c1],
+            [1.8, 1.4, c2]
+          ];
+          let cy = h + th * 0.72;
+          for (const [w, lh, col] of layers) {
+            pushBox(tx, cy, tz, w, lh, w, col);
+            cy += lh * 0.95;
+          }
+        } else if (variant === 2) {
+          // Tipo 2: tronco alto e esguio com copa alongada em cima
+          const th = 8.5 + r2 * 3.5;
+          pushBox(tx, h, tz, 1.35, th, 1.35, barkRgb);
+          const by = h + th * 0.85;
+          pushBox(tx, by, tz, 5.4, 3.0, 5.4, c1);
+          pushBox(tx + 0.2, by + 3.0, tz - 0.2, 4.4, 3.2, 4.4, c2);
+          pushBox(tx - 0.1, by + 6.2, tz + 0.1, 2.6, 2.2, 2.6, c3);
+        } else {
+          // Tipo 3: tronco com dois ramos laterais e copas separadas
+          const th = 5.0 + r2 * 2.2;
+          pushBox(tx, h, tz, 1.6, th, 1.6, barkRgb);
+          const branchY = h + th * 0.78;
+          pushBox(tx + 2.2, branchY, tz, 1.1, 2.2, 1.1, barkRgb);
+          pushBox(tx - 2.1, branchY + 0.3, tz + 0.6, 1.1, 2.0, 1.1, barkRgb);
+          pushBox(tx + 2.2, branchY + 2.2, tz, 5.2, 2.0, 5.0, c2);
+          pushBox(tx - 2.1, branchY + 2.3, tz + 0.6, 4.8, 2.0, 4.8, c1);
+          pushBox(tx, h + th + 1.4, tz - 0.4, 6.2, 2.2, 5.8, c3);
+        }
+      }
+
+      // Objetos detalhados do cenário (rochedos escalonados, arbustos, troncos caídos, marcos)
+      function buildDetailedRock(rx, ry, rz, r1, r2) {
+        const s = 3.2 + r1 * 4.5;
+        const stoneA = hexToRgb(0x7c827d, 0.06);
+        const stoneB = hexToRgb(0x919691, 0.06);
+        const stoneC = hexToRgb(0x676d68, 0.06);
+        const moss = hexToRgb(0x5e8537, 0.05);
+
+        pushBox(rx, ry, rz, s, s * 0.65, s * 0.9, stoneA);
+        pushBox(rx + s * 0.35, ry, rz + s * 0.25, s * 0.62, s * 0.45, s * 0.62, stoneC);
+        pushBox(rx + 0.4, ry + s * 0.65, rz - 0.3, s * 0.68, s * 0.48, s * 0.68, stoneB);
+        pushBox(rx + 0.4, ry + s * 1.13, rz - 0.3, s * 0.54, 0.45, s * 0.54, moss);
+        if (r2 > 0.5) {
+          pushBox(rx - s * 0.3, ry + s * 0.55, rz + s * 0.15, s * 0.42, 0.38, s * 0.42, moss);
+        }
+      }
+
+      function buildShrub(bx, by, bz, r1) {
+        const gA = hexToRgb(0x496f2a, 0.06);
+        const gB = hexToRgb(0x5c8636, 0.06);
+        const w = 1.6 + r1 * 1.4;
+        pushBox(bx, by, bz, w, w * 0.65, w * 0.85, gA);
+        pushBox(bx + 0.35, by + w * 0.45, bz - 0.2, w * 0.65, w * 0.55, w * 0.65, gB);
+      }
+
+      function buildFallenLog(lx, ly, lz, r1) {
+        const bark = hexToRgb(0x593a21, 0.05);
+        const wood = hexToRgb(0x8e6b46, 0.05);
+        const len = 5.5 + r1 * 3.5;
+        const alongX = r1 > 0.5;
+        pushBox(lx, ly, lz, alongX ? len : 1.1, 1.05, alongX ? 1.1 : len, bark);
+        pushBox(
+          lx + (alongX ? len * 0.5 : 0),
+          ly + 0.15,
+          lz + (alongX ? 0 : len * 0.5),
+          alongX ? 0.25 : 0.75,
+          0.75,
+          alongX ? 0.75 : 0.25,
+          wood
+        );
+      }
+
+      function buildTrailMarker(mx, my, mz) {
+        const post = hexToRgb(0x5b3d24, 0.04);
+        const cap = hexToRgb(0x7c5838, 0.04);
+        pushBox(mx, my, mz, 0.45, 2.2, 0.45, post);
+        pushBox(mx, my + 2.2, mz, 0.6, 0.22, 0.6, cap);
+      }
+
       const HALF = 420;
       const STEP = 6;
-      let trees = 0;
-      let rocks = 0;
-      let reeds = 0;
+      let trees = 0, rocks = 0, reeds = 0, shrubs = 0;
 
       for (let x = -HALF; x <= HALF; x += STEP) {
         for (let z = -HALF; z <= HALF; z += STEP) {
@@ -327,18 +434,17 @@
           const yLen = Math.max(1.0, h - yBot);
           pushBox(x, yBot, z, STEP, yLen, STEP, hexToRgb(colHex, 0.05));
 
-          // Pedras e cascalho no trilho
-          if (dTrail < 6.0 && h > 0.2 && hash2(x * 2.1, z * 1.3) > 0.65) {
-            pushBox(x, h, z, 1.1, 0.55, 1.1, hexToRgb(0x7c5937, 0.08));
+          // Pedras e marcos ao longo do trilho
+          if (dTrail < 6.0 && h > 0.2 && hash2(x * 2.1, z * 1.3) > 0.62) {
+            pushBox(x, h, z, 1.15, 0.55, 1.15, hexToRgb(0x7c5937, 0.08));
+          }
+          if (Math.abs(dTrail - 5.2) < 2.2 && z % 54 === 0 && h > 0.8) {
+            buildTrailMarker(x, h, z);
           }
 
-          // Rochedos em camadas com musgo
-          if (dRiv > rw + 2.5 && dRiv < rw + 26 && dTrail > 8 && hash2(x * 1.7, z) > 0.81) {
-            const ry = Math.max(0, h);
-            const rS = 3.2 + hash2(x, z) * 4.2;
-            pushBox(x, ry, z, rS, rS * 0.72, rS * 0.9, hexToRgb(0x7d827d, 0.06));
-            pushBox(x + 0.5, ry + rS * 0.72, z - 0.3, rS * 0.68, rS * 0.45, rS * 0.68, hexToRgb(0x909590, 0.06));
-            pushBox(x + 0.5, ry + rS * 1.17, z - 0.3, rS * 0.56, 0.42, rS * 0.56, hexToRgb(0x5f8537, 0.05));
+          // Rochedos escalonados com musgo
+          if (dRiv > rw + 2.5 && dRiv < rw + 28 && dTrail > 8 && hash2(x * 1.7, z) > 0.82) {
+            buildDetailedRock(x, Math.max(0, h), z, hash2(x, z), hash2(z * 1.9, x));
             rocks += 1;
           }
 
@@ -353,24 +459,28 @@
             }
           }
 
-          // Árvores com tronco e 4 camadas de copa voxel
+          // Arbustos e troncos caídos dispersos
+          if (dRiv > rw + 5 && dTrail > 7 && h > 0.6) {
+            const rndS = hash2(x * 3.1, z * 1.7);
+            if (rndS > 0.87) {
+              buildShrub(x, h, z, hash2(z, x));
+              shrubs += 1;
+            } else if (rndS < 0.018) {
+              buildFallenLog(x, h, z, hash2(x * 0.9, z * 1.2));
+            }
+          }
+
+          // 4 tipos variados de árvores
           if (x % 18 === 0 && z % 18 === 0 && dRiv > rw + 9 && dTrail > 9 && h > 0.8 && hash2(x * 0.5, z * 0.5) > 0.38) {
             const tx = x + (hash2(x, z) - 0.5) * 5;
             const tz = z + (hash2(z, x) - 0.5) * 5;
-            const th = 7.0 + hash2(tx, tz) * 4.5;
-            pushBox(tx, h, tz, 1.65, th, 1.65, hexToRgb(0x5b3b22, 0.05));
-            const cHex = [0x385e26, 0x487030, 0x2e501e][Math.floor(hash2(tx + 3, tz + 7) * 3)];
-            const by = h + th;
-            pushBox(tx, by, tz, 8.8, 2.2, 8.8, hexToRgb(cHex, 0.06));
-            pushBox(tx + 0.3, by + 2.2, tz - 0.2, 6.6, 2.2, 6.6, hexToRgb(cHex, 0.06));
-            pushBox(tx - 0.2, by + 4.4, tz + 0.2, 4.4, 2.0, 4.4, hexToRgb(cHex, 0.06));
-            pushBox(tx, by + 6.4, tz, 2.4, 1.5, 2.4, hexToRgb(cHex, 0.05));
+            buildVariedTree(tx, h, tz, hash2(tx, tz), hash2(tz, tx), hash2(tx + 11, tz - 5));
             trees += 1;
           }
         }
       }
 
-      // Superfície de água da lagoa e do rio
+      // Espelho de água da lagoa e do rio
       pushBox(0, -1.0, 0, 1800, 1.0, 1800, [0.17, 0.43, 0.52]);
 
       function makeBuf(data, target) {
@@ -389,7 +499,7 @@
       const indexType = use32Bit ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
       const idxBuf = makeBuf(indexData, gl.ELEMENT_ARRAY_BUFFER);
 
-      infoEl.textContent = `${HALF * 2}×${HALF * 2} · ${trees} árvores · ${rocks} rochedos · ${reeds} juncos · Sem fauna`;
+      infoEl.textContent = `${HALF * 2}×${HALF * 2} · ${trees} árvores (4 tipos) · ${rocks} rochedos · ${shrubs} arbustos · Sem fauna`;
 
       const views = [
         { name: "Panorâmica", pos: [105, 42, 195], look: [-8, 5, -40] },
@@ -471,7 +581,6 @@
 
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-        // Desenha fundo em gradiente de céu
         gl.disable(gl.DEPTH_TEST);
         gl.useProgram(skyProg);
         const skyLoc = gl.getAttribLocation(skyProg, "aQuad");
@@ -481,7 +590,6 @@
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.enable(gl.DEPTH_TEST);
 
-        // Desenha o cenário voxelizado
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, canvas.width / canvas.height, 0.5, 2200);
         const view = mat4LookAt(eye, target, [0, 1, 0]);
 
