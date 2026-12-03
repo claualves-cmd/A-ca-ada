@@ -45,7 +45,7 @@
   <div class="hud-top">
     <div class="box">
       <h1>PATU'S · Reserva da Pedra Ferida</h1>
-      <p id="info">Mapa 1400×1400 · Sem fauna · WebGL nativo</p>
+      <p id="info">Mapa 700×700 · Sem fauna · WebGL</p>
     </div>
     <div class="cams" id="cam-buttons"></div>
   </div>
@@ -55,13 +55,19 @@
   <script>
     (function () {
       const canvas = document.getElementById("glcanvas");
-      const gl = canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" });
       const infoEl = document.getElementById("info");
+
+      const gl =
+        canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" }) ||
+        canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" });
 
       if (!gl) {
         infoEl.textContent = "WebGL não suportado neste navegador.";
         return;
       }
+
+      const isWebGL2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
+      const extUint = isWebGL2 ? true : gl.getExtension("OES_element_index_uint");
 
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.CULL_FACE);
@@ -81,9 +87,10 @@
 
         void main() {
           vec4 worldPos = vec4(aPos, 1.0);
-          float ndotl = max(dot(normalize(aNormal), normalize(uSunDir)), 0.0);
-          float skyFill = 0.5 + 0.5 * normalize(aNormal).y;
-          float light = 0.34 + ndotl * 0.72 + skyFill * 0.16;
+          vec3 n = normalize(aNormal);
+          float ndotl = max(dot(n, normalize(uSunDir)), 0.0);
+          float skyFill = 0.5 + 0.5 * n.y;
+          float light = 0.36 + ndotl * 0.72 + skyFill * 0.16;
           vColor = aColor * light;
           vec4 viewPos = uView * worldPos;
           vDist = -viewPos.z;
@@ -137,11 +144,6 @@
       gl.uniform3f(uFogColor, fogCol[0], fogCol[1], fogCol[2]);
       gl.uniform1f(uFogDensity, 0.00145);
 
-      // Matemática de matrizes leve sem dependências externas
-      function mat4Identity() {
-        return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
-      }
-
       function mat4Perspective(fovRad, aspect, near, far) {
         const f = 1.0 / Math.tan(fovRad * 0.5);
         const nf = 1.0 / (near - far);
@@ -175,7 +177,6 @@
         ]);
       }
 
-      // Ruído e relevo da Pedra Ferida
       function hash2(x, z) {
         const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
         return s - Math.floor(s);
@@ -216,7 +217,6 @@
         return base;
       }
 
-      // Acumulador de vértices em cubos
       const posArr = [];
       const normArr = [];
       const colArr = [];
@@ -259,7 +259,6 @@
         ];
       }
 
-      // Terreno (700x700 com colunas de 7 unidades), rochedos, juncos e árvores
       const HALF = 350;
       const STEP = 7;
       let trees = 0;
@@ -282,7 +281,6 @@
           const yLen = Math.max(1.0, h - yBot);
           pushBox(x, yBot, z, STEP, yLen, STEP, hexToRgb(colHex, 0.04));
 
-          // Rochedos com musgo
           if (dRiv > rw + 3 && dRiv < rw + 22 && dTrail > 7 && hash2(x * 1.7, z) > 0.84) {
             const ry = Math.max(0, h);
             const rS = 3.0 + hash2(x, z) * 3.5;
@@ -290,14 +288,12 @@
             pushBox(x + 0.4, ry + rS * 0.75, z, rS * 0.65, 0.45, rS * 0.65, hexToRgb(0x5d8237, 0.05));
           }
 
-          // Juncos junto à água
           if (dRiv < rw + 1.5 && h > -1.8 && h < 1.6 && hash2(z, x * 2.3) > 0.74) {
             const sh = 1.8 + hash2(x + 4, z) * 1.8;
             pushBox(x, 0, z, 0.35, sh, 0.35, hexToRgb(0x4c6e2c, 0.05));
             pushBox(x, sh, z, 0.5, 0.75, 0.5, hexToRgb(0x5c3721, 0.05));
           }
 
-          // Árvores em camadas
           if (x % 21 === 0 && z % 21 === 0 && dRiv > rw + 9 && dTrail > 9 && h > 0.8 && hash2(x * 0.5, z * 0.5) > 0.42) {
             const tx = x + (hash2(x, z) - 0.5) * 5;
             const tz = z + (hash2(z, x) - 0.5) * 5;
@@ -313,20 +309,23 @@
         }
       }
 
-      // Espelho de água grande (1400x1400)
       pushBox(0, -1.2, 0, 1400, 1.2, 1400, [0.18, 0.42, 0.50]);
 
-      function makeBuf(data, target, usage = gl.STATIC_DRAW) {
+      function makeBuf(data, target) {
         const b = gl.createBuffer();
         gl.bindBuffer(target, b);
-        gl.bufferData(target, data, usage);
+        gl.bufferData(target, data, gl.STATIC_DRAW);
         return b;
       }
 
       const posBuf = makeBuf(new Float32Array(posArr), gl.ARRAY_BUFFER);
       const normBuf = makeBuf(new Float32Array(normArr), gl.ARRAY_BUFFER);
       const colBuf = makeBuf(new Float32Array(colArr), gl.ARRAY_BUFFER);
-      const idxBuf = makeBuf(new Uint32Array(idxArr), gl.ELEMENT_ARRAY_BUFFER);
+
+      const use32Bit = Boolean(extUint) && vertCount <= 4294967295;
+      const indexData = use32Bit ? new Uint32Array(idxArr) : new Uint16Array(idxArr);
+      const indexType = use32Bit ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+      const idxBuf = makeBuf(indexData, gl.ELEMENT_ARRAY_BUFFER);
 
       infoEl.textContent = `Mapa carregado (${HALF * 2}×${HALF * 2}) · ${trees} árvores · Sem fauna`;
 
@@ -422,7 +421,7 @@
         gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
 
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-        gl.drawElements(gl.TRIANGLES, idxArr.length, gl.UNSIGNED_INT, 0);
+        gl.drawElements(gl.TRIANGLES, indexData.length, indexType, 0);
       }
 
       requestAnimationFrame(frame);
