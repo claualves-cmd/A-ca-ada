@@ -41,7 +41,7 @@
       justify-content: center;
       text-align: center;
       padding: 24px;
-      transition: opacity 0.6s ease;
+      transition: opacity 0.45s ease;
     }
     #intro-overlay.hidden {
       opacity: 0;
@@ -434,10 +434,10 @@
     <div class="intro-kicker">Reserva &amp; Precisão Voxel</div>
     <h1 class="intro-title">PATU'S</h1>
     <div class="intro-author">por Klaus Alves</div>
-    <button id="btn-enter-menu" class="intro-btn">Entrar</button>
+    <button id="btn-enter-menu" class="intro-btn" type="button">Entrar</button>
   </div>
 
-  <!-- Menu de Mapas e Ranking 5/3/1 -->
+  <!-- Menu de Seleção -->
   <div id="menu-overlay">
     <div class="menu-top">
       <div class="brand-compact">
@@ -478,7 +478,7 @@
     </div>
 
     <div class="start-row">
-      <button id="btn-start-hunt" class="primary-btn">Iniciar Caçada</button>
+      <button id="btn-start-hunt" class="primary-btn" type="button">Iniciar Caçada</button>
     </div>
   </div>
 
@@ -498,7 +498,7 @@
           <small>Posto</small>
           <span id="hud-post">P1</span>
         </div>
-        <button id="btn-menu" class="hud-btn">Menu</button>
+        <button id="btn-menu" class="hud-btn" type="button">Menu</button>
       </div>
     </div>
 
@@ -508,7 +508,7 @@
     <div class="hud-bottom">
       <div id="post-bar" class="post-bar"></div>
       <div class="action-cluster">
-        <button id="btn-shoot" class="shoot-btn">DISPARAR</button>
+        <button id="btn-shoot" class="shoot-btn" type="button">DISPARAR</button>
       </div>
     </div>
   </div>
@@ -521,8 +521,8 @@
       <div id="end-score" class="end-score">0 pts</div>
       <div id="end-stats" class="end-stats"></div>
       <div class="end-actions">
-        <button id="btn-end-menu" class="btn-sec">Mapas</button>
-        <button id="btn-end-retry" class="primary-btn">Repetir</button>
+        <button id="btn-end-menu" class="btn-sec" type="button">Mapas</button>
+        <button id="btn-end-retry" class="primary-btn" type="button">Repetir</button>
       </div>
     </div>
   </div>
@@ -530,7 +530,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
       }
     }
   </script>
@@ -585,7 +586,6 @@
       }
     };
 
-    // Estado Global
     let scene, camera, renderer;
     let worldGroup, entitiesGroup;
     let selectedMapId = "pedra";
@@ -593,7 +593,7 @@
     let currentPostIndex = 0;
 
     let state = {
-      phase: "intro", // intro | menu | playing | ended
+      phase: "intro",
       score: 0,
       hits: 0,
       shots: 0,
@@ -612,7 +612,6 @@
     let lastTick = performance.now();
     let toastTimeout = null;
 
-    // UI Refs
     const introEl = document.getElementById("intro-overlay");
     const menuEl = document.getElementById("menu-overlay");
     const hudEl = document.getElementById("hud");
@@ -661,7 +660,6 @@
         .join("");
     }
 
-    // Construtor de Sub-voxels Agrupados (1 draw call por parte!)
     function buildMergedVoxelPart(voxelDefs, voxelSize, pivotOffset = [0, 0, 0]) {
       const geoms = [];
       const baseBox = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
@@ -702,12 +700,10 @@
       return mesh;
     }
 
-    // FÁBRICA DE ANIMAIS EM SUB-VOXELS ARTICULADOS
     function createVoxelAnimal(kind) {
       const root = new THREE.Group();
 
       if (kind === "duck" || kind === "neblina" || kind === "protected_bird") {
-        // Cubos finos de 0.14 unidades para patos / ave protegida
         const vs = 0.14;
         const bodyColor =
           kind === "neblina" ? 0x8fa8b8 : kind === "protected_bird" ? 0xf2e9d8 : 0x5d4937;
@@ -726,10 +722,8 @@
             }
           }
         }
-        const bodyMesh = buildMergedVoxelPart(bodyVoxels, vs);
-        root.add(bodyMesh);
+        root.add(buildMergedVoxelPart(bodyVoxels, vs));
 
-        // Cabeça + bico articulados no pescoço
         const headGroup = new THREE.Group();
         headGroup.position.set(0, 2.5 * vs, 2.5 * vs);
         const headVoxels = [];
@@ -741,13 +735,11 @@
             }
           }
         }
-        // Bico
         const beakHex = kind === "protected_bird" ? 0xd86f7a : 0xe59a24;
         headVoxels.push([0, 2, 3, beakHex], [0, 1, 3, beakHex]);
         headGroup.add(buildMergedVoxelPart(headVoxels, vs));
         root.add(headGroup);
 
-        // Asa esquerda e direita articuladas
         const wingVoxels = [];
         for (let x = 0; x <= 2; x++) {
           for (let y = 0; y <= 1; y++) {
@@ -777,7 +769,6 @@
       }
 
       if (kind === "rabbit" || kind === "mole") {
-        // Sub-voxels finos para coelhos e toupeiras
         const vs = 0.11;
         const isMole = kind === "mole";
         const fur = isMole ? 0x2b2928 : 0x9c7a56;
@@ -793,11 +784,9 @@
           }
         }
         if (!isMole) {
-          // Rabo branco
           bodyVoxels.push([0, 2, -4, 0xf5f2eb], [0, 3, -4, 0xf5f2eb]);
         }
-        const bodyMesh = buildMergedVoxelPart(bodyVoxels, vs);
-        root.add(bodyMesh);
+        root.add(buildMergedVoxelPart(bodyVoxels, vs));
 
         const headGroup = new THREE.Group();
         headGroup.position.set(0, 3.2 * vs, 2.2 * vs);
@@ -809,10 +798,8 @@
             }
           }
         }
-        // Nariz
         headVoxels.push([0, 0, 3, isMole ? 0xd98a8c : 0xc97b7b]);
         if (!isMole) {
-          // Orelhas compridas de coelho
           for (let h = 2; h <= 5; h++) {
             headVoxels.push([-1, h, 0, fur], [1, h, 0, fur]);
           }
@@ -820,7 +807,6 @@
         headGroup.add(buildMergedVoxelPart(headVoxels, vs));
         root.add(headGroup);
 
-        // 4 patas articuladas
         const legVox = [
           [0, 0, 0, fur],
           [0, -1, 0, fur]
@@ -848,7 +834,6 @@
         };
       }
 
-      // Fallback genérico em sub-voxels
       const g = buildMergedVoxelPart(
         [
           [0, 0, 0, 0x8b6f4e],
@@ -860,15 +845,12 @@
       return { root, hitRadius: 1.1, kind, parts: {} };
     }
 
-    // Construção de Cenários
     function clearWorld() {
       while (worldGroup.children.length > 0) {
-        const obj = worldGroup.children[0];
-        worldGroup.remove(obj);
+        worldGroup.remove(worldGroup.children[0]);
       }
       while (entitiesGroup.children.length > 0) {
-        const obj = entitiesGroup.children[0];
-        entitiesGroup.remove(obj);
+        entitiesGroup.remove(entitiesGroup.children[0]);
       }
       entities.length = 0;
       burrowsMeshes.length = 0;
@@ -880,7 +862,6 @@
       scene.background = new THREE.Color(mapCfg.skyTop);
       scene.fog = new THREE.FogExp2(mapCfg.fogColor, 0.0065);
 
-      // Chão base (mantém escala leve do terreno)
       const groundGeo = new THREE.PlaneGeometry(180, 180, 16, 16);
       groundGeo.rotateX(-Math.PI / 2);
       const groundMat = new THREE.MeshStandardMaterial({
@@ -891,7 +872,6 @@
       ground.receiveShadow = true;
       worldGroup.add(ground);
 
-      // Lagoa na Pedra Ferida
       if (mapCfg.id === "pedra") {
         const waterGeo = new THREE.CircleGeometry(22, 32);
         waterGeo.rotateX(-Math.PI / 2);
@@ -906,7 +886,6 @@
         worldGroup.add(water);
       }
 
-      // Árvores voxel simples para manter FPS
       const treePositions =
         mapCfg.id === "pedra"
           ? [
@@ -948,7 +927,6 @@
         worldGroup.add(tGroup);
       }
 
-      // 7 Tocas espalhadas na Herdade do Monte Branco
       if (mapCfg.id === "monte" && Array.isArray(mapCfg.burrows)) {
         const burrowGeo = new THREE.CylinderGeometry(0.95, 1.35, 0.45, 8);
         const burrowMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95 });
@@ -970,10 +948,8 @@
       }
     }
 
-    // População de Entidades
     function populateEntities(mapCfg) {
       if (mapCfg.id === "pedra") {
-        // 16 patos em voo / lagoa + 2 Pato Neblina + 2 espécies protegidas
         for (let i = 0; i < 16; i++) {
           const ent = createVoxelAnimal("duck");
           const angle = (i / 16) * Math.PI * 2;
@@ -1028,7 +1004,6 @@
           });
         }
       } else if (mapCfg.id === "monte") {
-        // 7 tocas * 5 coelhos = 35 coelhos, com rede subterrânea entre tocas distintas
         const totalBurrows = mapCfg.burrows.length;
         for (let bIdx = 0; bIdx < totalBurrows; bIdx++) {
           const bPos = mapCfg.burrows[bIdx];
@@ -1042,7 +1017,7 @@
 
             entities.push({
               ...ent,
-              mode: "roam", // roam | burrowing | cooldown
+              mode: "roam",
               points: 100,
               prohibited: false,
               currentBurrow: bIdx,
@@ -1055,7 +1030,6 @@
           }
         }
 
-        // 5 Toupeiras penalizadoras
         for (let m = 0; m < 5; m++) {
           const ent = createVoxelAnimal("mole");
           const ang = (m / 5) * Math.PI * 2 + 0.4;
@@ -1087,7 +1061,7 @@
       const nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
       ent.targetBurrow = nextIdx;
       ent.mode = "burrowing";
-      ent.tunnelTimer = 1.15; // tempo no túnel antes de emergir noutra toca
+      ent.tunnelTimer = 1.15;
       ent.root.visible = false;
     }
 
@@ -1104,7 +1078,6 @@
           ent.root.position.set(nx, ny, nz);
           ent.root.rotation.y = Math.atan2(dx, dz);
 
-          // Bater asas e cabeça
           const flap = Math.sin(elapsed * 14 + ent.phase) * 0.55;
           if (ent.parts.leftWing) ent.parts.leftWing.rotation.z = 0.35 + flap;
           if (ent.parts.rightWing) ent.parts.rightWing.rotation.z = Math.PI - (0.35 + flap);
@@ -1123,7 +1096,6 @@
             ent.root.visible = true;
           }
         } else if (ent.mode === "roam") {
-          // Pequena oscilação de rumo e verificação de distância ao mapa
           ent.moveAngle += Math.sin(elapsed * 1.8 + ent.phase) * 0.6 * dt;
           const vx = Math.sin(ent.moveAngle) * ent.speed * dt;
           const vz = Math.cos(ent.moveAngle) * ent.speed * dt;
@@ -1131,13 +1103,11 @@
           ent.root.position.z += vz;
           ent.root.rotation.y = ent.moveAngle;
 
-          // Se afastar demasiado do centro ou tocar noutra toca por acaso, entra na rede
           const distFromCenter = Math.hypot(ent.root.position.x, ent.root.position.z);
           if (distFromCenter > 42 && ent.kind === "rabbit") {
             sendRabbitToAnotherBurrow(ent);
           }
 
-          // Animação articulada de patas e cabeça
           const stride = Math.sin(elapsed * 12 + ent.phase) * 0.55;
           if (ent.parts.legs) {
             ent.parts.legs.forEach((leg, idx) => {
@@ -1151,7 +1121,6 @@
       }
     }
 
-    // Câmara e Postos
     function applyPost(index) {
       if (!activeMap) return;
       currentPostIndex = index;
@@ -1192,13 +1161,12 @@
       });
     }
 
-    // Disparo
-    function fireShot() {
+    function fireShot(ndcCoords = new THREE.Vector2(0, 0)) {
       if (state.phase !== "playing") return;
       state.shots += 1;
 
       const raycaster = new THREE.Raycaster();
-      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      raycaster.setFromCamera(ndcCoords, camera);
       const ray = raycaster.ray;
 
       let bestEnt = null;
@@ -1230,10 +1198,8 @@
         }
 
         if (bestEnt.kind === "rabbit") {
-          // Entra numa toca e emerge noutra diferente
           sendRabbitToAnotherBurrow(bestEnt);
         } else {
-          // Reposiciona noutra órbita ou ponto
           bestEnt.angle += Math.PI * 0.85;
         }
       } else {
@@ -1325,7 +1291,6 @@
       entitiesGroup = new THREE.Group();
       scene.add(worldGroup, entitiesGroup);
 
-      // Carrega cenário inicial para fundo vivo
       activeMap = MAPS_CONFIG.pedra;
       buildEnvironment(activeMap);
       populateEntities(activeMap);
@@ -1337,7 +1302,6 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // Separar "olhar" (arrastar) e "disparar" (toque curto sem arrasto ou botão)
       canvas.addEventListener("pointerdown", (e) => {
         if (state.phase !== "playing") return;
         isDragging = true;
@@ -1363,41 +1327,11 @@
         if (!isDragging) return;
         isDragging = false;
         if (state.phase === "playing" && draggedDistance < 10) {
-          // Toque rápido no ecrã dispara sem arrasto acidental
-          const raycaster = new THREE.Raycaster();
           const ndc = new THREE.Vector2(
             (e.clientX / window.innerWidth) * 2 - 1,
             -(e.clientY / window.innerHeight) * 2 + 1
           );
-          raycaster.setFromCamera(ndc, camera);
-
-          let bestEnt = null;
-          let bestDist = Infinity;
-          const tmpPos = new THREE.Vector3();
-          state.shots += 1;
-
-          for (const ent of entities) {
-            if (!ent.root.visible) continue;
-            ent.root.getWorldPosition(tmpPos);
-            tmpPos.y += 0.35;
-            const d = raycaster.ray.origin.distanceTo(tmpPos);
-            const distSq = raycaster.ray.distanceSqToPoint(tmpPos);
-            if (distSq <= ent.hitRadius * ent.hitRadius && d < bestDist) {
-              bestDist = d;
-              bestEnt = ent;
-            }
-          }
-
-          if (bestEnt) {
-            state.hits += 1;
-            state.score += bestEnt.points;
-            updateHud();
-            showToast(bestEnt.prohibited ? `Penalização (${bestEnt.points} pts)` : `Acertaste! +${bestEnt.points} pts`);
-            if (bestEnt.kind === "rabbit") sendRabbitToAnotherBurrow(bestEnt);
-            else bestEnt.angle += Math.PI * 0.85;
-          } else {
-            showToast("Falhado");
-          }
+          fireShot(ndc);
         }
       });
     }
@@ -1425,7 +1359,7 @@
 
       document.getElementById("btn-shoot").addEventListener("click", (e) => {
         e.stopPropagation();
-        fireShot();
+        fireShot(new THREE.Vector2(0, 0));
       });
 
       document.getElementById("btn-menu").addEventListener("click", (e) => {
