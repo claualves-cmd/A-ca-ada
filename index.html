@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PATU'S — Reserva da Pedra Ferida</title>
+  <title>PATU'S — Reserva da Pedra Ferida (Malha Contínua)</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -45,7 +45,7 @@
   <div class="hud-top">
     <div class="box">
       <h1>PATU'S · Reserva da Pedra Ferida</h1>
-      <p id="info">A iniciar...</p>
+      <p id="info">Malha contínua · Sem fauna · Alta fluidez</p>
     </div>
     <div class="cams" id="cam-buttons"></div>
   </div>
@@ -88,8 +88,8 @@
         void main() {
           float h = clamp(vUv.y, 0.0, 1.0);
           vec3 horizon = vec3(0.76, 0.82, 0.82);
-          vec3 midSky = vec3(0.46, 0.66, 0.82);
-          vec3 zenith = vec3(0.23, 0.44, 0.67);
+          vec3 midSky = vec3(0.47, 0.67, 0.83);
+          vec3 zenith = vec3(0.24, 0.45, 0.68);
           vec3 col = mix(horizon, midSky, smoothstep(0.35, 0.68, h));
           col = mix(col, zenith, smoothstep(0.65, 1.0, h));
           gl_FragColor = vec4(col, 1.0);
@@ -105,24 +105,41 @@
         uniform mat4 uView;
         uniform vec3 uSunDir;
         uniform vec3 uCamPos;
+        uniform float uTime;
+        uniform float uIsWater;
 
         varying vec3 vColor;
         varying float vDist;
 
         void main() {
-          vec3 n = normalize(aNormal);
+          vec3 pos = aPos;
+          vec3 n = aNormal;
+
+          if (uIsWater > 0.5) {
+            float w1 = sin(pos.x * 0.12 + uTime * 1.6) * cos(pos.z * 0.10 + uTime * 1.2) * 0.14;
+            float w2 = sin((pos.x + pos.z) * 0.22 - uTime * 2.1) * 0.06;
+            pos.y += w1 + w2;
+            n = normalize(vec3(
+              -cos(pos.x * 0.12 + uTime * 1.6) * 0.12,
+              1.0,
+              sin(pos.z * 0.10 + uTime * 1.2) * 0.10
+            ));
+          }
+
+          n = normalize(n);
           vec3 l = normalize(uSunDir);
-          vec3 v = normalize(uCamPos - aPos);
+          vec3 v = normalize(uCamPos - pos);
           vec3 h = normalize(l + v);
 
           float ndotl = max(dot(n, l), 0.0);
           float hemi = 0.5 + 0.5 * n.y;
-          float ao = clamp(0.80 + 0.20 * n.y + clamp(aPos.y * 0.012, -0.14, 0.12), 0.60, 1.15);
-          float spec = pow(max(dot(n, h), 0.0), 30.0) * 0.22;
+          float specPower = uIsWater > 0.5 ? 64.0 : 24.0;
+          float specStrength = uIsWater > 0.5 ? 0.55 : 0.14;
+          float spec = pow(max(dot(n, h), 0.0), specPower) * specStrength;
 
-          vColor = aColor * (0.29 + ndotl * 0.78 + hemi * 0.18) * ao + vec3(1.0, 0.96, 0.86) * spec;
+          vColor = aColor * (0.32 + ndotl * 0.74 + hemi * 0.18) + vec3(1.0, 0.96, 0.86) * spec;
 
-          vec4 viewPos = uView * vec4(aPos, 1.0);
+          vec4 viewPos = uView * vec4(pos, 1.0);
           vDist = -viewPos.z;
           gl_Position = uProj * viewPos;
         }
@@ -176,8 +193,10 @@
       const uCamPos = gl.getUniformLocation(prog, "uCamPos");
       const uFogColor = gl.getUniformLocation(prog, "uFogColor");
       const uFogDensity = gl.getUniformLocation(prog, "uFogDensity");
+      const uTime = gl.getUniformLocation(prog, "uTime");
+      const uIsWater = gl.getUniformLocation(prog, "uIsWater");
 
-      const fogCol = [0.75, 0.80, 0.81];
+      const fogCol = [0.75, 0.81, 0.82];
       gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
 
       function mat4Perspective(fovRad, aspect, near, far) {
@@ -231,18 +250,18 @@
         return 0.55 * vnoise(x, z) + 0.3 * vnoise(x * 2.05, z * 2.05) + 0.15 * vnoise(x * 4.1, z * 4.1);
       }
 
-      function riverX(z) { return Math.sin(z * 0.008) * 76 + Math.cos(z * 0.0035) * 42; }
-      function riverW(z) { return 20 + Math.exp(-Math.pow((z + 25) / 105, 2)) * 36; }
-      function trailX(z) { return riverX(z) + riverW(z) + 38 + Math.sin(z * 0.01) * 18; }
+      function riverX(z) { return Math.sin(z * 0.008) * 80 + Math.cos(z * 0.0035) * 45; }
+      function riverW(z) { return 22 + Math.exp(-Math.pow((z + 25) / 110, 2)) * 38; }
+      function trailX(z) { return riverX(z) + riverW(z) + 40 + Math.sin(z * 0.01) * 18; }
 
       function terrainH(x, z) {
         const rx = riverX(z), rw = riverW(z);
         const dRiv = Math.abs(x - rx);
         let carve = 0;
-        if (dRiv < rw * 1.48) {
-          carve = Math.pow(Math.max(0, 1 - dRiv / (rw * 1.48)), 1.35) * 12.5;
+        if (dRiv < rw * 1.5) {
+          carve = Math.pow(Math.max(0, 1 - dRiv / (rw * 1.5)), 1.35) * 12.5;
         }
-        const slope = x < rx ? Math.min(38, Math.pow((rx - x) * 0.06, 1.35) * 15) : 0;
+        const slope = x < rx ? Math.min(40, Math.pow((rx - x) * 0.06, 1.35) * 15) : 0;
         const hills = Math.max(0, (-z - 170) * 0.055) * (0.6 + fbm(x * 0.0055, z * 0.0055));
         const base = 4.5 + slope + hills + (fbm(x * 0.0048 + 7.2, z * 0.0048 - 4.4) - 0.42) * 26 - carve;
         const dTrail = Math.abs(x - trailX(z));
@@ -253,40 +272,7 @@
         return base;
       }
 
-      const posArr = [];
-      const normArr = [];
-      const colArr = [];
-      const idxArr = [];
-      let vertCount = 0;
-
-      const FACES = [
-        { dir: [0, 1, 0], shade: 1.0, corners: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] },
-        { dir: [0, -1, 0], shade: 0.55, corners: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
-        { dir: [1, 0, 0], shade: 0.86, corners: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]] },
-        { dir: [-1, 0, 0], shade: 0.78, corners: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
-        { dir: [0, 0, 1], shade: 0.84, corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
-        { dir: [0, 0, -1], shade: 0.74, corners: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]] }
-      ];
-
-      function pushBox(cx, y0, cz, sx, sy, sz, rgb) {
-        const x0 = cx - sx * 0.5;
-        const z0 = cz - sz * 0.5;
-        for (const f of FACES) {
-          const [nx, ny, nz] = f.dir;
-          const r = rgb[0] * f.shade;
-          const g = rgb[1] * f.shade;
-          const b = rgb[2] * f.shade;
-          for (const [ux, uy, uz] of f.corners) {
-            posArr.push(x0 + ux * sx, y0 + uy * sy, z0 + uz * sz);
-            normArr.push(nx, ny, nz);
-            colArr.push(r, g, b);
-          }
-          idxArr.push(vertCount, vertCount + 1, vertCount + 2, vertCount, vertCount + 2, vertCount + 3);
-          vertCount += 4;
-        }
-      }
-
-      function hexToRgb(hex, jitter = 0.05) {
+      function hexToRgb(hex, jitter = 0.04) {
         const r = ((hex >> 16) & 255) / 255;
         const g = ((hex >> 8) & 255) / 255;
         const b = (hex & 255) / 255;
@@ -298,59 +284,154 @@
         ];
       }
 
-      function buildVariedTree(tx, h, tz, r1, r2) {
-        const variant = Math.floor(r1 * 4) % 4;
-        const barkRgb = hexToRgb(variant === 1 ? 0x4a301c : 0x5c3c22, 0.05);
-        const palettes = [
-          [0x3c6328, 0x4c7632, 0x30521f],
-          [0x264724, 0x2f562b, 0x1e3a1d],
-          [0x4b7333, 0x5c853c, 0x3d6128],
-          [0x355825, 0x436b2d, 0x29461c]
-        ];
-        const pal = palettes[variant];
-        const c1 = hexToRgb(pal[0], 0.06);
-        const c2 = hexToRgb(pal[1], 0.06);
-        const c3 = hexToRgb(pal[2], 0.06);
+      // Malha contínua de terreno (1000x1000 com resolução 8 -> 126x126 vértices, super leve)
+      const SPAN = 500;
+      const SEGS = 125;
+      const cellSize = (SPAN * 2) / SEGS;
 
-        if (variant === 0) {
-          const th = 5.6 + r2 * 2.2;
-          pushBox(tx, h, tz, 1.8, th, 1.8, barkRgb);
-          const by = h + th;
-          pushBox(tx, by, tz, 9.2, 2.2, 8.8, c1);
-          pushBox(tx + 1.6, by + 2.1, tz - 1.0, 6.6, 2.2, 6.4, c2);
-          pushBox(tx, by + 4.2, tz, 4.2, 1.8, 4.2, c3);
-        } else if (variant === 1) {
-          const th = 4.2 + r2 * 1.8;
-          pushBox(tx, h, tz, 1.4, th, 1.4, barkRgb);
-          const layers = [[7.4, 1.6, c3], [5.8, 1.6, c1], [4.2, 1.6, c2], [2.4, 1.5, c1]];
-          let cy = h + th * 0.72;
-          for (const [w, lh, col] of layers) {
-            pushBox(tx, cy, tz, w, lh, w, col);
-            cy += lh * 0.95;
-          }
-        } else if (variant === 2) {
-          const th = 7.8 + r2 * 2.8;
-          pushBox(tx, h, tz, 1.35, th, 1.35, barkRgb);
-          const by = h + th * 0.85;
-          pushBox(tx, by, tz, 5.2, 2.8, 5.2, c1);
-          pushBox(tx, by + 2.8, tz, 3.8, 2.8, 3.8, c2);
-        } else {
-          const th = 5.0 + r2 * 2.0;
-          pushBox(tx, h, tz, 1.6, th, 1.6, barkRgb);
-          const branchY = h + th * 0.78;
-          pushBox(tx + 2.0, branchY, tz, 1.0, 2.0, 1.0, barkRgb);
-          pushBox(tx + 2.0, branchY + 2.0, tz, 5.0, 2.0, 4.8, c2);
-          pushBox(tx - 1.6, branchY + 1.8, tz + 0.5, 4.6, 2.0, 4.6, c1);
-          pushBox(tx, h + th + 1.2, tz - 0.3, 5.8, 2.2, 5.6, c3);
+      const tPos = new Float32Array((SEGS + 1) * (SEGS + 1) * 3);
+      const tNorm = new Float32Array((SEGS + 1) * (SEGS + 1) * 3);
+      const tCol = new Float32Array((SEGS + 1) * (SEGS + 1) * 3);
+
+      for (let iz = 0; iz <= SEGS; iz++) {
+        for (let ix = 0; ix <= SEGS; ix++) {
+          const x = -SPAN + ix * cellSize;
+          const z = -SPAN + iz * cellSize;
+          const h = terrainH(x, z);
+          const idx = (iz * (SEGS + 1) + ix) * 3;
+
+          tPos[idx] = x;
+          tPos[idx + 1] = h;
+          tPos[idx + 2] = z;
+
+          const hL = terrainH(x - cellSize, z);
+          const hR = terrainH(x + cellSize, z);
+          const hD = terrainH(x, z - cellSize);
+          const hU = terrainH(x, z + cellSize);
+          const n = norm([hL - hR, 2 * cellSize, hD - hU]);
+          tNorm[idx] = n[0];
+          tNorm[idx + 1] = n[1];
+          tNorm[idx + 2] = n[2];
+
+          const rx = riverX(z), rw = riverW(z);
+          const dRiv = Math.abs(x - rx);
+          const dTrail = Math.abs(x - trailX(z));
+
+          let colHex = 0x5f8239;
+          if (h < -1.0) colHex = 0x4b4537;
+          else if (h <= 0.8 || dRiv < rw * 1.1) colHex = 0x82704e;
+          else if (dTrail < 6.5 && h > 0) colHex = 0x916b43;
+          else if (x < rx - rw * 1.2 && h > 4) colHex = 0x45662b;
+          else colHex = fbm(x * 0.025, z * 0.025) > 0.51 ? 0x6b8e41 : 0x547433;
+
+          const rgb = hexToRgb(colHex, 0.04);
+          tCol[idx] = rgb[0];
+          tCol[idx + 1] = rgb[1];
+          tCol[idx + 2] = rgb[2];
         }
       }
 
-      const HALF = 360;
-      const STEP = 8;
-      let curX = -HALF;
-      let trees = 0, rocks = 0, reeds = 0;
-      let built = false;
-      let posBuf, normBuf, colBuf, idxBuf, indexCount = 0, indexType = gl.UNSIGNED_SHORT;
+      const tIdxList = [];
+      for (let iz = 0; iz < SEGS; iz++) {
+        for (let ix = 0; ix < SEGS; ix++) {
+          const a = iz * (SEGS + 1) + ix;
+          const b = a + 1;
+          const c = (iz + 1) * (SEGS + 1) + ix;
+          const d = c + 1;
+          tIdxList.push(a, c, b, b, c, d);
+        }
+      }
+
+      // Malha leve de água
+      const wPos = new Float32Array([
+        -1200, 0, -1200,
+         1200, 0, -1200,
+         1200, 0,  1200,
+        -1200, 0,  1200
+      ]);
+      const wNorm = new Float32Array([0,1,0, 0,1,0, 0,1,0, 0,1,0]);
+      const wCol = new Float32Array([
+        0.16, 0.44, 0.54,
+        0.16, 0.44, 0.54,
+        0.20, 0.50, 0.59,
+        0.20, 0.50, 0.59
+      ]);
+      const wIdx = new Uint16Array([0, 2, 1, 0, 3, 2]);
+
+      // Objetos leves (árvores e rochedos em geometria simples)
+      const oPos = [], oNorm = [], oCol = [], oIdx = [];
+      let oVert = 0;
+
+      function addSimpleTree(tx, ty, tz, variant, scale) {
+        const trunkRgb = hexToRgb(0x5c3c22, 0.04);
+        const leafRgb = hexToRgb(variant === 0 ? 0x3f6928 : variant === 1 ? 0x294c25 : 0x4f7834, 0.05);
+
+        // Tronco (prisma de 6 lados)
+        const rT = 0.75 * scale;
+        const hT = (4.5 + (variant === 2 ? 2.2 : 0)) * scale;
+        const baseV = oVert;
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const cx = tx + Math.cos(ang) * rT;
+          const cz = tz + Math.sin(ang) * rT;
+          const n = norm([Math.cos(ang), 0.2, Math.sin(ang)]);
+          oPos.push(cx, ty, cz, cx, ty + hT, cz);
+          oNorm.push(n[0], n[1], n[2], n[0], n[1], n[2]);
+          oCol.push(trunkRgb[0], trunkRgb[1], trunkRgb[2], trunkRgb[0], trunkRgb[1], trunkRgb[2]);
+        }
+        for (let i = 0; i < 6; i++) {
+          const next = (i + 1) % 6;
+          const i0 = baseV + i * 2;
+          const i1 = baseV + i * 2 + 1;
+          const i2 = baseV + next * 2;
+          const i3 = baseV + next * 2 + 1;
+          oIdx.push(i0, i2, i1, i1, i2, i3);
+        }
+        oVert += 12;
+
+        // Copa (pirâmide/cone faceteado de 6 lados)
+        const rC = (variant === 1 ? 3.4 : 4.2) * scale;
+        const hC = (variant === 1 ? 5.8 : 4.2) * scale;
+        const yBot = ty + hT * 0.85;
+        const tipIdx = oVert;
+        oPos.push(tx, yBot + hC, tz);
+        oNorm.push(0, 1, 0);
+        oCol.push(leafRgb[0] * 1.1, leafRgb[1] * 1.1, leafRgb[2] * 1.1);
+        oVert += 1;
+
+        const ringStart = oVert;
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const n = norm([Math.cos(ang), 0.45, Math.sin(ang)]);
+          oPos.push(tx + Math.cos(ang) * rC, yBot, tz + Math.sin(ang) * rC);
+          oNorm.push(n[0], n[1], n[2]);
+          oCol.push(leafRgb[0], leafRgb[1], leafRgb[2]);
+          oVert += 1;
+        }
+        for (let i = 0; i < 6; i++) {
+          const next = (i + 1) % 6;
+          oIdx.push(ringStart + i, ringStart + next, tipIdx);
+        }
+      }
+
+      let treeTotal = 0;
+      for (let x = -420; x <= 420; x += 28) {
+        for (let z = -420; z <= 420; z += 28) {
+          const h = terrainH(x, z);
+          const dRiv = Math.abs(x - riverX(z));
+          const rw = riverW(z);
+          const dTrail = Math.abs(x - trailX(z));
+          if (dRiv > rw + 10 && dTrail > 10 && h > 1.2 && hash2(x, z) > 0.35) {
+            const tx = x + (hash2(x * 1.3, z) - 0.5) * 8;
+            const tz = z + (hash2(z, x * 1.7) - 0.5) * 8;
+            const ty = terrainH(tx, tz);
+            const v = Math.floor(hash2(tx, tz) * 3);
+            const sc = 0.85 + hash2(tz, tx) * 0.5;
+            addSimpleTree(tx, ty, tz, v, sc);
+            treeTotal += 1;
+          }
+        }
+      }
 
       function makeBuf(data, target) {
         const b = gl.createBuffer();
@@ -359,84 +440,32 @@
         return b;
       }
 
-      function stepBuildMap() {
-        const colsThisFrame = 14;
-        let done = 0;
+      const tPosBuf = makeBuf(tPos, gl.ARRAY_BUFFER);
+      const tNormBuf = makeBuf(tNorm, gl.ARRAY_BUFFER);
+      const tColBuf = makeBuf(tCol, gl.ARRAY_BUFFER);
+      const use32 = Boolean(extUint) && tPos.length / 3 <= 4294967295;
+      const tIdxTyped = use32 ? new Uint32Array(tIdxList) : new Uint16Array(tIdxList);
+      const tIdxType = use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+      const tIdxBuf = makeBuf(tIdxTyped, gl.ELEMENT_ARRAY_BUFFER);
 
-        while (curX <= HALF && done < colsThisFrame) {
-          for (let z = -HALF; z <= HALF; z += STEP) {
-            const h = Math.floor(terrainH(curX, z));
-            const rx = riverX(z), rw = riverW(z);
-            const dRiv = Math.abs(curX - rx);
-            const dTrail = Math.abs(curX - trailX(z));
+      const wPosBuf = makeBuf(wPos, gl.ARRAY_BUFFER);
+      const wNormBuf = makeBuf(wNorm, gl.ARRAY_BUFFER);
+      const wColBuf = makeBuf(wCol, gl.ARRAY_BUFFER);
+      const wIdxBuf = makeBuf(wIdx, gl.ELEMENT_ARRAY_BUFFER);
 
-            let colHex = 0x5f8239;
-            if (h < -1.0) colHex = 0x464133;
-            else if (h <= 0.8 || dRiv < rw * 1.1) colHex = 0x7e6d4d;
-            else if (dTrail < 6.5 && h > 0) colHex = 0x8d6741;
-            else if (curX < rx - rw * 1.2 && h > 4) colHex = 0x45662b;
-            else colHex = fbm(curX * 0.025, z * 0.025) > 0.51 ? 0x6a8d40 : 0x547433;
+      const oPosBuf = makeBuf(new Float32Array(oPos), gl.ARRAY_BUFFER);
+      const oNormBuf = makeBuf(new Float32Array(oNorm), gl.ARRAY_BUFFER);
+      const oColBuf = makeBuf(new Float32Array(oCol), gl.ARRAY_BUFFER);
+      const oIdxTyped = use32 ? new Uint32Array(oIdx) : new Uint16Array(oIdx);
+      const oIdxBuf = makeBuf(oIdxTyped, gl.ELEMENT_ARRAY_BUFFER);
 
-            const yBot = Math.min(-3, h - 4);
-            const yLen = Math.max(1.0, h - yBot);
-            pushBox(curX, yBot, z, STEP, yLen, STEP, hexToRgb(colHex, 0.05));
-
-            if (dRiv > rw + 3 && dRiv < rw + 24 && dTrail > 8 && hash2(curX * 1.7, z) > 0.84) {
-              const ry = Math.max(0, h);
-              const rS = 3.2 + hash2(curX, z) * 3.8;
-              pushBox(curX, ry, z, rS, rS * 0.7, rS * 0.9, hexToRgb(0x7c827d, 0.06));
-              pushBox(curX + 0.4, ry + rS * 0.7, z, rS * 0.62, 0.45, rS * 0.62, hexToRgb(0x5e8537, 0.05));
-              rocks += 1;
-            }
-
-            if (dRiv < rw + 2 && h > -2 && h < 1.8 && hash2(z, curX * 2.3) > 0.72) {
-              const sh = 1.9 + hash2(curX + 5, z) * 1.8;
-              pushBox(curX, 0, z, 0.36, sh, 0.36, hexToRgb(0x4c702b, 0.06));
-              pushBox(curX, sh, z, 0.5, 0.75, 0.5, hexToRgb(0x5e3720, 0.05));
-              reeds += 1;
-            }
-
-            if (curX % 24 === 0 && z % 24 === 0 && dRiv > rw + 9 && dTrail > 9 && h > 0.8 && hash2(curX * 0.5, z * 0.5) > 0.28) {
-              const tx = curX + (hash2(curX, z) - 0.5) * 5;
-              const tz = z + (hash2(z, curX) - 0.5) * 5;
-              buildVariedTree(tx, h, tz, hash2(tx, tz), hash2(tz, tx));
-              trees += 1;
-            }
-          }
-          curX += STEP;
-          done += 1;
-        }
-
-        if (curX > HALF && !built) {
-          pushBox(0, -1.0, 0, 1600, 1.0, 1600, [0.17, 0.43, 0.52]);
-          posBuf = makeBuf(new Float32Array(posArr), gl.ARRAY_BUFFER);
-          normBuf = makeBuf(new Float32Array(normArr), gl.ARRAY_BUFFER);
-          colBuf = makeBuf(new Float32Array(colArr), gl.ARRAY_BUFFER);
-
-          const use32 = Boolean(extUint) && vertCount <= 4294967295;
-          const idxTyped = use32 ? new Uint32Array(idxArr) : new Uint16Array(idxArr);
-          indexType = use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
-          indexCount = idxTyped.length;
-          idxBuf = makeBuf(idxTyped, gl.ELEMENT_ARRAY_BUFFER);
-
-          posArr.length = 0;
-          normArr.length = 0;
-          colArr.length = 0;
-          idxArr.length = 0;
-
-          built = true;
-          infoEl.textContent = `${HALF * 2}×${HALF * 2} · ${trees} árvores (4 tipos) · ${rocks} rochedos · ${reeds} juncos · Sem fauna`;
-        } else if (!built) {
-          const pct = Math.min(99, Math.round(((curX + HALF) / (HALF * 2)) * 100));
-          infoEl.textContent = `A gerar mapa (${pct}%)...`;
-        }
-      }
+      infoEl.textContent = `${SPAN * 2}×${SPAN * 2} · ${treeTotal} árvores · Malha contínua · Sem fauna`;
 
       const views = [
-        { name: "Panorâmica", pos: [100, 40, 185], look: [-8, 5, -38] },
-        { name: "Lagoa", pos: [-26, 8.5, 50], look: [8, 3, -48] },
-        { name: "Trilho", pos: [58, 12, 98], look: [-10, 4, -32] },
-        { name: "Encosta", pos: [-82, 32, -180], look: [12, 5, 10] }
+        { name: "Panorâmica", pos: [110, 44, 200], look: [-8, 5, -40] },
+        { name: "Lagoa", pos: [-26, 8.5, 50], look: [8, 3, -50] },
+        { name: "Trilho", pos: [60, 12, 100], look: [-10, 4, -35] },
+        { name: "Encosta", pos: [-90, 35, -190], look: [12, 5, 10] }
       ];
 
       let eye = [...views[0].pos];
@@ -486,21 +515,31 @@
       resize();
       window.addEventListener("resize", resize);
 
+      function bindMesh(pb, nb, cb) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+        gl.enableVertexAttribArray(locNorm);
+        gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, cb);
+        gl.enableVertexAttribArray(locCol);
+        gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
+      }
+
       const sunDir = [0.62, 0.58, -0.52];
       let last = performance.now();
 
       function frame(now) {
         requestAnimationFrame(frame);
-        if (!built) {
-          stepBuildMap();
-        }
-
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
 
         const fwd = [Math.sin(yaw), 0, -Math.cos(yaw)];
         const rgt = [Math.cos(yaw), 0, Math.sin(yaw)];
-        const spd = (keys["ShiftLeft"] || keys["ShiftRight"] ? 105 : 46) * dt;
+        const spd = (keys["ShiftLeft"] || keys["ShiftRight"] ? 110 : 48) * dt;
 
         if (keys["KeyW"] || keys["ArrowUp"]) { eye[0] += fwd[0] * spd; eye[2] += fwd[2] * spd; }
         if (keys["KeyS"] || keys["ArrowDown"]) { eye[0] -= fwd[0] * spd; eye[2] -= fwd[2] * spd; }
@@ -525,33 +564,36 @@
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.enable(gl.DEPTH_TEST);
 
-        if (built && indexCount > 0) {
-          const proj = mat4Perspective((fovDeg * Math.PI) / 180, canvas.width / canvas.height, 0.5, 2200);
-          const view = mat4LookAt(eye, target, [0, 1, 0]);
+        const proj = mat4Perspective((fovDeg * Math.PI) / 180, canvas.width / canvas.height, 0.5, 2400);
+        const view = mat4LookAt(eye, target, [0, 1, 0]);
 
-          gl.useProgram(prog);
-          gl.uniformMatrix4fv(uProj, false, proj);
-          gl.uniformMatrix4fv(uView, false, view);
-          gl.uniform3f(uSunDir, sunDir[0], sunDir[1], sunDir[2]);
-          gl.uniform3f(uCamPos, eye[0], eye[1], eye[2]);
-          gl.uniform3f(uFogColor, fogCol[0], fogCol[1], fogCol[2]);
-          gl.uniform1f(uFogDensity, 0.00125);
+        gl.useProgram(prog);
+        gl.uniformMatrix4fv(uProj, false, proj);
+        gl.uniformMatrix4fv(uView, false, view);
+        gl.uniform3f(uSunDir, sunDir[0], sunDir[1], sunDir[2]);
+        gl.uniform3f(uCamPos, eye[0], eye[1], eye[2]);
+        gl.uniform3f(uFogColor, fogCol[0], fogCol[1], fogCol[2]);
+        gl.uniform1f(uFogDensity, 0.0012);
+        gl.uniform1f(uTime, now * 0.001);
 
-          gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-          gl.enableVertexAttribArray(locPos);
-          gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+        // 1. Terreno contínuo
+        gl.uniform1f(uIsWater, 0.0);
+        bindMesh(tPosBuf, tNormBuf, tColBuf);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tIdxBuf);
+        gl.drawElements(gl.TRIANGLES, tIdxTyped.length, tIdxType, 0);
 
-          gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
-          gl.enableVertexAttribArray(locNorm);
-          gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
-
-          gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
-          gl.enableVertexAttribArray(locCol);
-          gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
-
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-          gl.drawElements(gl.TRIANGLES, indexCount, indexType, 0);
+        // 2. Árvores leves
+        if (oIdxTyped.length > 0) {
+          bindMesh(oPosBuf, oNormBuf, oColBuf);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, oIdxBuf);
+          gl.drawElements(gl.TRIANGLES, oIdxTyped.length, tIdxType, 0);
         }
+
+        // 3. Água animada
+        gl.uniform1f(uIsWater, 1.0);
+        bindMesh(wPosBuf, wNormBuf, wColBuf);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wIdxBuf);
+        gl.drawElements(gl.TRIANGLES, wIdx.length, gl.UNSIGNED_SHORT, 0);
       }
 
       requestAnimationFrame(frame);
