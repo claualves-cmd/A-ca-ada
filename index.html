@@ -1,603 +1,2425 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-PT">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PATU'S — Reserva da Pedra Ferida (Malha Contínua)</title>
-  <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #0d1419; font-family: system-ui, -apple-system, sans-serif; color: #f4f1ea;
-      touch-action: none;
-    }
-    #glcanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    .hud-top {
-      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
-      pointer-events: none;
-    }
-    .box {
-      background: rgba(10, 16, 21, 0.78); backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px 14px;
-      pointer-events: auto;
-    }
-    .box h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.04em; }
-    .box p { margin: 3px 0 0; font-size: 12px; color: #c7d2d7; }
-    .cams { display: flex; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
-    button {
-      border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(13, 20, 26, 0.86);
-      color: #f4f1ea; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700;
-      cursor: pointer;
-    }
-    button.active { background: #d6b370; color: #11161a; border-color: #d6b370; }
-    .hud-bottom {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
-      background: rgba(10, 16, 21, 0.76); border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 999px; padding: 7px 14px; font-size: 12px; color: #e2e8ec;
-      pointer-events: none; white-space: nowrap;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d1714">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PATU'S — Plataforma de Caça Voxel 3D · Klaus Alves</title>
+<style>
+:root{
+ --gold:#efb94c;
+ --gold-bright:#ffe39e;
+ --glass:rgba(8,18,16,.84);
+ --line:rgba(255,255,255,.16);
+ --warn:#e0634b;
+ --ok:#52c48c;
+}
+*{box-sizing:border-box}
+html,body{
+ margin:0;width:100%;height:100%;overflow:hidden;
+ background:#070d0b;color:#f3f7f2;
+ font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+ touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#vignette{
+ position:fixed;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at center,transparent 46%,rgba(0,0,0,.35) 100%);
+}
+#scopeOverlay{
+ position:fixed;inset:0;pointer-events:none;z-index:2;
+ display:none;align-items:center;justify-content:center;
+ background:radial-gradient(circle at center,transparent 23%,rgba(2,6,5,.88) 44%,rgba(1,3,2,.97) 100%);
+}
+#scopeOverlay.active{display:flex}
+.scopeRing{
+ width:min(68vh,74vw);height:min(68vh,74vw);
+ border-radius:50%;
+ border:2px solid rgba(239,185,76,.65);
+ box-shadow:0 0 0 999px rgba(1,4,3,.82),inset 0 0 36px rgba(0,0,0,.75);
+ position:relative;
+}
+.scopeRing:before,.scopeRing:after{
+ content:"";position:absolute;background:rgba(239,185,76,.45);
+}
+.scopeRing:before{width:1px;height:100%;left:50%;top:0}
+.scopeRing:after{height:1px;width:100%;top:50%;left:0}
+#top{
+ position:fixed;top:12px;left:12px;right:12px;
+ display:flex;justify-content:space-between;align-items:flex-start;
+ gap:8px;pointer-events:none;z-index:3;
+}
+.panel{
+ background:var(--glass);border:1px solid var(--line);
+ backdrop-filter:blur(8px);border-radius:14px;
+ padding:9px 12px;box-shadow:0 8px 26px rgba(0,0,0,.38);
+}
+.brand{font-weight:900;letter-spacing:1.4px;font-size:13px;color:var(--gold)}
+.sub{font-size:10px;opacity:.78;letter-spacing:1.2px;margin-top:2px}
+.stats{display:flex;gap:6px}
+.stat{text-align:center;min-width:52px}
+.stat b{display:block;font-size:17px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat small{font-size:8.5px;opacity:.72;letter-spacing:1px}
+#left{
+ position:fixed;left:12px;bottom:14px;
+ display:flex;flex-direction:column;gap:6px;z-index:3;
+}
+#posts{display:grid;grid-template-columns:repeat(5,36px);gap:5px}
+.post{
+ padding:7px 0;font-size:12px;font-weight:800;border-radius:9px;
+ color:#fff;background:rgba(12,26,22,.85);border:1px solid var(--line);
+ cursor:pointer;text-align:center;transition:transform .08s,background .15s;
+}
+.post:active{transform:scale(.95)}
+.post.active{background:#9f6e27;border-color:#ffe19c;color:#fff}
+.post.full{opacity:.42;border-color:rgba(224,99,75,.55)}
+#postsInfo{font-size:10px;color:#d6e4d8;opacity:.88;line-height:1.35}
+#right{
+ position:fixed;right:12px;bottom:14px;
+ display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:3;
+}
+button.ctrl{
+ color:#fff;background:rgba(8,18,16,.84);border:1px solid var(--line);
+ border-radius:11px;padding:10px 13px;font-weight:750;font-size:12px;
+ backdrop-filter:blur(8px);cursor:pointer;
+}
+button.ctrl:active{transform:scale(.96);background:#7c5a26}
+button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
+#install{background:#24543b;border-color:#68b888;display:none}
+#cross{
+ position:fixed;left:50%;top:50%;width:28px;height:28px;
+ transform:translate(-50%,-50%);pointer-events:none;z-index:3;transition:transform .12s;
+}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}
+#cross:before{width:2px;height:26px;left:13px;top:1px}
+#cross:after{height:2px;width:26px;top:13px;left:1px}
+#cross.hit:before,#cross.hit:after{background:var(--gold)}
+#cross.jammed{transform:translate(-50%,-50%) scale(1.65) rotate(45deg)}
+#cross.jammed:before,#cross.jammed:after{background:var(--warn)}
+#jamBadge{
+ position:fixed;left:50%;top:calc(50% - 42px);transform:translateX(-50%);
+ background:rgba(130,32,24,.92);border:1px solid #ff9482;color:#fff;
+ padding:4px 10px;border-radius:99px;font-size:10.5px;font-weight:850;
+ letter-spacing:1.2px;display:none;pointer-events:none;z-index:4;
+}
+#reloadBarWrap{
+ position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);
+ width:120px;height:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);
+ border-radius:99px;overflow:hidden;opacity:0;pointer-events:none;z-index:3;
+}
+#reloadBar{height:100%;width:0%;background:var(--gold);transition:width .05s linear}
+#message{
+ position:fixed;left:50%;top:21%;transform:translateX(-50%);
+ font-size:13px;font-weight:900;letter-spacing:1.5px;color:#ffe29e;
+ text-shadow:0 2px 8px rgba(0,0,0,.85);opacity:0;transition:opacity .18s;
+ pointer-events:none;text-align:center;z-index:3;max-width:88vw;
+}
+#hint{
+ position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+ font-size:11px;color:#eef5eecc;background:rgba(6,14,12,.72);
+ padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;z-index:2;
+}
+
+/* ================= INTRO CINEMATOGRÁFICA ESTILO HOLLYWOOD ================= */
+#introScreen{
+ position:fixed;inset:0;z-index:20;
+ display:flex;flex-direction:column;justify-content:space-between;
+ pointer-events:auto;
+ background:radial-gradient(ellipse at 50% 42%,rgba(12,24,19,.18) 0%,rgba(4,9,7,.78) 72%,rgba(2,5,4,.96) 100%);
+ transition:opacity .7s cubic-bezier(.22,.8,.36,1);
+}
+#introScreen.hidden{opacity:0;pointer-events:none}
+.letterboxTop,.letterboxBottom{
+ width:100%;height:11vh;min-height:54px;max-height:92px;
+ background:linear-gradient(180deg,#020403,rgba(3,7,6,.96));
+ border-bottom:1px solid rgba(239,185,76,.18);
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 20px;
+}
+.letterboxBottom{
+ border-bottom:0;border-top:1px solid rgba(239,185,76,.18);
+ background:linear-gradient(0deg,#020403,rgba(3,7,6,.96));
+ justify-content:center;gap:14px;
+}
+.studioStamp{
+ font-size:10px;letter-spacing:3.2px;color:#cbb589;text-transform:uppercase;font-weight:700;
+ opacity:0;animation:cineFade 1s ease forwards .2s;
+}
+.cineStage{
+ flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;padding:12px 20px;position:relative;
+}
+.cineOverline{
+ font-size:11px;letter-spacing:4.5px;color:#e6d3a7;text-transform:uppercase;
+ margin-bottom:10px;
+ opacity:0;animation:cineSlideUp 1s cubic-bezier(.16,.84,.44,1) forwards .45s;
+}
+.cineMainTitle{
+ margin:0;font-size:clamp(54px,13vw,112px);font-weight:950;
+ letter-spacing:clamp(6px,2vw,16px);line-height:.95;
+ background:linear-gradient(180deg,#fff7dc 0%,#f5c558 48%,#b6791f 100%);
+ -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 10px 30px rgba(0,0,0,.85)) drop-shadow(0 0 28px rgba(239,185,76,.35));
+ opacity:0;transform:scale(1.14);
+ animation:titleEpicReveal 1.35s cubic-bezier(.16,.84,.44,1) forwards .75s;
+}
+.cineDivider{
+ width:min(280px,64vw);height:2px;margin:14px auto 12px;
+ background:linear-gradient(90deg,transparent,var(--gold),transparent);
+ opacity:0;transform:scaleX(0);
+ animation:lineExpand 1s ease forwards 1.35s;
+}
+.cineCreator{
+ font-size:clamp(12px,2.8vw,15px);letter-spacing:3.6px;color:#f3efe4;text-transform:uppercase;
+ text-shadow:0 2px 12px rgba(0,0,0,.9);
+ opacity:0;animation:cineSlideUp .95s ease forwards 1.65s;
+}
+.cineCreator b{color:var(--gold-bright);font-weight:900}
+.cineTagline{
+ margin-top:10px;font-size:11px;letter-spacing:2px;color:#b9d4c0;
+ opacity:0;animation:cineSlideUp .95s ease forwards 2.05s;
+}
+.cineActions{
+ margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:10px;
+ width:min(88vw,340px);
+}
+#pressStartBtn{
+ width:100%;padding:15px 22px;border-radius:14px;
+ border:1px solid #ffe4a3;
+ background:linear-gradient(180deg,#c98c32,#8a5918);
+ color:#fff;font-size:14px;font-weight:950;letter-spacing:3px;
+ cursor:pointer;
+ box-shadow:0 12px 34px rgba(0,0,0,.65),0 0 24px rgba(239,185,76,.35);
+ opacity:0;transform:translateY(10px) scale(.97);
+ transition:opacity .45s ease,transform .45s ease,filter .15s;
+}
+#pressStartBtn.ready{
+ opacity:1;transform:translateY(0) scale(1);
+ animation:pulseGlow 2.2s ease-in-out infinite;
+}
+#pressStartBtn:active{transform:scale(.97)}
+#skipIntroBtn{
+ background:none;border:0;color:#d6e4d9;font-size:10.5px;
+ letter-spacing:2px;text-transform:uppercase;cursor:pointer;opacity:.78;
+}
+@keyframes titleEpicReveal{
+ 0%{opacity:0;transform:scale(1.16);letter-spacing:22px}
+ 100%{opacity:1;transform:scale(1);letter-spacing:clamp(6px,2vw,16px)}
+}
+@keyframes lineExpand{
+ from{opacity:0;transform:scaleX(0)}
+ to{opacity:1;transform:scaleX(1)}
+}
+@keyframes cineSlideUp{
+ from{opacity:0;transform:translateY(14px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@keyframes cineFade{
+ from{opacity:0}
+ to{opacity:1}
+}
+@keyframes pulseGlow{
+ 0%,100%{box-shadow:0 12px 34px rgba(0,0,0,.65),0 0 18px rgba(239,185,76,.28)}
+ 50%{box-shadow:0 12px 38px rgba(0,0,0,.75),0 0 34px rgba(239,185,76,.62)}
+}
+
+/* Hub / Plataforma */
+#overlay{
+ position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+ background:linear-gradient(rgba(6,14,12,.80),rgba(6,14,12,.94));z-index:10;padding:12px;
+}
+#overlay .card{
+ width:min(95vw,520px);max-height:92vh;overflow-y:auto;padding:20px;
+ background:rgba(10,22,19,.97);border:1px solid rgba(255,255,255,.2);
+ border-radius:20px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.7);
+}
+#overlay h1{margin:0;font-size:21px;letter-spacing:1.4px;color:var(--gold)}
+#overlay .tag{font-size:10px;letter-spacing:2px;opacity:.78;margin-top:4px;margin-bottom:10px}
+
+.reserveGrid{
+ display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px;text-align:left;
+}
+.reserveCard{
+ padding:11px 10px;border-radius:13px;border:1px solid var(--line);
+ background:rgba(255,255,255,.04);color:#eef6ef;cursor:pointer;
+ transition:border-color .15s,background .15s,transform .1s;
+}
+.reserveCard:active{transform:scale(.98)}
+.reserveCard.active{
+ border-color:#ffe099;background:linear-gradient(180deg,rgba(156,107,39,.34),rgba(112,74,24,.22));
+}
+.reserveCard.fullWidth{
+ grid-column:1 / -1;
+ border-color:rgba(82,196,140,.35);
+ background:linear-gradient(180deg,rgba(36,84,59,.28),rgba(18,44,31,.24));
+}
+.reserveCard.fullWidth.active{
+ border-color:#98f5c4;
+ background:linear-gradient(180deg,rgba(48,118,82,.46),rgba(26,68,47,.36));
+}
+.reserveCard.penedoCard{
+ grid-column:1 / -1;
+ border-color:rgba(239,185,76,.35);
+ background:linear-gradient(180deg,rgba(92,64,28,.26),rgba(42,30,16,.24));
+}
+.reserveCard.penedoCard.active{
+ border-color:#ffe29e;
+ background:linear-gradient(180deg,rgba(168,114,36,.44),rgba(104,68,19,.34));
+}
+.reserveTitle{font-weight:900;font-size:12px;color:#ffe29e;letter-spacing:.4px}
+.reserveCard.fullWidth .reserveTitle{color:#a8f7cc}
+.reserveMeta{font-size:10px;opacity:.84;margin-top:3px;line-height:1.35}
+.reserveBadge{
+ display:inline-block;margin-top:6px;padding:2px 7px;border-radius:99px;
+ font-size:9px;font-weight:800;letter-spacing:.8px;
+ background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);color:#cde0d1;
+}
+
+.modeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px}
+.modeBtn{
+ padding:9px 4px;border-radius:10px;border:1px solid var(--line);
+ background:rgba(255,255,255,.05);color:#e8f2e9;font-weight:800;font-size:12px;cursor:pointer;
+}
+.modeBtn.active{background:#9c6b27;border-color:#ffe19c;color:#fff}
+.tabs{display:flex;gap:6px;justify-content:center;margin:10px 0 8px}
+.tabBtn{
+ padding:6px 11px;border-radius:9px;border:1px solid var(--line);
+ background:rgba(255,255,255,.04);color:#cfe0d2;font-size:11px;font-weight:750;cursor:pointer;
+}
+.tabBtn.active{background:rgba(239,185,76,.18);border-color:var(--gold);color:var(--gold)}
+.boxPane{
+ text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+ border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.5;color:#e5efe6;
+}
+.rankRow{
+ display:flex;justify-content:space-between;align-items:center;
+ padding:5px 8px;border-radius:8px;margin-bottom:4px;background:rgba(0,0,0,.25);
+ font-size:11.5px;
+}
+.rankRow.me{border:1px solid rgba(239,185,76,.5);background:rgba(156,107,39,.18)}
+.rankRow:last-child{margin-bottom:0}
+#overlay button.primary{
+ width:100%;margin-top:12px;background:#9c6b27;border:0;color:#fff;
+ padding:13px 18px;border-radius:12px;font-size:13.5px;font-weight:850;letter-spacing:1px;cursor:pointer;
+}
+#overlay button.primary:active{transform:scale(.98);background:#b37c2f}
+@media(max-width:640px){
+ .brand{font-size:11px}.stats{gap:4px}.stat{min-width:44px}.stat b{font-size:15.5px}
+ #hint{bottom:112px;font-size:10px}
+ #posts{grid-template-columns:repeat(5,32px);gap:4px}
+ .post{padding:6px 0;font-size:11px}
+}
+</style>
 </head>
 <body>
-  <canvas id="glcanvas"></canvas>
+<div id="game"></div>
+<div id="vignette"></div>
+<div id="scopeOverlay"><div class="scopeRing"></div></div>
 
-  <div class="hud-top">
-    <div class="box">
-      <h1>PATU'S · Reserva da Pedra Ferida</h1>
-      <p id="info">Malha contínua · Sem fauna · Alta fluidez</p>
-    </div>
-    <div class="cams" id="cam-buttons"></div>
+<div id="top">
+ <div class="panel">
+  <div class="brand" id="hudReserveTitle">PATU'S · PEDRA FERIDA</div>
+  <div class="sub" id="hudModeSub">MODO 1 VS 3 · RONDA 90S</div>
+ </div>
+ <div class="stats">
+  <div class="panel stat"><b id="score">0</b><small>PONTOS</small></div>
+  <div class="panel stat"><b id="time">90</b><small>TEMPO</small></div>
+  <div class="panel stat"><b id="ammo">5/35</b><small>CARREG.</small></div>
+  <div class="panel stat" id="extraStatBox"><b id="extraStatVal">4/5</b><small id="extraStatLbl">CAÇAD.</small></div>
+ </div>
+</div>
+
+<div id="left">
+ <div class="panel">
+  <div class="sub" style="margin-bottom:6px">POSTOS (MÁX. 2/POSTO)</div>
+  <div id="posts"></div>
+  <div id="postsInfo" style="margin-top:6px">Posto 1 ativo</div>
+ </div>
+</div>
+
+<div id="right">
+ <button id="install" class="ctrl">⬇ INSTALAR</button>
+ <button id="zoomBtn" class="ctrl" style="display:none">🔭 MIRA 2.2X</button>
+ <button id="sound" class="ctrl">♫ SOM ON</button>
+ <button id="menuBtn" class="ctrl">☰ PATU'S HUB</button>
+</div>
+
+<div id="cross"></div>
+<div id="jamBadge">MIRA BLOQUEADA!</div>
+<div id="reloadBarWrap"><div id="reloadBar"></div></div>
+<div id="message"></div>
+<div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–5</div>
+
+<!-- Ecrã de Intro Cinematográfica estilo Hollywood -->
+<div id="introScreen">
+ <div class="letterboxTop">
+  <span class="studioStamp">KLAUS ALVES PRESENTS</span>
+  <span class="studioStamp">VOXEL HUNTING ENGINE 3D</span>
+ </div>
+
+ <div class="cineStage">
+  <div class="cineOverline">UMA EXPERIÊNCIA ORIGINAL DE CAÇA TÁTICA</div>
+  <h1 class="cineMainTitle">PATU'S</h1>
+  <div class="cineDivider"></div>
+  <div class="cineCreator">CRIADO POR <b>KLAUS ALVES</b></div>
+  <div class="cineTagline">INICIAÇÃO · PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · CAMPEONATO 5 / 3 / 1</div>
+
+  <div class="cineActions">
+   <button id="pressStartBtn">PRESS START</button>
+   <button id="skipIntroBtn">SALTAR ABERTURA</button>
+  </div>
+ </div>
+
+ <div class="letterboxBottom">
+  <span class="studioStamp">PATU'S © 2026 · KLAUS ALVES · TODOS OS DIREITOS RESERVADOS</span>
+ </div>
+</div>
+
+<!-- Hub / Plataforma PATU'S -->
+<div id="overlay">
+ <div class="card">
+  <h1 id="ovTitle">PATU'S</h1>
+  <div class="tag" id="ovTag">CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA</div>
+
+  <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">1. ESCOLHER MAPA / RESERVA</div>
+  <div class="reserveGrid" id="reserveGrid">
+   <div class="reserveCard fullWidth" data-map="treino">
+    <div class="reserveTitle">CAMPO DE INICIAÇÃO · CARREIRA DE TIRO</div>
+    <div class="reserveMeta">Treino livre sem tempo nem rivais · Alvos fixos e móveis para afinar o cálculo do tiro e o controlo a 1 dedo</div>
+    <span class="reserveBadge">TREINO LIVRE · SEM PRESSÃO</span>
+   </div>
+   <div class="reserveCard active" data-map="pedra">
+    <div class="reserveTitle">RESERVA DA PEDRA FERIDA</div>
+    <div class="reserveMeta">Patos em bandos · Lagoa &amp; Falésia</div>
+    <span class="reserveBadge">90S · AÉREO</span>
+   </div>
+   <div class="reserveCard" data-map="montebranco">
+    <div class="reserveTitle">HERDADE DO MONTE BRANCO</div>
+    <div class="reserveMeta">36 Coelhos nas tocas · Toupeira protegida</div>
+    <span class="reserveBadge">90S · TOCAS</span>
+   </div>
+   <div class="reserveCard penedoCard" data-map="penedofurado">
+    <div class="reserveTitle">RESERVA DO PENEDO FURADO</div>
+    <div class="reserveMeta">Veados, Corças &amp; Javalis na serra · Mira Telescópica · Lobo Ibérico protegido</div>
+    <span class="reserveBadge">120S · GRANDE CAÇA · MIRA 2.2X</span>
+   </div>
   </div>
 
-  <div class="hud-bottom">Arrasta para olhar · WASD / Setas para mover · Shift = rápido · Roda = zoom</div>
-
-  <script>
-    (function () {
-      const canvas = document.getElementById("glcanvas");
-      const infoEl = document.getElementById("info");
-
-      const gl =
-        canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" }) ||
-        canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" });
-
-      if (!gl) {
-        infoEl.textContent = "WebGL não suportado neste navegador.";
-        return;
-      }
-
-      const isWebGL2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
-      const extUint = isWebGL2 ? true : gl.getExtension("OES_element_index_uint");
-
-      gl.enable(gl.DEPTH_TEST);
-      gl.enable(gl.CULL_FACE);
-      gl.cullFace(gl.BACK);
-
-      const SKY_VS = `
-        attribute vec2 aQuad;
-        varying vec2 vUv;
-        void main() {
-          vUv = aQuad * 0.5 + 0.5;
-          gl_Position = vec4(aQuad, 0.9999, 1.0);
-        }
-      `;
-
-      const SKY_FS = `
-        precision mediump float;
-        varying vec2 vUv;
-        void main() {
-          float h = clamp(vUv.y, 0.0, 1.0);
-          vec3 horizon = vec3(0.76, 0.82, 0.82);
-          vec3 midSky = vec3(0.47, 0.67, 0.83);
-          vec3 zenith = vec3(0.24, 0.45, 0.68);
-          vec3 col = mix(horizon, midSky, smoothstep(0.35, 0.68, h));
-          col = mix(col, zenith, smoothstep(0.65, 1.0, h));
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `;
-
-      const WORLD_VS = `
-        attribute vec3 aPos;
-        attribute vec3 aNormal;
-        attribute vec3 aColor;
-
-        uniform mat4 uProj;
-        uniform mat4 uView;
-        uniform vec3 uSunDir;
-        uniform vec3 uCamPos;
-        uniform float uTime;
-        uniform float uIsWater;
-
-        varying vec3 vColor;
-        varying float vDist;
-
-        void main() {
-          vec3 pos = aPos;
-          vec3 n = aNormal;
-
-          if (uIsWater > 0.5) {
-            float w1 = sin(pos.x * 0.12 + uTime * 1.6) * cos(pos.z * 0.10 + uTime * 1.2) * 0.14;
-            float w2 = sin((pos.x + pos.z) * 0.22 - uTime * 2.1) * 0.06;
-            pos.y += w1 + w2;
-            n = normalize(vec3(
-              -cos(pos.x * 0.12 + uTime * 1.6) * 0.12,
-              1.0,
-              sin(pos.z * 0.10 + uTime * 1.2) * 0.10
-            ));
-          }
-
-          n = normalize(n);
-          vec3 l = normalize(uSunDir);
-          vec3 v = normalize(uCamPos - pos);
-          vec3 h = normalize(l + v);
-
-          float ndotl = max(dot(n, l), 0.0);
-          float hemi = 0.5 + 0.5 * n.y;
-          float specPower = uIsWater > 0.5 ? 64.0 : 24.0;
-          float specStrength = uIsWater > 0.5 ? 0.55 : 0.14;
-          float spec = pow(max(dot(n, h), 0.0), specPower) * specStrength;
-
-          vColor = aColor * (0.32 + ndotl * 0.74 + hemi * 0.18) + vec3(1.0, 0.96, 0.86) * spec;
-
-          vec4 viewPos = uView * vec4(pos, 1.0);
-          vDist = -viewPos.z;
-          gl_Position = uProj * viewPos;
-        }
-      `;
-
-      const WORLD_FS = `
-        precision mediump float;
-        varying vec3 vColor;
-        varying float vDist;
-        uniform vec3 uFogColor;
-        uniform float uFogDensity;
-
-        void main() {
-          float f = 1.0 - exp(-uFogDensity * uFogDensity * vDist * vDist);
-          f = clamp(f, 0.0, 1.0);
-          vec3 col = mix(vColor, uFogColor, f);
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `;
-
-      function compile(type, src) {
-        const sh = gl.createShader(type);
-        gl.shaderSource(sh, src);
-        gl.compileShader(sh);
-        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          throw new Error(gl.getShaderInfoLog(sh));
-        }
-        return sh;
-      }
-
-      function createProgram(vsSrc, fsSrc) {
-        const p = gl.createProgram();
-        gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
-        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
-        gl.linkProgram(p);
-        return p;
-      }
-
-      const skyProg = createProgram(SKY_VS, SKY_FS);
-      const skyQuadBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
-
-      const prog = createProgram(WORLD_VS, WORLD_FS);
-      const locPos = gl.getAttribLocation(prog, "aPos");
-      const locNorm = gl.getAttribLocation(prog, "aNormal");
-      const locCol = gl.getAttribLocation(prog, "aColor");
-      const uProj = gl.getUniformLocation(prog, "uProj");
-      const uView = gl.getUniformLocation(prog, "uView");
-      const uSunDir = gl.getUniformLocation(prog, "uSunDir");
-      const uCamPos = gl.getUniformLocation(prog, "uCamPos");
-      const uFogColor = gl.getUniformLocation(prog, "uFogColor");
-      const uFogDensity = gl.getUniformLocation(prog, "uFogDensity");
-      const uTime = gl.getUniformLocation(prog, "uTime");
-      const uIsWater = gl.getUniformLocation(prog, "uIsWater");
-
-      const fogCol = [0.75, 0.81, 0.82];
-      gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
-
-      function mat4Perspective(fovRad, aspect, near, far) {
-        const f = 1.0 / Math.tan(fovRad * 0.5);
-        const nf = 1.0 / (near - far);
-        return new Float32Array([
-          f / aspect, 0, 0, 0,
-          0, f, 0, 0,
-          0, 0, (far + near) * nf, -1,
-          0, 0, 2 * far * near * nf, 0
-        ]);
-      }
-
-      function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
-      function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-      function cross(a, b) {
-        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-      }
-      function norm(a) {
-        const l = Math.hypot(a[0], a[1], a[2]) || 1;
-        return [a[0] / l, a[1] / l, a[2] / l];
-      }
-
-      function mat4LookAt(eye, target, up) {
-        const z = norm(sub(eye, target));
-        const x = norm(cross(up, z));
-        const y = cross(z, x);
-        return new Float32Array([
-          x[0], y[0], z[0], 0,
-          x[1], y[1], z[1], 0,
-          x[2], y[2], z[2], 0,
-          -dot(x, eye), -dot(y, eye), -dot(z, eye), 1
-        ]);
-      }
-
-      function hash2(x, z) {
-        const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
-        return s - Math.floor(s);
-      }
-
-      function vnoise(x, z) {
-        const ix = Math.floor(x), iz = Math.floor(z);
-        const fx = x - ix, fz = z - iz;
-        const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
-        const a = hash2(ix, iz), b = hash2(ix + 1, iz);
-        const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
-        return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
-      }
-
-      function fbm(x, z) {
-        return 0.55 * vnoise(x, z) + 0.3 * vnoise(x * 2.05, z * 2.05) + 0.15 * vnoise(x * 4.1, z * 4.1);
-      }
-
-      function riverX(z) { return Math.sin(z * 0.008) * 80 + Math.cos(z * 0.0035) * 45; }
-      function riverW(z) { return 22 + Math.exp(-Math.pow((z + 25) / 110, 2)) * 38; }
-      function trailX(z) { return riverX(z) + riverW(z) + 40 + Math.sin(z * 0.01) * 18; }
-
-      function terrainH(x, z) {
-        const rx = riverX(z), rw = riverW(z);
-        const dRiv = Math.abs(x - rx);
-        let carve = 0;
-        if (dRiv < rw * 1.5) {
-          carve = Math.pow(Math.max(0, 1 - dRiv / (rw * 1.5)), 1.35) * 12.5;
-        }
-        const slope = x < rx ? Math.min(40, Math.pow((rx - x) * 0.06, 1.35) * 15) : 0;
-        const hills = Math.max(0, (-z - 170) * 0.055) * (0.6 + fbm(x * 0.0055, z * 0.0055));
-        const base = 4.5 + slope + hills + (fbm(x * 0.0048 + 7.2, z * 0.0048 - 4.4) - 0.42) * 26 - carve;
-        const dTrail = Math.abs(x - trailX(z));
-        if (dTrail < 10) {
-          const b = 1 - dTrail / 10;
-          return base * (1 - b * 0.65) + Math.max(1.6, base * 0.92) * (b * 0.65);
-        }
-        return base;
-      }
-
-      function hexToRgb(hex, jitter = 0.04) {
-        const r = ((hex >> 16) & 255) / 255;
-        const g = ((hex >> 8) & 255) / 255;
-        const b = (hex & 255) / 255;
-        const s = (Math.random() - 0.5) * jitter;
-        return [
-          Math.min(1, Math.max(0, r + s)),
-          Math.min(1, Math.max(0, g + s)),
-          Math.min(1, Math.max(0, b + s))
-        ];
-      }
-
-      // Malha contínua de terreno (1000x1000 com resolução 8 -> 126x126 vértices, super leve)
-      const SPAN = 500;
-      const SEGS = 125;
-      const cellSize = (SPAN * 2) / SEGS;
-
-      const tPos = new Float32Array((SEGS + 1) * (SEGS + 1) * 3);
-      const tNorm = new Float32Array((SEGS + 1) * (SEGS + 1) * 3);
-      const tCol = new Float32Array((SEGS + 1) * (SEGS + 1) * 3);
-
-      for (let iz = 0; iz <= SEGS; iz++) {
-        for (let ix = 0; ix <= SEGS; ix++) {
-          const x = -SPAN + ix * cellSize;
-          const z = -SPAN + iz * cellSize;
-          const h = terrainH(x, z);
-          const idx = (iz * (SEGS + 1) + ix) * 3;
-
-          tPos[idx] = x;
-          tPos[idx + 1] = h;
-          tPos[idx + 2] = z;
-
-          const hL = terrainH(x - cellSize, z);
-          const hR = terrainH(x + cellSize, z);
-          const hD = terrainH(x, z - cellSize);
-          const hU = terrainH(x, z + cellSize);
-          const n = norm([hL - hR, 2 * cellSize, hD - hU]);
-          tNorm[idx] = n[0];
-          tNorm[idx + 1] = n[1];
-          tNorm[idx + 2] = n[2];
-
-          const rx = riverX(z), rw = riverW(z);
-          const dRiv = Math.abs(x - rx);
-          const dTrail = Math.abs(x - trailX(z));
-
-          let colHex = 0x5f8239;
-          if (h < -1.0) colHex = 0x4b4537;
-          else if (h <= 0.8 || dRiv < rw * 1.1) colHex = 0x82704e;
-          else if (dTrail < 6.5 && h > 0) colHex = 0x916b43;
-          else if (x < rx - rw * 1.2 && h > 4) colHex = 0x45662b;
-          else colHex = fbm(x * 0.025, z * 0.025) > 0.51 ? 0x6b8e41 : 0x547433;
-
-          const rgb = hexToRgb(colHex, 0.04);
-          tCol[idx] = rgb[0];
-          tCol[idx + 1] = rgb[1];
-          tCol[idx + 2] = rgb[2];
-        }
-      }
-
-      const tIdxList = [];
-      for (let iz = 0; iz < SEGS; iz++) {
-        for (let ix = 0; ix < SEGS; ix++) {
-          const a = iz * (SEGS + 1) + ix;
-          const b = a + 1;
-          const c = (iz + 1) * (SEGS + 1) + ix;
-          const d = c + 1;
-          tIdxList.push(a, c, b, b, c, d);
-        }
-      }
-
-      // Malha leve de água
-      const wPos = new Float32Array([
-        -1200, 0, -1200,
-         1200, 0, -1200,
-         1200, 0,  1200,
-        -1200, 0,  1200
-      ]);
-      const wNorm = new Float32Array([0,1,0, 0,1,0, 0,1,0, 0,1,0]);
-      const wCol = new Float32Array([
-        0.16, 0.44, 0.54,
-        0.16, 0.44, 0.54,
-        0.20, 0.50, 0.59,
-        0.20, 0.50, 0.59
-      ]);
-      const wIdx = new Uint16Array([0, 2, 1, 0, 3, 2]);
-
-      // Objetos leves (árvores e rochedos em geometria simples)
-      const oPos = [], oNorm = [], oCol = [], oIdx = [];
-      let oVert = 0;
-
-      function addSimpleTree(tx, ty, tz, variant, scale) {
-        const trunkRgb = hexToRgb(0x5c3c22, 0.04);
-        const leafRgb = hexToRgb(variant === 0 ? 0x3f6928 : variant === 1 ? 0x294c25 : 0x4f7834, 0.05);
-
-        // Tronco (prisma de 6 lados)
-        const rT = 0.75 * scale;
-        const hT = (4.5 + (variant === 2 ? 2.2 : 0)) * scale;
-        const baseV = oVert;
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2;
-          const cx = tx + Math.cos(ang) * rT;
-          const cz = tz + Math.sin(ang) * rT;
-          const n = norm([Math.cos(ang), 0.2, Math.sin(ang)]);
-          oPos.push(cx, ty, cz, cx, ty + hT, cz);
-          oNorm.push(n[0], n[1], n[2], n[0], n[1], n[2]);
-          oCol.push(trunkRgb[0], trunkRgb[1], trunkRgb[2], trunkRgb[0], trunkRgb[1], trunkRgb[2]);
-        }
-        for (let i = 0; i < 6; i++) {
-          const next = (i + 1) % 6;
-          const i0 = baseV + i * 2;
-          const i1 = baseV + i * 2 + 1;
-          const i2 = baseV + next * 2;
-          const i3 = baseV + next * 2 + 1;
-          oIdx.push(i0, i2, i1, i1, i2, i3);
-        }
-        oVert += 12;
-
-        // Copa (pirâmide/cone faceteado de 6 lados)
-        const rC = (variant === 1 ? 3.4 : 4.2) * scale;
-        const hC = (variant === 1 ? 5.8 : 4.2) * scale;
-        const yBot = ty + hT * 0.85;
-        const tipIdx = oVert;
-        oPos.push(tx, yBot + hC, tz);
-        oNorm.push(0, 1, 0);
-        oCol.push(leafRgb[0] * 1.1, leafRgb[1] * 1.1, leafRgb[2] * 1.1);
-        oVert += 1;
-
-        const ringStart = oVert;
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2;
-          const n = norm([Math.cos(ang), 0.45, Math.sin(ang)]);
-          oPos.push(tx + Math.cos(ang) * rC, yBot, tz + Math.sin(ang) * rC);
-          oNorm.push(n[0], n[1], n[2]);
-          oCol.push(leafRgb[0], leafRgb[1], leafRgb[2]);
-          oVert += 1;
-        }
-        for (let i = 0; i < 6; i++) {
-          const next = (i + 1) % 6;
-          oIdx.push(ringStart + i, ringStart + next, tipIdx);
-        }
-      }
-
-      let treeTotal = 0;
-      for (let x = -420; x <= 420; x += 28) {
-        for (let z = -420; z <= 420; z += 28) {
-          const h = terrainH(x, z);
-          const dRiv = Math.abs(x - riverX(z));
-          const rw = riverW(z);
-          const dTrail = Math.abs(x - trailX(z));
-          if (dRiv > rw + 10 && dTrail > 10 && h > 1.2 && hash2(x, z) > 0.35) {
-            const tx = x + (hash2(x * 1.3, z) - 0.5) * 8;
-            const tz = z + (hash2(z, x * 1.7) - 0.5) * 8;
-            const ty = terrainH(tx, tz);
-            const v = Math.floor(hash2(tx, tz) * 3);
-            const sc = 0.85 + hash2(tz, tx) * 0.5;
-            addSimpleTree(tx, ty, tz, v, sc);
-            treeTotal += 1;
-          }
-        }
-      }
-
-      function makeBuf(data, target) {
-        const b = gl.createBuffer();
-        gl.bindBuffer(target, b);
-        gl.bufferData(target, data, gl.STATIC_DRAW);
-        return b;
-      }
-
-      const tPosBuf = makeBuf(tPos, gl.ARRAY_BUFFER);
-      const tNormBuf = makeBuf(tNorm, gl.ARRAY_BUFFER);
-      const tColBuf = makeBuf(tCol, gl.ARRAY_BUFFER);
-      const use32 = Boolean(extUint) && tPos.length / 3 <= 4294967295;
-      const tIdxTyped = use32 ? new Uint32Array(tIdxList) : new Uint16Array(tIdxList);
-      const tIdxType = use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
-      const tIdxBuf = makeBuf(tIdxTyped, gl.ELEMENT_ARRAY_BUFFER);
-
-      const wPosBuf = makeBuf(wPos, gl.ARRAY_BUFFER);
-      const wNormBuf = makeBuf(wNorm, gl.ARRAY_BUFFER);
-      const wColBuf = makeBuf(wCol, gl.ARRAY_BUFFER);
-      const wIdxBuf = makeBuf(wIdx, gl.ELEMENT_ARRAY_BUFFER);
-
-      const oPosBuf = makeBuf(new Float32Array(oPos), gl.ARRAY_BUFFER);
-      const oNormBuf = makeBuf(new Float32Array(oNorm), gl.ARRAY_BUFFER);
-      const oColBuf = makeBuf(new Float32Array(oCol), gl.ARRAY_BUFFER);
-      const oIdxTyped = use32 ? new Uint32Array(oIdx) : new Uint16Array(oIdx);
-      const oIdxBuf = makeBuf(oIdxTyped, gl.ELEMENT_ARRAY_BUFFER);
-
-      infoEl.textContent = `${SPAN * 2}×${SPAN * 2} · ${treeTotal} árvores · Malha contínua · Sem fauna`;
-
-      const views = [
-        { name: "Panorâmica", pos: [110, 44, 200], look: [-8, 5, -40] },
-        { name: "Lagoa", pos: [-26, 8.5, 50], look: [8, 3, -50] },
-        { name: "Trilho", pos: [60, 12, 100], look: [-10, 4, -35] },
-        { name: "Encosta", pos: [-90, 35, -190], look: [12, 5, 10] }
-      ];
-
-      let eye = [...views[0].pos];
-      let yaw = 0, pitch = 0, fovDeg = 60;
-
-      function setView(i) {
-        const v = views[i];
-        eye = [...v.pos];
-        const d = norm(sub(v.look, eye));
-        yaw = Math.atan2(-d[0], -d[2]);
-        pitch = Math.asin(Math.max(-0.85, Math.min(0.85, d[1])));
-        document.querySelectorAll("#cam-buttons button").forEach((b, idx) => b.classList.toggle("active", idx === i));
-      }
-
-      const camBar = document.getElementById("cam-buttons");
-      views.forEach((v, i) => {
-        const btn = document.createElement("button");
-        btn.textContent = v.name;
-        btn.onclick = () => setView(i);
-        camBar.appendChild(btn);
-      });
-      setView(0);
-
-      let dragging = false, lx = 0, ly = 0;
-      const keys = {};
-      canvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
-      window.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        yaw -= (e.clientX - lx) * 0.004;
-        pitch = Math.max(-1.1, Math.min(1.1, pitch - (e.clientY - ly) * 0.004));
-        lx = e.clientX; ly = e.clientY;
-      });
-      window.addEventListener("pointerup", () => { dragging = false; });
-      canvas.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        fovDeg = Math.max(25, Math.min(82, fovDeg + e.deltaY * 0.02));
-      }, { passive: false });
-      window.addEventListener("keydown", (e) => { keys[e.code] = true; });
-      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(window.innerWidth * dpr);
-        canvas.height = Math.floor(window.innerHeight * dpr);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-      }
-      resize();
-      window.addEventListener("resize", resize);
-
-      function bindMesh(pb, nb, cb) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, pb);
-        gl.enableVertexAttribArray(locPos);
-        gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, nb);
-        gl.enableVertexAttribArray(locNorm);
-        gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, cb);
-        gl.enableVertexAttribArray(locCol);
-        gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
-      }
-
-      const sunDir = [0.62, 0.58, -0.52];
-      let last = performance.now();
-
-      function frame(now) {
-        requestAnimationFrame(frame);
-        const dt = Math.min((now - last) / 1000, 0.05);
-        last = now;
-
-        const fwd = [Math.sin(yaw), 0, -Math.cos(yaw)];
-        const rgt = [Math.cos(yaw), 0, Math.sin(yaw)];
-        const spd = (keys["ShiftLeft"] || keys["ShiftRight"] ? 110 : 48) * dt;
-
-        if (keys["KeyW"] || keys["ArrowUp"]) { eye[0] += fwd[0] * spd; eye[2] += fwd[2] * spd; }
-        if (keys["KeyS"] || keys["ArrowDown"]) { eye[0] -= fwd[0] * spd; eye[2] -= fwd[2] * spd; }
-        if (keys["KeyD"] || keys["ArrowRight"]) { eye[0] += rgt[0] * spd; eye[2] += rgt[2] * spd; }
-        if (keys["KeyA"] || keys["ArrowLeft"]) { eye[0] -= rgt[0] * spd; eye[2] -= rgt[2] * spd; }
-
-        const lookDir = [
-          Math.cos(pitch) * Math.sin(yaw),
-          Math.sin(pitch),
-          -Math.cos(pitch) * Math.cos(yaw)
-        ];
-        const target = [eye[0] + lookDir[0], eye[1] + lookDir[1], eye[2] + lookDir[2]];
-
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-        gl.disable(gl.DEPTH_TEST);
-        gl.useProgram(skyProg);
-        const skyLoc = gl.getAttribLocation(skyProg, "aQuad");
-        gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
-        gl.enableVertexAttribArray(skyLoc);
-        gl.vertexAttribPointer(skyLoc, 2, gl.FLOAT, false, 0, 0);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
-        gl.enable(gl.DEPTH_TEST);
-
-        const proj = mat4Perspective((fovDeg * Math.PI) / 180, canvas.width / canvas.height, 0.5, 2400);
-        const view = mat4LookAt(eye, target, [0, 1, 0]);
-
-        gl.useProgram(prog);
-        gl.uniformMatrix4fv(uProj, false, proj);
-        gl.uniformMatrix4fv(uView, false, view);
-        gl.uniform3f(uSunDir, sunDir[0], sunDir[1], sunDir[2]);
-        gl.uniform3f(uCamPos, eye[0], eye[1], eye[2]);
-        gl.uniform3f(uFogColor, fogCol[0], fogCol[1], fogCol[2]);
-        gl.uniform1f(uFogDensity, 0.0012);
-        gl.uniform1f(uTime, now * 0.001);
-
-        // 1. Terreno contínuo
-        gl.uniform1f(uIsWater, 0.0);
-        bindMesh(tPosBuf, tNormBuf, tColBuf);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tIdxBuf);
-        gl.drawElements(gl.TRIANGLES, tIdxTyped.length, tIdxType, 0);
-
-        // 2. Árvores leves
-        if (oIdxTyped.length > 0) {
-          bindMesh(oPosBuf, oNormBuf, oColBuf);
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, oIdxBuf);
-          gl.drawElements(gl.TRIANGLES, oIdxTyped.length, tIdxType, 0);
-        }
-
-        // 3. Água animada
-        gl.uniform1f(uIsWater, 1.0);
-        bindMesh(wPosBuf, wNormBuf, wColBuf);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wIdxBuf);
-        gl.drawElements(gl.TRIANGLES, wIdx.length, gl.UNSIGNED_SHORT, 0);
-      }
-
-      requestAnimationFrame(frame);
-    })();
-  </script>
+  <div id="modeSection">
+   <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">2. MODO DE CONFRONTO</div>
+   <div class="modeGrid" id="modeGrid">
+    <button class="modeBtn" data-ai="1">1 vs 1</button>
+    <button class="modeBtn" data-ai="2">1 vs 2</button>
+    <button class="modeBtn active" data-ai="3">1 vs 3</button>
+    <button class="modeBtn" data-ai="4">1 vs 4</button>
+   </div>
+  </div>
+
+  <div class="tabs">
+   <button class="tabBtn active" data-tab="rules">REGRAS DO MAPA</button>
+   <button class="tabBtn" data-tab="rank">RANKING GLOBAL (5/3/1)</button>
+  </div>
+
+  <div class="boxPane" id="paneRules"></div>
+
+  <div class="boxPane" id="paneRank" style="display:none">
+   <div id="liveMatchStandings" style="margin-bottom:8px"></div>
+   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO GLOBAL PATU'S (1.º +5 · 2.º +3 · 3.º +1)</div>
+   <div id="globalLeagueList" style="margin-bottom:8px"></div>
+   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES DA RESERVA</div>
+   <div id="highScoresList"></div>
+  </div>
+
+  <button id="play" class="primary">ENTRAR NA CAÇADA</button>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+function buildAppIcon(size=192){
+ const c=document.createElement('canvas');c.width=c.height=size;
+ const ctx=c.getContext('2d');
+ const g=ctx.createLinearGradient(0,0,0,size);
+ g.addColorStop(0,'#173327');
+ g.addColorStop(1,'#09120e');
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,size,size);
+ ctx.strokeStyle='rgba(239,185,76,0.55)';
+ ctx.lineWidth=6;
+ ctx.strokeRect(10,10,size-20,size-20);
+ const u=size/16;
+ ctx.fillStyle='#594c43';ctx.fillRect(u*1.5,u*10.5,u*5,u*4);
+ ctx.fillStyle='#1d422f';ctx.fillRect(u*6.5,u*11.5,u*8,u*3);
+ ctx.fillStyle='#2a758a';ctx.fillRect(u*8.5,u*9.5,u*6,u*2.2);
+ ctx.fillStyle='#7d5630';ctx.fillRect(u*4,u*7.2,u*5.5,u*2.4);
+ ctx.fillStyle='#147553';ctx.fillRect(u*8.4,u*3.6,u*3.2,u*2.8);
+ ctx.fillStyle='#efb94c';ctx.fillRect(u*11.6,u*4.6,u*2.4,u*1.2);
+ return c.toDataURL('image/png');
+}
+try{
+ const icon=buildAppIcon(192);
+ const link=document.createElement('link');link.rel='icon';link.type='image/png';link.href=icon;document.head.appendChild(link);
+ const appleLink=document.createElement('link');appleLink.rel='apple-touch-icon';appleLink.href=icon;document.head.appendChild(appleLink);
+}catch(_){}
+
+let deferredPrompt=null;
+const installBtn=document.getElementById('install');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block';});
+installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none';};
+
+function makeVoxelNoiseTexture(baseHex,accentHex,darkHex,seed=1){
+ const c=document.createElement('canvas');c.width=c.height=32;
+ const ctx=c.getContext('2d');
+ ctx.fillStyle=baseHex;ctx.fillRect(0,0,32,32);
+ const px=4;
+ for(let y=0;y<32;y+=px){
+  for(let x=0;x<32;x+=px){
+   const v=((x*13+y*29+seed*47)%17)/17;
+   if(v>0.68){ctx.fillStyle=accentHex;ctx.fillRect(x,y,px,px);}
+   else if(v<0.28){ctx.fillStyle=darkHex;ctx.fillRect(x,y,px,px);}
+  }
+ }
+ const tex=new THREE.CanvasTexture(c);
+ tex.magFilter=THREE.NearestFilter;
+ tex.minFilter=THREE.NearestMipmapLinearFilter;
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.colorSpace=THREE.SRGBColorSpace;
+ return tex;
+}
+
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+const skyFogColor=new THREE.Color(0xa6c4db);
+scene.background=skyFogColor;
+scene.fog=new THREE.FogExp2(0xa6c4db,0.0029);
+
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.08,460);
+scene.add(camera);
+
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe6f4ff,0x3f5e28,1.65));
+const sun=new THREE.DirectionalLight(0xfff2d2,2.45);
+sun.position.set(-85,120,65);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-140;sun.shadow.camera.right=140;
+sun.shadow.camera.top=140;sun.shadow.camera.bottom=-140;
+sun.shadow.camera.far=350;
+scene.add(sun);
+
+const texLeafA=makeVoxelNoiseTexture('#234f29','#326b36','#16361b',1);
+const texLeafB=makeVoxelNoiseTexture('#326b34','#488c42','#214a23',2);
+const texLeafC=makeVoxelNoiseTexture('#45823b','#61a349','#2d5c26',3);
+const texLog=makeVoxelNoiseTexture('#8f5c31','#a86f3d','#694121',4);
+const texRoof=makeVoxelNoiseTexture('#473222','#5e432e','#2e1f14',5);
+const texBurrow=makeVoxelNoiseTexture('#573c26','#6e4d32','#3b2718',6);
+
+const mats={
+ grassA:new THREE.MeshStandardMaterial({color:0x4b8729,roughness:.9}),
+ grassB:new THREE.MeshStandardMaterial({color:0x5ca132,roughness:.88}),
+ grassBlade:new THREE.MeshStandardMaterial({color:0x68b536,roughness:.82}),
+ dryGrass:new THREE.MeshStandardMaterial({color:0xb59b4c,roughness:.88}),
+ flowerRed:new THREE.MeshStandardMaterial({color:0xe03638,roughness:.68}),
+ flowerGold:new THREE.MeshStandardMaterial({color:0xf5c52b,roughness:.68}),
+ logSide:new THREE.MeshStandardMaterial({map:texLog,roughness:.86}),
+ logEnd:new THREE.MeshStandardMaterial({color:0xdfb886,roughness:.8}),
+ sand:new THREE.MeshStandardMaterial({color:0xbba670,roughness:.88}),
+ water:new THREE.MeshStandardMaterial({color:0x2b7a91,roughness:.18,metalness:.2,transparent:true,opacity:.88}),
+ reed:new THREE.MeshStandardMaterial({color:0x64823b,roughness:.84}),
+ bark:new THREE.MeshStandardMaterial({color:0x5c3c22,roughness:.92}),
+ barkDark:new THREE.MeshStandardMaterial({color:0x422a17,roughness:.94}),
+ leafA:new THREE.MeshStandardMaterial({map:texLeafA,roughness:.85}),
+ leafB:new THREE.MeshStandardMaterial({map:texLeafB,roughness:.84}),
+ leafC:new THREE.MeshStandardMaterial({map:texLeafC,roughness:.82}),
+ rock:new THREE.MeshStandardMaterial({color:0x677078,roughness:.9}),
+ whiteStone:new THREE.MeshStandardMaterial({color:0xd8d5cc,roughness:.86}),
+ scarRock:new THREE.MeshStandardMaterial({color:0x52453e,roughness:.92}),
+ scarVein:new THREE.MeshStandardMaterial({color:0x8c5e44,roughness:.85}),
+ roof:new THREE.MeshStandardMaterial({map:texRoof,roughness:.88}),
+ windowGlow:new THREE.MeshStandardMaterial({color:0xffcf66,emissive:0xff9d2e,emissiveIntensity:0.9,roughness:.4}),
+ postWood:new THREE.MeshStandardMaterial({color:0x543822,roughness:.88}),
+ postMoss:new THREE.MeshStandardMaterial({color:0x4a6b35,roughness:.88}),
+ burrowDirt:new THREE.MeshStandardMaterial({map:texBurrow,roughness:.95}),
+ burrowHole:new THREE.MeshStandardMaterial({color:0x17100b,roughness:1}),
+ targetRed:new THREE.MeshStandardMaterial({color:0xd94136,roughness:.65}),
+ targetWhite:new THREE.MeshStandardMaterial({color:0xf4f6f2,roughness:.65}),
+ targetGold:new THREE.MeshStandardMaterial({color:0xefb94c,roughness:.45,metalness:.25}),
+ antlerMat:new THREE.MeshStandardMaterial({color:0xe8dec5,roughness:.6})
+};
+
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function addVoxel(parent,x,y,z,sx,sy,sz,material,cast=true,receive=true){
+ const m=new THREE.Mesh(boxGeo,material);
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=cast;
+ m.receiveShadow=receive;
+ parent.add(m);
+ return m;
+}
+
+const worldTreino=new THREE.Group();
+const worldPedra=new THREE.Group();
+const worldMonteBranco=new THREE.Group();
+const worldPenedoFurado=new THREE.Group();
+scene.add(worldTreino);
+scene.add(worldPedra);
+scene.add(worldMonteBranco);
+scene.add(worldPenedoFurado);
+worldTreino.visible=false;
+worldMonteBranco.visible=false;
+worldPenedoFurado.visible=false;
+
+const POST_DEFS=[
+ {id:1,pos:new THREE.Vector3(-22,2.2,36)},
+ {id:2,pos:new THREE.Vector3(-42,2.2,-18)},
+ {id:3,pos:new THREE.Vector3(14,2.2,-68)},
+ {id:4,pos:new THREE.Vector3(44,2.2,-16)},
+ {id:5,pos:new THREE.Vector3(36,2.2,32)}
+];
+
+const SCAR_X=-26, SCAR_Z=-52;
+const LAKE_X=18, LAKE_Z=-22;
+
+function buildTerrainGrid(targetGroup,mode){
+ const WORLD_HALF=132;
+ const cellSize=5;
+ const gridCount=Math.floor((WORLD_HALF*2)/cellSize);
+ const terrainGeo=new THREE.BoxGeometry(cellSize,3.8,cellSize);
+ const terrainInst=new THREE.InstancedMesh(terrainGeo,mats.grassA,gridCount*gridCount);
+ terrainInst.receiveShadow=true;
+
+ const dummy=new THREE.Object3D();
+ const cGrassA=new THREE.Color(mode==='pedra'?0x4b8729:mode==='treino'?0x518c32:mode==='penedofurado'?0x3d6e2c:0x5f9433);
+ const cGrassB=new THREE.Color(mode==='pedra'?0x5ca132:mode==='treino'?0x63a63c:mode==='penedofurado'?0x4e8536:0x73a83d);
+ const cSand=new THREE.Color(mode==='pedra'?0xbba670:0xcab578);
+ const cPeak=new THREE.Color(mode==='pedra'?0x36592b:mode==='penedofurado'?0x2d4a26:0x527337);
+ const cRidgeRock=new THREE.Color(mode==='pedra'?0x616c75:mode==='penedofurado'?0x6b655c:0xc9c6bd);
+ const cScar=new THREE.Color(0x594941);
+
+ let idx=0;
+ for(let gx=0;gx<gridCount;gx++){
+  for(let gz=0;gz<gridCount;gz++){
+   const wx=-WORLD_HALF+(gx+0.5)*cellSize;
+   const wz=-WORLD_HALF+(gz+0.5)*cellSize;
+   const radial=Math.hypot(wx,wz);
+   const valleyWave=0.5+0.5*Math.sin(wx*0.042)*Math.cos(wz*0.042);
+
+   let h=Math.sin(wx*0.032)*Math.cos(wz*0.032)*0.85;
+   let col=((gx+gz)&1)===0?cGrassB:cGrassA;
+
+   if(radial>70){
+    const t=Math.min(1,(radial-70)/62);
+    const smoothCurve=t*t*(3-2*t);
+    const ridgeHeight=(mode==='penedofurado'?(14+valleyWave*21):mode==='pedra'?(10+valleyWave*17):(7+valleyWave*11))+Math.sin(wx*0.055+wz*0.04)*2.8;
+    h+=smoothCurve*ridgeHeight;
+    col=smoothCurve>0.58?cRidgeRock:cPeak;
+   }
+
+   if(mode==='pedra'){
+    const distScar=Math.hypot(wx-SCAR_X,wz-SCAR_Z);
+    const distLake=Math.hypot(wx-LAKE_X,wz-LAKE_Z);
+    if(distScar<26){
+     h+=(1-distScar/26)*12;
+     col=distScar<16?cScar:cPeak;
+    }
+    if(distLake<22){h=-1.8;col=cSand;}
+    else if(distLake<26.5){h=-0.3;col=cSand;}
+   }else if(mode==='treino'){
+    if(Math.abs(wx)<22 && wz>-55 && wz<45 && (Math.abs(wx%10)<1.4)){
+     h=-0.12;
+     col=cSand;
+    }
+   }else if(mode==='penedofurado'){
+    // Penedo Furado imponente ao norte
+    const distPenedo=Math.hypot(wx,wz+58);
+    if(distPenedo<24){
+     h+=(1-distPenedo/24)*15;
+     col=distPenedo<14?cRidgeRock:cPeak;
+    }
+   }else{
+    const trail=Math.abs(Math.sin(wx*0.045)*18-wz);
+    if(trail<3.2 && radial<58){
+     h=-0.12;
+     col=cSand;
+    }
+   }
+
+   dummy.position.set(wx,h-1.9,wz);
+   dummy.scale.set(1,1,1);
+   dummy.updateMatrix();
+   terrainInst.setMatrixAt(idx,dummy.matrix);
+   terrainInst.setColorAt(idx,col);
+   idx++;
+  }
+ }
+ terrainInst.instanceMatrix.needsUpdate=true;
+ if(terrainInst.instanceColor)terrainInst.instanceColor.needsUpdate=true;
+ targetGroup.add(terrainInst);
+}
+
+function spawnRefinedVoxelTree(targetGroup,x,z,scale=1,seed=1,pine=false){
+ const t=new THREE.Group();
+ t.position.set(x,0,z);
+ t.scale.setScalar(scale);
+
+ const hTrunk=pine?(5.5+(seed%3)*1.1):(4.2+(seed%3)*0.65);
+ addVoxel(t,0,hTrunk*0.5,0,pine?0.48:0.54,hTrunk,pine?0.48:0.54,mats.bark);
+
+ if(pine){
+  const tiers=[
+   [0,hTrunk*0.55,0,3.2,1.3,3.2,mats.leafA],
+   [0,hTrunk*0.82,0,2.5,1.3,2.5,mats.leafB],
+   [0,hTrunk*1.08,0,1.8,1.2,1.8,mats.leafC],
+   [0,hTrunk*1.32,0,1.05,1.0,1.05,mats.leafC]
+  ];
+  tiers.forEach(c=>addVoxel(t,c[0],c[1],c[2],c[3],c[4],c[5],c[6]));
+ }else{
+  const palette=[mats.leafA,mats.leafB,mats.leafC];
+  const offsets=[
+   [0,hTrunk+0.35,0,2.1,1.25,2.1],
+   [1.15,hTrunk+0.12,0.65,1.75,1.15,1.75],
+   [-1.15,hTrunk+0.18,-0.6,1.8,1.15,1.7],
+   [0.65,hTrunk+0.25,-0.95,1.6,1.05,1.6],
+   [-0.65,hTrunk+0.08,1.0,1.65,1.1,1.6],
+   [0.3,hTrunk+1.25,0.24,1.65,1.15,1.65],
+   [-0.6,hTrunk+1.15,0.42,1.4,1.0,1.4],
+   [0.05,hTrunk+2.05,-0.05,1.15,0.95,1.15]
+  ];
+  offsets.forEach((o,i)=>{
+   const m=palette[(seed+i)%palette.length];
+   addVoxel(t,o[0],o[1],o[2],o[3],o[4],o[5],m);
+  });
+ }
+ targetGroup.add(t);
+}
+
+function addPostPlatforms(targetGroup){
+ POST_DEFS.forEach(p=>{
+  const g=new THREE.Group();
+  g.position.set(p.pos.x,0,p.pos.z);
+  addVoxel(g,0,0.12,0,3.2,0.24,3.2,mats.postWood);
+  addVoxel(g,-1.45,0.26,-1.45,0.24,0.12,0.24,mats.postMoss);
+  addVoxel(g,1.45,0.26,1.45,0.24,0.12,0.24,mats.postMoss);
+  targetGroup.add(g);
+ });
+}
+
+// --- MAPA 0: CAMPO DE INICIAÇÃO ---
+buildTerrainGrid(worldTreino,'treino');
+addPostPlatforms(worldTreino);
+
+const rangeShelter=new THREE.Group();
+rangeShelter.position.set(-22,0,36);
+addVoxel(rangeShelter,0,3.2,0,5.2,0.28,4.4,mats.roof);
+addVoxel(rangeShelter,-2.2,1.6,-1.8,0.26,3.2,0.26,mats.postWood);
+addVoxel(rangeShelter,2.2,1.6,-1.8,0.26,3.2,0.26,mats.postWood);
+addVoxel(rangeShelter,-2.2,1.6,1.8,0.26,3.2,0.26,mats.postWood);
+addVoxel(rangeShelter,2.2,1.6,1.8,0.26,3.2,0.26,mats.postWood);
+worldTreino.add(rangeShelter);
+
+[-10,-28,-46].forEach(zLine=>{
+ for(let x=-28;x<=24;x+=13){
+  addVoxel(worldTreino,x,0.45,zLine,4.5,0.9,0.7,mats.logSide);
+  addVoxel(worldTreino,x+2.4,0.9,zLine,0.3,1.8,0.3,mats.postWood);
+ }
+ addVoxel(worldTreino,-32,1.2,zLine,0.4,2.4,0.4,mats.targetGold);
+ addVoxel(worldTreino,28,1.2,zLine,0.4,2.4,0.4,mats.targetGold);
+});
+
+for(let i=0;i<150;i++){
+ const ang=i*2.39996;
+ const rad=46+((i*17)%74);
+ const x=Math.cos(ang)*rad;
+ const z=Math.sin(ang)*rad;
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ if(!nearPost){
+  spawnRefinedVoxelTree(worldTreino,x,z,0.9+((i%4)*0.14),i+11,i%2===0);
+ }
+}
+
+// --- MAPA 1: RESERVA DA PEDRA FERIDA ---
+buildTerrainGrid(worldPedra,'pedra');
+addPostPlatforms(worldPedra);
+
+const lakeWater=new THREE.Mesh(new THREE.BoxGeometry(46,0.6,46),mats.water);
+lakeWater.position.set(LAKE_X,-0.45,LAKE_Z);
+lakeWater.receiveShadow=true;
+worldPedra.add(lakeWater);
+
+const waterfall=new THREE.Group();
+waterfall.position.set(LAKE_X+4,4.5,LAKE_Z-26);
+addVoxel(waterfall,-3.5,2.5,-1.5,5.5,11,6,mats.rock);
+addVoxel(waterfall,3.5,2.5,-1.5,5.5,11,6,mats.rock);
+addVoxel(waterfall,0,2.5,-0.4,3.4,10.5,1.2,mats.water,false,false);
+worldPedra.add(waterfall);
+
+for(let i=0;i<44;i++){
+ const ang=(i/44)*Math.PI*2;
+ const r=21.2+((i%3)*0.9);
+ addVoxel(worldPedra,LAKE_X+Math.cos(ang)*r,0.35,LAKE_Z+Math.sin(ang)*r,0.22,1.15,0.22,mats.reed);
+}
+
+const pedraFerida=new THREE.Group();
+pedraFerida.position.set(SCAR_X,0,SCAR_Z);
+addVoxel(pedraFerida,-5.2,5.5,0,7.5,11,9.5,mats.scarRock);
+addVoxel(pedraFerida,5.4,6.2,0.6,7.5,12.4,9.8,mats.scarRock);
+addVoxel(pedraFerida,0,5.2,0,2.8,9.8,7.2,mats.scarVein);
+worldPedra.add(pedraFerida);
+
+const cabin=new THREE.Group();
+cabin.position.set(-28,0,-24);
+cabin.rotation.y=0.22;
+for(let row=0;row<6;row++){
+ const y=0.32+row*0.58;
+ addVoxel(cabin,0,y,-2.8,7.6,0.52,0.52,mats.logSide);
+ addVoxel(cabin,0,y,2.8,7.6,0.52,0.52,mats.logSide);
+ addVoxel(cabin,-3.6,y,0,0.52,0.52,5.6,mats.logSide);
+ addVoxel(cabin,3.6,y,0,0.52,0.52,5.6,mats.logSide);
+}
+addVoxel(cabin,0,3.95,0,8.6,0.5,7.0,mats.roof);
+addVoxel(cabin,0,4.55,0,6.2,0.5,4.8,mats.roof);
+addVoxel(cabin,2.4,5.2,-1.2,1.1,2.6,1.1,mats.rock);
+addVoxel(cabin,-1.7,1.65,3.06,1.25,1.05,0.14,mats.windowGlow,false,false);
+addVoxel(cabin,1.7,1.65,3.06,1.25,1.05,0.14,mats.windowGlow,false,false);
+worldPedra.add(cabin);
+
+for(let i=0;i<240;i++){
+ const ang=i*2.39996;
+ const rad=15+((i*17)%96);
+ const x=Math.cos(ang)*rad;
+ const z=Math.sin(ang)*rad;
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const inLake=Math.hypot(x-LAKE_X,z-LAKE_Z)<25;
+ const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<18;
+ const nearCabin=Math.hypot(x+28,z+24)<9.0;
+ if(!nearPost && !inLake && !inScar && !nearCabin){
+  spawnRefinedVoxelTree(worldPedra,x,z,0.88+((i%6)*0.16),i+1,rad>48||(i%3===0));
+ }
+}
+
+// --- MAPA 2: HERDADE DO MONTE BRANCO ---
+buildTerrainGrid(worldMonteBranco,'montebranco');
+addPostPlatforms(worldMonteBranco);
+
+const monteHouse=new THREE.Group();
+monteHouse.position.set(0,0,-48);
+addVoxel(monteHouse,0,2.2,0,12,4.4,7.5,mats.whiteStone);
+addVoxel(monteHouse,0,4.7,0,13.2,0.6,8.4,mats.roof);
+addVoxel(monteHouse,0,5.2,0,10.2,0.55,6.2,mats.roof);
+addVoxel(monteHouse,-4.2,5.8,-1.8,1.1,2.4,1.1,mats.whiteStone);
+addVoxel(monteHouse,-2.6,1.8,3.8,1.3,1.2,0.15,mats.windowGlow,false,false);
+addVoxel(monteHouse,2.6,1.8,3.8,1.3,1.2,0.15,mats.windowGlow,false,false);
+addVoxel(monteHouse,0,1.2,3.8,1.5,2.4,0.2,mats.postWood);
+worldMonteBranco.add(monteHouse);
+
+for(let i=-5;i<=5;i++){
+ addVoxel(worldMonteBranco,i*4.2,0.55,-26,3.8,1.1,0.9,mats.whiteStone);
+}
+for(let i=0;i<10;i++){
+ const bx=-24+(i%5)*12;
+ const bz=-6+Math.floor(i/5)*24;
+ addVoxel(worldMonteBranco,bx,0.75,bz,2.2,1.5,1.6,mats.dryGrass);
+}
+
+const BURROWS=[];
+const BURROW_COORDS=[
+ [-14,18],[-4,22],[8,16],[20,20],[-28,6],[-12,4],[4,6],[18,4],[30,10],
+ [-22,-10],[-6,-12],[10,-10],[24,-12],[2,-20]
+];
+BURROW_COORDS.forEach((c,idx)=>{
+ const bg=new THREE.Group();
+ bg.position.set(c[0],0,c[1]);
+ addVoxel(bg,0,0.28,0,2.4,0.56,2.4,mats.burrowDirt);
+ addVoxel(bg,0,0.48,0,1.5,0.34,1.5,mats.burrowDirt);
+ addVoxel(bg,0,0.54,0.25,0.85,0.26,0.85,mats.burrowHole,false,false);
+ worldMonteBranco.add(bg);
+ BURROWS.push({id:idx,x:c[0],z:c[1],busyUntil:0});
+});
+
+for(let i=0;i<145;i++){
+ const ang=i*2.39996;
+ const rad=38+((i*19)%78);
+ const x=Math.cos(ang)*rad;
+ const z=Math.sin(ang)*rad;
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const nearHouse=Math.hypot(x,z+48)<12;
+ if(!nearPost && !nearHouse){
+  spawnRefinedVoxelTree(worldMonteBranco,x,z,0.82+((i%4)*0.15),i+7,false);
+ }
+}
+for(let i=0;i<220;i++){
+ const x=-42+((i*31)%84);
+ const z=-28+((i*37)%66);
+ if(BURROWS.some(b=>Math.hypot(b.x-x,b.z-z)<2.6))continue;
+ addVoxel(worldMonteBranco,x,0.32,z,0.2,0.65+(i%2)*0.2,0.2,i%3===0?mats.dryGrass:mats.grassBlade,false,false);
+}
+
+// --- MAPA 3: RESERVA DO PENEDO FURADO (VEADOS, CORÇAS, JAVALIS & LOBO) ---
+buildTerrainGrid(worldPenedoFurado,'penedofurado');
+addPostPlatforms(worldPenedoFurado);
+
+// Formação rochosa característica do Penedo Furado com abertura central ("furado")
+const penedoArch=new THREE.Group();
+penedoArch.position.set(0,0,-58);
+addVoxel(penedoArch,-6.5,5.2,0,6.5,10.4,8.5,mats.rock);
+addVoxel(penedoArch,6.5,5.2,0,6.5,10.4,8.5,mats.rock);
+addVoxel(penedoArch,0,11.6,0,19.5,3.2,8.5,mats.rock);
+addVoxel(penedoArch,-11.5,3.4,1.2,4.5,6.8,6.5,mats.scarRock);
+addVoxel(penedoArch,11.5,3.8,-1.0,4.5,7.6,6.5,mats.scarRock);
+worldPenedoFurado.add(penedoArch);
+
+// Refúgio florestal de serra
+const forestOutpost=new THREE.Group();
+forestOutpost.position.set(24,0,-36);
+forestOutpost.rotation.y=-0.35;
+addVoxel(forestOutpost,0,1.8,0,6.4,3.6,5.2,mats.postWood);
+addVoxel(forestOutpost,0,3.95,0,7.4,0.45,6.2,mats.roof);
+addVoxel(forestOutpost,0,1.45,2.68,1.1,0.95,0.14,mats.windowGlow,false,false);
+worldPenedoFurado.add(forestOutpost);
+
+// Floresta densa de carvalhos e pinheiros nas encostas
+for(let i=0;i<220;i++){
+ const ang=i*2.39996;
+ const rad=24+((i*17)%88);
+ const x=Math.cos(ang)*rad;
+ const z=Math.sin(ang)*rad;
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const nearArch=Math.hypot(x,z+58)<18;
+ const nearOutpost=Math.hypot(x-24,z+36)<8.5;
+ if(!nearPost && !nearArch && !nearOutpost){
+  spawnRefinedVoxelTree(worldPenedoFurado,x,z,0.95+((i%5)*0.16),i+19,i%3!==0);
+ }
+}
+
+// Ponta da arma em primeiro plano
+const gunView=new THREE.Group();
+gunView.position.set(0.28,-0.25,-0.52);
+gunView.rotation.set(0.04,-0.08,0.02);
+const barrelMat=new THREE.MeshStandardMaterial({color:0x2e3338,roughness:.38,metalness:.75});
+const woodGunMat=new THREE.MeshStandardMaterial({color:0x9e5b2b,roughness:.72});
+const sightMat=new THREE.MeshStandardMaterial({color:0xe8b94c,roughness:.35,metalness:.5});
+const flashMat=new THREE.MeshBasicMaterial({color:0xffe680,transparent:true,opacity:0});
+addVoxel(gunView,0,0.02,-0.12,0.055,0.055,0.38,barrelMat,false,false);
+addVoxel(gunView,0,-0.025,-0.05,0.062,0.045,0.24,woodGunMat,false,false);
+addVoxel(gunView,0,0.058,-0.28,0.014,0.024,0.022,sightMat,false,false);
+const muzzleFlash=addVoxel(gunView,0,0.02,-0.35,0.11,0.11,0.11,flashMat,false,false);
+camera.add(gunView);
+
+let gunRecoil=0;
+let flashTimer=0;
+let zoomed=false;
+
+// --- ENTIDADES & ALVOS ---
+const targets=[];
+const fallingTargets=[];
+const impactParticles=[];
+const eyeMat=new THREE.MeshStandardMaterial({color:0x090c0a,roughness:.25});
+
+const DUCK_TYPES={
+ comum:{kind:'duck',sub:'comum',label:'PATO COMUM',pts:10,body:0x7d5630,bodyDark:0x593c20,head:0x326b49,collar:0xc9ae79,wing:0x6b4928,bill:0xe8a838,w:42},
+ real:{kind:'duck',sub:'real',label:'PATO-REAL',pts:20,body:0x6e4b28,bodyDark:0x4f341a,head:0x137050,collar:0xf6f9f7,wing:0x276385,bill:0xf2ba44,w:23},
+ dourado:{kind:'duck',sub:'dourado',label:'PATO DOURADO',pts:35,body:0xc98a22,bodyDark:0x9c6514,head:0x8f5314,collar:0xfff0b8,wing:0xe8b438,bill:0xffcf54,w:10},
+ neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:15,body:0x39444a,bodyDark:0x262e33,head:0x222a30,collar:0x9bb0bd,wing:0x4b5b66,bill:0xaec2ce,jamsOthers:true,w:8}
+};
+const FORBIDDEN_TYPES={
+ pombo:{kind:'forbidden',sub:'pombo',label:'POMBO (PROIBIDO!)',pts:-15,body:0x7c858e,belly:0xa7b0b8,wing:0x586169,accent:0xc44337,w:8},
+ cegonha:{kind:'forbidden',sub:'cegonha',label:'CEGONHA (PROIBIDO!)',pts:-30,body:0xf4f6f5,belly:0xffffff,wing:0x1d2124,accent:0xd94b2b,w:5},
+ coruja:{kind:'forbidden',sub:'coruja',label:'CORUJA (PROIBIDO!)',pts:-25,body:0x8c6d4a,belly:0xe3d2b6,wing:0x694f33,accent:0xf5b82e,w:4}
+};
+const MAX_FORBIDDEN_SKY=3;
+
+const RABBIT_TYPES={
+ bravo:{kind:'rabbit',sub:'bravo',label:'COELHO BRAVO',pts:15,fur:0x8c6643,belly:0xdcc9b0,ear:0x6e4e31},
+ agil:{kind:'rabbit',sub:'agil',label:'COELHO ÁGIL',pts:25,fur:0x6b533b,belly:0xcbb79c,ear:0x4f3c29},
+ branco:{kind:'rabbit',sub:'branco',label:'COELHO MONTE BRANCO',pts:40,fur:0xf2f0ea,belly:0xffffff,ear:0xe3b8b8}
+};
+const MOLE_SPEC={kind:'mole',sub:'toupeira',label:'TOUPEIRA PROTEGIDA!',pts:-25,fur:0x2b2827,snout:0xe39696,paw:0xd9a79c};
+
+const PENEDO_SPECIES={
+ corca:{kind:'deer',sub:'corca',label:'CORÇA DA SERRA',pts:20,coat:0xa86f3b,belly:0xeadcc6,accent:0x7a4b22,antlers:false,scale:0.95,speed:3.2},
+ veado:{kind:'deer',sub:'veado',label:'VEADO-VERMELHO',pts:35,coat:0x8c5327,belly:0xe6d5b8,accent:0x5e3414,antlers:true,scale:1.25,speed:2.7},
+ javali:{kind:'deer',sub:'javali',label:'JAVALI DO PENEDO',pts:45,coat:0x3a332e,belly:0x63574e,accent:0x211c19,antlers:false,boar:true,scale:1.12,speed:3.5},
+ lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x686e75,belly:0xc8cfd4,accent:0xd94b2b,wolf:true,scale:1.08,speed:4.1}
+};
+
+function pickWeighted(list){
+ const tot=list.reduce((s,x)=>s+x.w,0);
+ let r=Math.random()*tot;
+ for(const x of list){r-=x.w;if(r<=0)return x;}
+ return list[list.length-1];
+}
+
+function buildBirdMesh(spec){
+ const g=new THREE.Group();
+ if(spec.kind==='duck'){
+  const bodyM=new THREE.MeshStandardMaterial({color:spec.body,roughness:.8});
+  const darkM=new THREE.MeshStandardMaterial({color:spec.bodyDark,roughness:.84});
+  const headM=new THREE.MeshStandardMaterial({color:spec.head,roughness:.5});
+  const collarM=new THREE.MeshStandardMaterial({color:spec.collar,roughness:.62});
+  const wingM=new THREE.MeshStandardMaterial({color:spec.wing,roughness:.68});
+  const billM=new THREE.MeshStandardMaterial({color:spec.bill,roughness:.5});
+
+  addVoxel(g,0,0,0,1.18,0.52,0.74,bodyM);
+  addVoxel(g,-0.12,0.24,0,0.88,0.15,0.56,darkM);
+  addVoxel(g,0.5,-0.04,0,0.38,0.48,0.66,collarM);
+  addVoxel(g,-0.7,0.1,0,0.34,0.22,0.48,darkM);
+  addVoxel(g,0.48,0.38,0,0.3,0.28,0.42,headM);
+  addVoxel(g,0.62,0.64,0,0.46,0.42,0.46,headM);
+  addVoxel(g,1.0,0.58,0,0.38,0.15,0.26,billM);
+  addVoxel(g,0.74,0.7,0.24,0.08,0.08,0.04,eyeMat);
+  addVoxel(g,0.74,0.7,-0.24,0.08,0.08,0.04,eyeMat);
+
+  const wingL=new THREE.Group();wingL.position.set(0.06,0.22,0.38);
+  addVoxel(wingL,-0.08,0,0.34,0.66,0.12,0.66,wingM);
+  g.add(wingL);
+  const wingR=new THREE.Group();wingR.position.set(0.06,0.22,-0.38);
+  addVoxel(wingR,-0.08,0,-0.34,0.66,0.12,0.66,wingM);
+  g.add(wingR);
+  g.userData={wingL,wingR,spec};
+ }else{
+  const bodyM=new THREE.MeshStandardMaterial({color:spec.body,roughness:.8});
+  const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.8});
+  const wingM=new THREE.MeshStandardMaterial({color:spec.wing,roughness:.82});
+  const accM=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.5});
+
+  addVoxel(g,0,0,0,1.08,0.48,0.66,bodyM);
+  addVoxel(g,0.35,-0.14,0,0.45,0.26,0.56,bellyM);
+  addVoxel(g,-0.68,0.08,0,0.42,0.16,0.52,wingM);
+  addVoxel(g,0.58,0.46,0,0.42,0.44,0.46,bodyM);
+  addVoxel(g,0.74,0.7,0.23,0.08,0.08,0.04,eyeMat);
+  addVoxel(g,0.74,0.7,-0.23,0.08,0.08,0.04,eyeMat);
+  addVoxel(g,0.95,0.45,0,0.32,0.13,0.16,accM);
+
+  const wingL=new THREE.Group();wingL.position.set(0.05,0.2,0.35);
+  addVoxel(wingL,-0.08,0,0.42,0.56,0.1,0.82,wingM);
+  g.add(wingL);
+  const wingR=new THREE.Group();wingR.position.set(0.05,0.2,-0.35);
+  addVoxel(wingR,-0.08,0,-0.42,0.56,0.1,0.82,wingM);
+  g.add(wingR);
+  g.userData={wingL,wingR,spec};
+ }
+ return g;
+}
+
+function buildRabbitMesh(spec){
+ const g=new THREE.Group();
+ const furM=new THREE.MeshStandardMaterial({color:spec.fur,roughness:.82});
+ const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.8});
+ const earM=new THREE.MeshStandardMaterial({color:spec.ear,roughness:.85});
+ const noseM=new THREE.MeshStandardMaterial({color:0xe89ca2,roughness:.6});
+
+ addVoxel(g,0,0.36,0,0.95,0.52,0.56,furM);
+ addVoxel(g,0.05,0.24,0,0.7,0.22,0.48,bellyM);
+ addVoxel(g,-0.52,0.42,0,0.26,0.26,0.26,bellyM);
+ addVoxel(g,0.48,0.62,0,0.44,0.42,0.44,furM);
+ addVoxel(g,0.42,1.02,0.13,0.13,0.44,0.12,earM);
+ addVoxel(g,0.42,1.02,-0.13,0.13,0.44,0.12,earM);
+ addVoxel(g,0.72,0.6,0,0.1,0.1,0.14,noseM);
+ addVoxel(g,0.58,0.68,0.23,0.08,0.08,0.04,eyeMat);
+ addVoxel(g,0.58,0.68,-0.23,0.08,0.08,0.04,eyeMat);
+ addVoxel(g,-0.25,0.14,0.26,0.34,0.22,0.18,furM);
+ addVoxel(g,-0.25,0.14,-0.26,0.34,0.22,0.18,furM);
+ g.userData={spec};
+ return g;
+}
+
+function buildMoleMesh(){
+ const g=new THREE.Group();
+ const furM=new THREE.MeshStandardMaterial({color:MOLE_SPEC.fur,roughness:.9});
+ const snoutM=new THREE.MeshStandardMaterial({color:MOLE_SPEC.snout,roughness:.65});
+ const pawM=new THREE.MeshStandardMaterial({color:MOLE_SPEC.paw,roughness:.75});
+
+ addVoxel(g,0,0.26,0,0.82,0.44,0.62,furM);
+ addVoxel(g,0.44,0.3,0,0.34,0.34,0.42,furM);
+ addVoxel(g,0.66,0.28,0,0.2,0.18,0.2,snoutM);
+ addVoxel(g,0.34,0.14,0.38,0.3,0.12,0.24,pawM);
+ addVoxel(g,0.34,0.14,-0.38,0.3,0.12,0.24,pawM);
+ g.userData={spec:MOLE_SPEC};
+ return g;
+}
+
+function buildPenedoAnimalMesh(spec){
+ const g=new THREE.Group();
+ const coatM=new THREE.MeshStandardMaterial({color:spec.coat,roughness:.85});
+ const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.82});
+ const accM=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.86});
+
+ if(spec.boar){
+  // Javali encorpado com crista e presas
+  addVoxel(g,0,0.58,0,1.55,0.78,0.86,coatM);
+  addVoxel(g,-0.1,0.98,0,1.1,0.18,0.34,accM);
+  addVoxel(g,0.78,0.54,0,0.62,0.54,0.64,coatM);
+  addVoxel(g,1.12,0.46,0,0.36,0.28,0.38,accM);
+  addVoxel(g,1.16,0.36,0.22,0.08,0.22,0.08,mats.antlerMat);
+  addVoxel(g,1.16,0.36,-0.22,0.08,0.22,0.08,mats.antlerMat);
+  addVoxel(g,-0.86,0.64,0,0.22,0.32,0.14,accM);
+  addVoxel(g,-0.52,0.18,0.28,0.24,0.36,0.24,accM);
+  addVoxel(g,-0.52,0.18,-0.28,0.24,0.36,0.24,accM);
+  addVoxel(g,0.52,0.18,0.28,0.24,0.36,0.24,accM);
+  addVoxel(g,0.52,0.18,-0.28,0.24,0.36,0.24,accM);
+ }else if(spec.wolf){
+  // Lobo ibérico esguio com cauda e focinho
+  addVoxel(g,0,0.64,0,1.48,0.56,0.62,coatM);
+  addVoxel(g,0.1,0.48,0,1.15,0.22,0.52,bellyM);
+  addVoxel(g,0.76,0.88,0,0.52,0.46,0.48,coatM);
+  addVoxel(g,1.08,0.82,0,0.38,0.24,0.28,bellyM);
+  addVoxel(g,0.72,1.22,0.16,0.14,0.28,0.14,accM);
+  addVoxel(g,0.72,1.22,-0.16,0.14,0.28,0.14,accM);
+  addVoxel(g,-0.88,0.66,0,0.56,0.24,0.24,accM);
+  addVoxel(g,-0.52,0.22,0.22,0.2,0.44,0.2,coatM);
+  addVoxel(g,-0.52,0.22,-0.22,0.2,0.44,0.2,coatM);
+  addVoxel(g,0.52,0.22,0.22,0.2,0.44,0.2,coatM);
+  addVoxel(g,0.52,0.22,-0.22,0.2,0.44,0.2,coatM);
+ }else{
+  // Veado / Corça de serra com pescoço alto e galhada no veado-macho
+  addVoxel(g,0,0.78,0,1.56,0.68,0.72,coatM);
+  addVoxel(g,0.08,0.58,0,1.25,0.24,0.62,bellyM);
+  addVoxel(g,0.68,1.18,0,0.42,0.72,0.46,coatM);
+  addVoxel(g,0.92,1.52,0,0.52,0.44,0.48,coatM);
+  addVoxel(g,0.86,1.82,0.18,0.14,0.28,0.14,accM);
+  addVoxel(g,0.86,1.82,-0.18,0.14,0.28,0.14,accM);
+  addVoxel(g,-0.88,0.88,0,0.34,0.28,0.24,bellyM);
+  addVoxel(g,-0.56,0.24,0.24,0.22,0.48,0.22,accM);
+  addVoxel(g,-0.56,0.24,-0.24,0.22,0.48,0.22,accM);
+  addVoxel(g,0.56,0.24,0.24,0.22,0.48,0.22,accM);
+  addVoxel(g,0.56,0.24,-0.24,0.22,0.48,0.22,accM);
+  if(spec.antlers){
+   addVoxel(g,0.84,1.95,0.24,0.12,0.78,0.12,mats.antlerMat);
+   addVoxel(g,0.98,2.15,0.36,0.1,0.42,0.1,mats.antlerMat);
+   addVoxel(g,0.84,1.95,-0.24,0.12,0.78,0.12,mats.antlerMat);
+   addVoxel(g,0.98,2.15,-0.36,0.1,0.42,0.1,mats.antlerMat);
+  }
+ }
+ addVoxel(g,1.02,1.58,0.25,0.08,0.08,0.04,eyeMat);
+ addVoxel(g,1.02,1.58,-0.25,0.08,0.08,0.04,eyeMat);
+ g.scale.setScalar(spec.scale||1);
+ g.userData={spec};
+ return g;
+}
+
+function buildRangeBullseyeMesh(label,pts,isForbidden=false){
+ const g=new THREE.Group();
+ addVoxel(g,0,0.75,0,0.24,1.5,0.24,mats.postWood);
+ addVoxel(g,0,1.75,0,1.65,1.65,0.26,isForbidden?mats.targetRed:mats.targetWhite);
+ addVoxel(g,0,1.75,0.05,1.05,1.05,0.28,isForbidden?mats.targetWhite:mats.targetRed);
+ addVoxel(g,0,1.75,0.1,0.48,0.48,0.3,isForbidden?mats.targetRed:mats.targetGold);
+ g.userData={
+  spec:{
+   kind:isForbidden?'forbidden':'duck',
+   sub:isForbidden?'alvo_proibido':'alvo_treino',
+   label,
+   pts
+  }
+ };
+ return g;
+}
+
+function spawnImpactCloud(pos,spec){
+ let mainHex=0xf2f6f4;
+ let accHex=0xd9c29c;
+ if(spec.sub==='dourado'){mainHex=0xffe07d;accHex=0xffb326;}
+ else if(spec.sub==='neblina'){mainHex=0x7c8e99;accHex=0xb8c7d1;}
+ else if(spec.kind==='forbidden'||spec.kind==='mole'){mainHex=0xe86b58;accHex=0x3a2624;}
+ else if(spec.kind==='rabbit'||spec.kind==='deer'){mainHex=0xd8c3a5;accHex=0x7a5c3e;}
+
+ const matA=new THREE.MeshBasicMaterial({color:mainHex,transparent:true,opacity:.92});
+ const matB=new THREE.MeshBasicMaterial({color:accHex,transparent:true,opacity:.92});
+
+ for(let i=0;i<16;i++){
+  const p=new THREE.Mesh(boxGeo,i%2===0?matA:matB);
+  const sz=0.18+Math.random()*0.22;
+  p.scale.set(sz,sz,sz);
+  p.position.copy(pos);
+  const ang=Math.random()*Math.PI*2;
+  const spd=1.5+Math.random()*4.2;
+  scene.add(p);
+  impactParticles.push({
+   mesh:p,
+   vx:Math.cos(ang)*spd,
+   vy:1.4+Math.random()*3.2,
+   vz:Math.sin(ang)*spd,
+   life:0.65+Math.random()*0.3
+  });
+ }
+}
+
+function triggerHitReaction(obj){
+ const spec=obj.userData.spec;
+ spawnImpactCloud(obj.position,spec);
+
+ if(currentMap==='treino'){
+  obj.visible=false;
+  setTimeout(()=>{
+   if(currentMap==='treino' && targets.includes(obj)){
+    obj.visible=true;
+    spawnImpactCloud(obj.position,spec);
+   }
+  },1600);
+  return;
+ }
+
+ const idx=targets.indexOf(obj);
+ if(idx!==-1)targets.splice(idx,1);
+
+ if(spec.kind==='duck' || spec.kind==='forbidden'){
+  fallingTargets.push({
+   mesh:obj,
+   vy:1.5,
+   vx:(Math.random()-0.5)*3,
+   vz:(Math.random()-0.5)*3,
+   spinX:(Math.random()<0.5?1:-1)*7.5,
+   spinZ:(Math.random()<0.5?1:-1)*6.5
+  });
+ }else{
+  fallingTargets.push({
+   mesh:obj,
+   vy:3.4,
+   vx:(Math.random()-0.5)*2,
+   vz:(Math.random()-0.5)*2,
+   spinX:5.5,
+   spinZ:4.2
+  });
+ }
+}
+
+// --- MAPA 0: TREINO / INICIAÇÃO ---
+function seedTreinoTargets(){
+ const bullConfigs=[
+  {x:-24,z:12,pts:10,label:'ALVO FIXO 25M',moveAmp:0,spd:0,forb:false},
+  {x:-12,z:8,pts:15,label:'ALVO MÓVEL LENTO',moveAmp:6,spd:1.1,forb:false},
+  {x:2,z:-4,pts:25,label:'ALVO MÓVEL MÉDIO',moveAmp:9,spd:1.7,forb:false},
+  {x:14,z:-16,pts:35,label:'ALVO LONGO 50M',moveAmp:11,spd:2.1,forb:false},
+  {x:-4,z:2,pts:-20,label:'ALVO PROIBIDO (TREINO)',moveAmp:5,spd:1.3,forb:true}
+ ];
+ bullConfigs.forEach((cfg,i)=>{
+  const m=buildRangeBullseyeMesh(cfg.label,cfg.pts,cfg.forb);
+  m.position.set(cfg.x,0,cfg.z);
+  m.userData.trainType='slide';
+  m.userData.baseX=cfg.x;
+  m.userData.moveAmp=cfg.moveAmp;
+  m.userData.spd=cfg.spd;
+  m.userData.phase=i*1.2;
+  scene.add(m);
+  targets.push(m);
+ });
+
+ [DUCK_TYPES.comum,DUCK_TYPES.real,DUCK_TYPES.dourado,FORBIDDEN_TYPES.pombo].forEach((spec,idx)=>{
+  const b=buildBirdMesh(spec);
+  Object.assign(b.userData,{
+   trainType:'orbit',
+   centerX:-6+idx*6,
+   centerZ:-12,
+   radiusX:22+idx*4,
+   radiusZ:18+idx*3,
+   baseY:10+idx*2.4,
+   angle:idx*1.5,
+   angularSpeed:(idx%2===0?1:-1)*(0.13+idx*0.02),
+   bobAmp:0.45,
+   phase:idx
+  });
+  scene.add(b);
+  targets.push(b);
+ });
+
+ [RABBIT_TYPES.bravo,RABBIT_TYPES.agil,MOLE_SPEC].forEach((spec,idx)=>{
+  const m=spec.kind==='mole'?buildMoleMesh():buildRabbitMesh(spec);
+  m.position.set(-16+idx*10,0,18-idx*5);
+  m.userData.trainType='groundHop';
+  m.userData.baseX=-16+idx*10;
+  m.userData.moveAmp=spec.kind==='mole'?0:5.5;
+  m.userData.spd=spec.kind==='mole'?0:1.5;
+  m.userData.phase=idx*2.1;
+  scene.add(m);
+  targets.push(m);
+ });
+}
+
+function stepTreinoTargets(dt,now){
+ targets.forEach(t=>{
+  if(!t.visible)return;
+  const ud=t.userData;
+  if(ud.trainType==='slide'){
+   if(ud.moveAmp>0){
+    t.position.x=ud.baseX+Math.sin(now*0.001*ud.spd+ud.phase)*ud.moveAmp;
+   }
+  }else if(ud.trainType==='orbit'){
+   ud.angle+=ud.angularSpeed*dt;
+   const nx=ud.centerX+Math.cos(ud.angle)*ud.radiusX;
+   const nz=ud.centerZ+Math.sin(ud.angle)*ud.radiusZ;
+   const ny=ud.baseY+Math.sin(now*0.0014+ud.phase)*ud.bobAmp;
+   const vx=-Math.sin(ud.angle)*ud.radiusX*ud.angularSpeed;
+   const vz=Math.cos(ud.angle)*ud.radiusZ*ud.angularSpeed;
+   t.position.set(nx,ny,nz);
+   t.rotation.y=Math.atan2(-vz,vx);
+   const flap=Math.sin(now*0.015+ud.phase)*0.75;
+   if(ud.wingL)ud.wingL.rotation.x=flap;
+   if(ud.wingR)ud.wingR.rotation.x=-flap;
+  }else if(ud.trainType==='groundHop'){
+   if(ud.moveAmp>0){
+    const prevX=t.position.x;
+    t.position.x=ud.baseX+Math.sin(now*0.0012*ud.spd+ud.phase)*ud.moveAmp;
+    t.position.y=Math.abs(Math.sin(now*0.012+ud.phase))*0.24;
+    t.rotation.y=(t.position.x>=prevX)?0:Math.PI;
+   }
+  }
+ });
+}
+
+// --- MAPA 1 (PEDRA FERIDA - PATOS) ---
+const SECTORS=[
+ {name:'Lagoa',cx:18,cz:-22,rx:28,rz:24,yMin:11,yMax:19},
+ {name:'Pedra Ferida',cx:-26,cz:-52,rx:26,rz:22,yMin:15,yMax:24},
+ {name:'Bosque Sul',cx:-18,cz:22,rx:30,rz:24,yMin:10,yMax:17},
+ {name:'Mata Leste',cx:34,cz:16,rx:28,rz:26,yMin:11,yMax:20}
+];
+const duckList=Object.values(DUCK_TYPES);
+const forbiddenList=Object.values(FORBIDDEN_TYPES);
+
+function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0){
+ const spec=forcedSpec||pickWeighted(duckList);
+ const b=buildBirdMesh(spec);
+ const dir=Math.random()<0.5?1:-1;
+ const angularSpeed=(0.14+Math.random()*0.07)*dir;
+ const angle=Math.random()*Math.PI*2+offsetAngle;
+ const baseY=sector.yMin+Math.random()*(sector.yMax-sector.yMin)+offsetY;
+
+ Object.assign(b.userData,{
+  centerX:sector.cx,centerZ:sector.cz,
+  radiusX:sector.rx,radiusZ:sector.rz,
+  baseY,angle,angularSpeed,
+  bobAmp:0.65+Math.random()*0.5,
+  phase:Math.random()*Math.PI*2
+ });
+ b.position.set(sector.cx+Math.cos(angle)*sector.rx,baseY,sector.cz+Math.sin(angle)*sector.rz);
+ scene.add(b);
+ targets.push(b);
+}
+
+function spawnFlock(size=4){
+ if(currentMap!=='pedra')return;
+ const sector=SECTORS[Math.floor(Math.random()*SECTORS.length)];
+ const activeForbidden=targets.filter(b=>b.userData.spec.kind==='forbidden').length;
+ const addForbidden=(MAX_FORBIDDEN_SKY-activeForbidden)>0 && Math.random()<0.55;
+ const forbCount=addForbidden?1:0;
+
+ const specs=[];
+ for(let i=0;i<size-forbCount;i++)specs.push(pickWeighted(duckList));
+ for(let i=0;i<forbCount;i++)specs.push(pickWeighted(forbiddenList));
+ specs.sort(()=>Math.random()-0.5);
+
+ specs.forEach((spec,i)=>{
+  if(targets.length>=20)return;
+  spawnBirdInSector(sector,spec,i*0.18,(i%2===0?0.7:-0.7));
+ });
+}
+
+function seedPedraFlocks(){
+ SECTORS.forEach(sec=>{
+  spawnBirdInSector(sec,DUCK_TYPES.comum,0,0);
+  spawnBirdInSector(sec,DUCK_TYPES.real,0.22,1.1);
+  spawnBirdInSector(sec,DUCK_TYPES.neblina,0.44,-0.8);
+ });
+ spawnBirdInSector(SECTORS[1],DUCK_TYPES.dourado,0.12,1.6);
+ spawnBirdInSector(SECTORS[0],FORBIDDEN_TYPES.pombo,0.35,0.5);
+}
+
+// --- MAPA 2 (HERDADE DO MONTE BRANCO - 36 COELHOS FINITOS + TOUPEIRA PROTEGIDA) ---
+const MONTE_TOTAL_RABBITS=36;
+let remainingRabbitsPool=MONTE_TOTAL_RABBITS;
+
+function seedMonteBrancoPopulation(){
+ remainingRabbitsPool=MONTE_TOTAL_RABBITS;
+ BURROWS.forEach(b=>b.busyUntil=0);
+ for(let i=0;i<MONTE_TOTAL_RABBITS;i++){
+  let spec=RABBIT_TYPES.bravo;
+  if(i%6===0)spec=RABBIT_TYPES.branco;
+  else if(i%3===0)spec=RABBIT_TYPES.agil;
+
+  const mesh=buildRabbitMesh(spec);
+  mesh.visible=false;
+  Object.assign(mesh.userData,{
+   state:'hidden',
+   timer:0.8+Math.random()*9,
+   burrow:null,
+   targetPos:new THREE.Vector3(),
+   speed:spec.sub==='agil'?4.8:3.3
+  });
+  scene.add(mesh);
+  targets.push(mesh);
+ }
+
+ for(let m=0;m<4;m++){
+  const mole=buildMoleMesh();
+  mole.visible=false;
+  Object.assign(mole.userData,{
+   state:'hidden',
+   timer:2.5+Math.random()*7,
+   burrow:null,
+   targetPos:new THREE.Vector3(),
+   speed:1.4
+  });
+  scene.add(mole);
+  targets.push(mole);
+ }
+}
+
+function stepMonteBrancoEntities(dt,now){
+ targets.forEach(ent=>{
+  const ud=ent.userData;
+  ud.timer-=dt;
+
+  if(ud.state==='hidden'){
+   ent.visible=false;
+   if(ud.timer<=0){
+    const freeBurrows=BURROWS.filter(b=>now>b.busyUntil);
+    if(freeBurrows.length){
+     const b=freeBurrows[Math.floor(Math.random()*freeBurrows.length)];
+     b.busyUntil=now+4200;
+     ud.burrow=b;
+     ud.state='emerging';
+     ud.timer=1.1;
+     ent.position.set(b.x,-0.45,b.z);
+     ent.rotation.y=Math.random()*Math.PI*2;
+     ent.visible=true;
+    }else{
+     ud.timer=1.2+Math.random()*2;
+    }
+   }
+  }else if(ud.state==='emerging'){
+   ent.position.y=Math.min(0,ent.position.y+dt*0.55);
+   if(ud.timer<=0){
+    if(ud.spec.kind==='mole'){
+     ud.state='peek';
+     ud.timer=2.6+Math.random()*1.8;
+    }else{
+     const destBurrow=BURROWS[Math.floor(Math.random()*BURROWS.length)];
+     ud.targetPos.set(
+      destBurrow.x+(Math.random()-0.5)*3.2,
+      0,
+      destBurrow.z+(Math.random()-0.5)*3.2
+     );
+     ud.state='roaming';
+     ud.timer=3.8+Math.random()*2.8;
+    }
+   }
+  }else if(ud.state==='peek'){
+   ent.rotation.y+=Math.sin(now*0.008)*dt*2.4;
+   if(ud.timer<=0){
+    ud.state='retreating';
+    ud.timer=0.9;
+   }
+  }else if(ud.state==='roaming'){
+   const dx=ud.targetPos.x-ent.position.x;
+   const dz=ud.targetPos.z-ent.position.z;
+   const dist=Math.hypot(dx,dz);
+   if(dist>0.35){
+    ent.position.x+=(dx/dist)*ud.speed*dt;
+    ent.position.z+=(dz/dist)*ud.speed*dt;
+    ent.position.y=Math.abs(Math.sin(now*0.014+ent.id))*0.24;
+    ent.rotation.y=Math.atan2(dx,dz);
+   }
+   if(ud.timer<=0 || dist<=0.35){
+    ud.state='retreating';
+    ud.timer=0.85;
+   }
+  }else if(ud.state==='retreating'){
+   ent.position.y=Math.max(-0.55,ent.position.y-dt*0.7);
+   if(ud.timer<=0){
+    ent.visible=false;
+    ud.state='hidden';
+    ud.timer=1.8+Math.random()*5.5;
+   }
+  }
+ });
+}
+
+// --- MAPA 3 (RESERVA DO PENEDO FURADO - VEADOS, CORÇAS, JAVALIS & LOBO IBÉRICO) ---
+function spawnPenedoAnimal(forcedSpec=null){
+ const pool=[
+  PENEDO_SPECIES.corca,PENEDO_SPECIES.corca,
+  PENEDO_SPECIES.veado,PENEDO_SPECIES.veado,
+  PENEDO_SPECIES.javali,PENEDO_SPECIES.javali,
+  PENEDO_SPECIES.lobo
+ ];
+ const spec=forcedSpec||pool[Math.floor(Math.random()*pool.length)];
+ const mesh=buildPenedoAnimalMesh(spec);
+ const ang=Math.random()*Math.PI*2;
+ const rad=18+Math.random()*48;
+ mesh.position.set(Math.cos(ang)*rad,0,Math.sin(ang)*rad);
+ Object.assign(mesh.userData,{
+  waypoint:new THREE.Vector3((Math.random()-0.5)*76,0,(Math.random()-0.5)*76),
+  pauseTimer:0.4+Math.random()*1.4,
+  phase:Math.random()*Math.PI*2
+ });
+ scene.add(mesh);
+ targets.push(mesh);
+}
+
+function seedPenedoPopulation(){
+ for(let i=0;i<5;i++)spawnPenedoAnimal(PENEDO_SPECIES.corca);
+ for(let i=0;i<4;i++)spawnPenedoAnimal(PENEDO_SPECIES.veado);
+ for(let i=0;i<3;i++)spawnPenedoAnimal(PENEDO_SPECIES.javali);
+ spawnPenedoAnimal(PENEDO_SPECIES.lobo);
+}
+
+function stepPenedoEntities(dt,now){
+ targets.forEach(ent=>{
+  if(!ent.visible)return;
+  const ud=ent.userData;
+  const spec=ud.spec;
+  const dx=ud.waypoint.x-ent.position.x;
+  const dz=ud.waypoint.z-ent.position.z;
+  const dist=Math.hypot(dx,dz);
+
+  if(dist>1.2){
+   const spd=spec.speed*(ud.sprintMult||1);
+   ent.position.x+=(dx/dist)*spd*dt;
+   ent.position.z+=(dz/dist)*spd*dt;
+   ent.position.y=Math.abs(Math.sin(now*0.011+ud.phase))*0.18;
+   ent.rotation.y=Math.atan2(dx,dz);
+  }else{
+   ud.pauseTimer-=dt;
+   if(ud.pauseTimer<=0){
+    ud.waypoint.set((Math.random()-0.5)*82,0,(Math.random()-0.5)*82);
+    ud.pauseTimer=0.6+Math.random()*1.8;
+    ud.sprintMult=0.85+Math.random()*0.55;
+   }
+  }
+ });
+}
+
+// --- CAÇADORES IA + LINHAS DE MIRA VISÍVEIS ---
+const AI_COLORS=[0x4fd1ff,0xff7a59,0xc77dff,0xffd166];
+
+function makeVoxelHunter(shirtHex,hatHex,label,aimHex){
+ const g=new THREE.Group();
+ const shirtMat=new THREE.MeshStandardMaterial({color:shirtHex,roughness:.85});
+ const pantsMat=new THREE.MeshStandardMaterial({color:0x2e3a32,roughness:.9});
+ const skinMat=new THREE.MeshStandardMaterial({color:0xd9a077,roughness:.8});
+ const hatMat=new THREE.MeshStandardMaterial({color:hatHex,roughness:.85});
+ const gunMat=new THREE.MeshStandardMaterial({color:0x282b2e,roughness:.5,metalness:.4});
+
+ addVoxel(g,-0.22,0.55,0,0.34,1.1,0.36,pantsMat);
+ addVoxel(g,0.22,0.55,0,0.34,1.1,0.36,pantsMat);
+ addVoxel(g,0,1.55,0,0.82,0.95,0.48,shirtMat);
+ addVoxel(g,0,2.32,0,0.58,0.58,0.58,skinMat);
+ addVoxel(g,0,2.68,0,0.78,0.2,0.78,hatMat);
+ addVoxel(g,0,2.85,0,0.48,0.22,0.48,hatMat);
+ addVoxel(g,0.42,1.55,0.35,0.14,0.16,1.05,gunMat);
+
+ const lineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,1.7,0),new THREE.Vector3(0,2.5,-8)]);
+ const lineMat=new THREE.LineBasicMaterial({color:aimHex,transparent:true,opacity:0.52});
+ const aimLine=new THREE.Line(lineGeo,lineMat);
+ scene.add(aimLine);
+
+ const reticleMesh=new THREE.Mesh(
+  new THREE.RingGeometry(0.45,0.68,16),
+  new THREE.MeshBasicMaterial({color:aimHex,side:THREE.DoubleSide,transparent:true,opacity:0.75})
+ );
+ scene.add(reticleMesh);
+
+ g.userData={
+  name:label,score:0,postId:1,
+  aimTimer:1+Math.random()*2,
+  shotTimer:2.4+Math.random()*2.5,
+  aimLine,reticleMesh,
+  currentTarget:null,
+  fallbackPoint:new THREE.Vector3(0,12,-20)
+ };
+ return g;
+}
+
+const ALL_AI=[
+ makeVoxelHunter(0x3a6b8c,0x274961,'IA 1',AI_COLORS[0]),
+ makeVoxelHunter(0x8c4a3a,0x633226,'IA 2',AI_COLORS[1]),
+ makeVoxelHunter(0x6b4c8c,0x493261,'IA 3',AI_COLORS[2]),
+ makeVoxelHunter(0x8c733a,0x5e4c24,'IA 4',AI_COLORS[3])
+];
+ALL_AI.forEach(h=>scene.add(h));
+
+// --- ESTADO GLOBAL DA PLATAFORMA PATU'S & RANKING 5 / 3 / 1 ---
+const TOTAL_AMMO_LIMIT=40;
+const CLIP_SIZE=5;
+const RELOAD_MS=2500;
+const MAX_PER_POST=2;
+const LEAGUE_KEY='patus_global_league_v1';
+const MAP_RECORD_PREFIX='patus_map_rec_';
+
+let currentMap='pedra';
+let aiCount=3;
+let activeAI=[];
+let playing=false;
+let introActive=true;
+let timeLeft=90;
+let playerScore=0;
+let clipAmmo=CLIP_SIZE;
+let reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
+let reloading=false;
+let reloadStart=0;
+let reloadTimer=null;
+let msgTimer=null;
+let flockTimer=null;
+
+let playerAimBlockedUntil=0;
+let aiAimBlockedUntil=0;
+
+let activePostId=1;
+let yaw=0, pitch=0.18;
+const postOccupants={1:[],2:[],3:[],4:[],5:[]};
+
+function getRoundSecondsForMap(){
+ if(currentMap==='penedofurado')return 120;
+ return 90;
+}
+
+function setZoomState(active){
+ zoomed=(currentMap==='penedofurado')?Boolean(active):false;
+ camera.fov=zoomed?32:68;
+ camera.updateProjectionMatrix();
+ document.getElementById('scopeOverlay').classList.toggle('active',zoomed);
+ const zBtn=document.getElementById('zoomBtn');
+ zBtn.classList.toggle('zoomOn',zoomed);
+ zBtn.textContent=zoomed?'🔭 MIRA 1.0X':'🔭 MIRA 2.2X';
+}
+
+function loadGlobalLeague(){
+ try{
+  const raw=localStorage.getItem(LEAGUE_KEY);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(parsed && typeof parsed==='object')return parsed;
+  }
+ }catch(_){}
+ return {
+  'Klaus Alves (Tu)':0,
+  'IA 1':0,
+  'IA 2':0,
+  'IA 3':0,
+  'IA 4':0
+ };
+}
+
+function awardPodiumPoints(standings){
+ if(currentMap==='treino')return loadGlobalLeague();
+ const league=loadGlobalLeague();
+ const podiumPts=[5,3,1];
+ standings.forEach((row,idx)=>{
+  if(idx<3){
+   const key=row.isMe?'Klaus Alves (Tu)':row.name;
+   league[key]=(league[key]||0)+podiumPts[idx];
+  }
+ });
+ try{localStorage.setItem(LEAGUE_KEY,JSON.stringify(league));}catch(_){}
+ return league;
+}
+
+function loadMapRecords(mapId){
+ try{
+  const raw=localStorage.getItem(MAP_RECORD_PREFIX+mapId);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(Array.isArray(parsed) && parsed.length)return parsed;
+  }
+ }catch(_){}
+ if(mapId==='pedra')return [{name:'Vigia da Lagoa',pts:130,mode:'1 vs 3'},{name:'Caçador Mestre',pts:95,mode:'1 vs 2'}];
+ if(mapId==='penedofurado')return [{name:'Atirador da Serra',pts:190,mode:'1 vs 3'},{name:'Batedor do Penedo',pts:145,mode:'1 vs 2'}];
+ return [{name:'Guarda da Herdade',pts:165,mode:'1 vs 3'},{name:'Rastreador de Tocas',pts:120,mode:'1 vs 2'}];
+}
+
+function saveMapRecord(mapId,pts){
+ if(mapId==='treino')return [];
+ const list=loadMapRecords(mapId);
+ list.push({name:'Klaus Alves (Tu)',pts,mode:'1 vs '+aiCount});
+ list.sort((a,b)=>b.pts-a.pts);
+ const top=list.slice(0,5);
+ try{localStorage.setItem(MAP_RECORD_PREFIX+mapId,JSON.stringify(top));}catch(_){}
+ return top;
+}
+
+function getStandings(){
+ const rows=[{name:'Klaus Alves (Tu)',pts:playerScore,isMe:true}];
+ activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false}));
+ rows.sort((a,b)=>b.pts-a.pts);
+ return rows;
+}
+
+function renderRankingUI(){
+ const standingsEl=document.getElementById('liveMatchStandings');
+ const rows=getStandings();
+ const podiumLabels=['+5 PTS','+3 PTS','+1 PT'];
+
+ if(currentMap==='treino'){
+  standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:#98f5c4;font-weight:800">MODO DE INICIAÇÃO · SEM RANKING</div>'+
+   '<div class="rankRow me"><span>Pontos de Treino</span><b>'+playerScore+' pts</b></div>';
+ }else{
+  standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CLASSIFICAÇÃO DA RONDA</div>'+
+   rows.map((r,i)=>{
+    const badge=i<3?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'';
+    return '<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+r.name+badge+'</span><b>'+r.pts+' pts</b></div>';
+   }).join('');
+ }
+
+ const league=loadGlobalLeague();
+ const leagueArr=Object.entries(league).map(([name,pts])=>({name,pts})).sort((a,b)=>b.pts-a.pts);
+ document.getElementById('globalLeagueList').innerHTML=leagueArr.map((item,i)=>
+  '<div class="rankRow '+(item.name==='Klaus Alves (Tu)'?'me':'')+'"><span><b>#'+(i+1)+'</b> '+item.name+'</span><b>'+item.pts+' pts</b></div>'
+ ).join('');
+
+ const recMap=currentMap==='treino'?'pedra':currentMap;
+ const mapTitle=recMap==='pedra'
+  ?'RECORDES · RESERVA DA PEDRA FERIDA'
+  :recMap==='penedofurado'
+  ?'RECORDES · RESERVA DO PENEDO FURADO'
+  :'RECORDES · HERDADE DO MONTE BRANCO';
+ document.getElementById('mapRecordTitle').textContent=mapTitle;
+ const top=loadMapRecords(recMap);
+ document.getElementById('highScoresList').innerHTML=top.map((item,i)=>
+  '<div class="rankRow"><span><b>#'+(i+1)+'</b> '+item.name+' <small style="opacity:.7">('+item.mode+')</small></span><b>'+item.pts+' pts</b></div>'
+ ).join('');
+}
+
+function updateRulesPane(){
+ const pane=document.getElementById('paneRules');
+ document.getElementById('modeSection').style.display=(currentMap==='treino')?'none':'block';
+
+ if(currentMap==='treino'){
+  pane.innerHTML=`
+   <b>Campo de Iniciação (Carreira de Tiro PATU'S):</b><br>
+   • <b>Treino livre sem cronómetro nem adversários IA</b> — não altera o Campeonato Global.<br>
+   • <b>Como jogar a 1 dedo:</b> arrasta para rodar a câmara e calcular o tiro; dá um <b>toque rápido</b> para disparar (largar após arrastar não gasta munição).<br>
+   • <b>Alvos disponíveis:</b> alvos fixos e móveis, patos em órbita, coelhos e alvos/toupeiras proibidos para treinares a identificação.
+  `;
+ }else if(currentMap==='pedra'){
+  pane.innerHTML=`
+   <b>Reserva da Pedra Ferida (Patos em Bandos):</b><br>
+   • <b>Pato Comum:</b> +10 pts · <b>Pato-Real:</b> +20 pts · <b>Pato Dourado:</b> +35 pts<br>
+   • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
+   • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15)<br>
+   • <b>Pódio Global:</b> 1.º (+5 pts) · 2.º (+3 pts) · 3.º (+1 pt).
+  `;
+ }else if(currentMap==='penedofurado'){
+  pane.innerHTML=`
+   <b>Reserva do Penedo Furado (Grande Caça na Serra · 120s):</b><br>
+   • <b>Corça da Serra:</b> +20 pts · <b>Veado-Vermelho:</b> +35 pts · <b>Javali do Penedo:</b> +45 pts<br>
+   • <b>Espécie Protegida:</b> <b>Lobo Ibérico (−35 pts)</b> — não abatas o lobo!<br>
+   • Usa o botão <b>MIRA 2.2X</b> (ou tecla <b>Z</b>) para ampliar à distância nas encostas.
+  `;
+ }else{
+  pane.innerHTML=`
+   <b>Herdade do Monte Branco (População Finita de ${MONTE_TOTAL_RABBITS} Coelhos):</b><br>
+   • Os <b>${MONTE_TOTAL_RABBITS} coelhos</b> entram e saem aleatoriamente das 14 tocas — não nascem infinitos!<br>
+   • <b>Coelho Bravo:</b> +15 pts · <b>Coelho Ágil:</b> +25 pts · <b>Coelho Monte Branco:</b> +40 pts<br>
+   • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — partilha as mesmas tocas dos coelhos; identifica bem antes de disparar!
+  `;
+ }
+}
+
+function getPostCount(postId){return (postOccupants[postId]||[]).length;}
+
+function syncEntitiesToPosts(){
+ const pDef=POST_DEFS.find(p=>p.id===activePostId)||POST_DEFS[0];
+ const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
+ const offsetX=(mySlot<=0?-0.85:0.85);
+ camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
+
+ activeAI.forEach(ai=>{
+  const label=ai.userData.name;
+  let foundPost=1, slot=0;
+  for(const pid of [1,2,3,4,5]){
+   const idxSlot=(postOccupants[pid]||[]).indexOf(label);
+   if(idxSlot!==-1){foundPost=pid;slot=idxSlot;break;}
+  }
+  const pd=POST_DEFS.find(p=>p.id===foundPost)||POST_DEFS[0];
+  const sx=(slot<=0?-0.85:0.85);
+  ai.position.set(pd.pos.x+sx,0,pd.pos.z+0.5);
+  ai.userData.postId=foundPost;
+ });
+
+ renderPostsUI();
+}
+
+function selectPost(postId){
+ if(postId===activePostId){
+  say('JÁ ESTÁS NO POSTO '+postId);
+  return;
+ }
+ if(getPostCount(postId)>=MAX_PER_POST){
+  say('POSTO '+postId+' CHEIO (MÁX. 2)',1100);
+  return;
+ }
+ postOccupants[activePostId]=(postOccupants[activePostId]||[]).filter(x=>x!=='PLAYER');
+ postOccupants[postId].push('PLAYER');
+ activePostId=postId;
+ yaw=0;
+ pitch=currentMap==='pedra'?0.18:-0.02;
+ syncEntitiesToPosts();
+ say('POSTO '+postId+' ATIVO');
+}
+
+function stepAIHunters(dt,now){
+ const playerJammed=now<playerAimBlockedUntil;
+ const aiJammed=now<aiAimBlockedUntil;
+
+ document.getElementById('jamBadge').style.display=playerJammed?'block':'none';
+ document.getElementById('cross').classList.toggle('jammed',playerJammed);
+
+ const isCompetitive=(currentMap!=='treino');
+
+ ALL_AI.forEach((ai,idx)=>{
+  const active=isCompetitive && idx<aiCount && playing;
+  ai.userData.aimLine.visible=active;
+  ai.userData.reticleMesh.visible=active;
+ });
+
+ if(!isCompetitive)return;
+
+ activeAI.forEach(ai=>{
+  ai.userData.aimTimer-=dt;
+  ai.userData.shotTimer-=dt;
+
+  const validTargets=targets.filter(t=>
+   t.visible &&
+   t.userData.spec &&
+   (t.userData.spec.kind==='duck' || t.userData.spec.kind==='rabbit' || t.userData.spec.kind==='deer')
+  );
+
+  if(!ai.userData.currentTarget || !validTargets.includes(ai.userData.currentTarget) || Math.random()<0.02){
+   ai.userData.currentTarget=validTargets.length
+    ? validTargets[Math.floor(Math.random()*validTargets.length)]
+    : null;
+  }
+
+  let aimPoint=ai.userData.fallbackPoint;
+  if(ai.userData.currentTarget){
+   aimPoint=ai.userData.currentTarget.position.clone();
+   aimPoint.y+=currentMap==='penedofurado'?0.9:0.35;
+  }else{
+   aimPoint.set(
+    Math.sin(now*0.001+ai.userData.postId)*22,
+    currentMap==='pedra'?14:1.2,
+    Math.cos(now*0.0008+ai.userData.postId)*22
+   );
+  }
+
+  const targetAngle=Math.atan2(aimPoint.x-ai.position.x,aimPoint.z-ai.position.z);
+  ai.rotation.y=targetAngle;
+
+  const gunOrigin=new THREE.Vector3(ai.position.x+0.35,1.65,ai.position.z);
+  ai.userData.aimLine.geometry.setFromPoints([gunOrigin,aimPoint]);
+  ai.userData.aimLine.material.opacity=aiJammed?0.15:(ai.userData.shotTimer<0.75?0.85:0.45);
+  ai.userData.reticleMesh.position.copy(aimPoint);
+  ai.userData.reticleMesh.lookAt(camera.position);
+  const pulse=ai.userData.shotTimer<0.75?(1+Math.sin(now*0.03)*0.22):1;
+  ai.userData.reticleMesh.scale.setScalar(pulse);
+
+  if(!aiJammed && ai.userData.shotTimer<=0){
+   ai.userData.shotTimer=3.5+Math.random()*3.0;
+   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<0.58){
+    const pick=ai.userData.currentTarget;
+    ai.userData.score+=pick.userData.spec.pts;
+    if(pick.userData.spec.jamsOthers){
+     playerAimBlockedUntil=now+3500;
+     aiAimBlockedUntil=now+3500;
+     say('PATO NEBLINA POR '+ai.userData.name+' · MIRA INIBIDA!',1300);
+    }
+    if(currentMap==='montebranco' && pick.userData.spec.kind==='rabbit'){
+     remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
+    }
+    triggerHitReaction(pick);
+    if(currentMap==='penedofurado' && targets.length<11)spawnPenedoAnimal();
+    ai.userData.currentTarget=null;
+    updateHUD();
+    checkMonteBrancoDepleted();
+   }
+  }
+
+  if(ai.userData.aimTimer<=0){
+   ai.userData.aimTimer=5+Math.random()*6;
+   if(Math.random()<0.42){
+    const candidates=[1,2,3,4,5].filter(pid=>pid!==ai.userData.postId && getPostCount(pid)<MAX_PER_POST);
+    if(candidates.length){
+     const nextPost=candidates[Math.floor(Math.random()*candidates.length)];
+     postOccupants[ai.userData.postId]=(postOccupants[ai.userData.postId]||[]).filter(x=>x!==ai.userData.name);
+     postOccupants[nextPost].push(ai.userData.name);
+     syncEntitiesToPosts();
+    }
+   }
+  }
+ });
+}
+
+const postsDiv=document.getElementById('posts');
+const postsInfo=document.getElementById('postsInfo');
+POST_DEFS.forEach(p=>{
+ const btn=document.createElement('button');
+ btn.className='post';
+ btn.dataset.post=p.id;
+ btn.textContent=p.id;
+ btn.onclick=()=>selectPost(p.id);
+ postsDiv.appendChild(btn);
+});
+
+function renderPostsUI(){
+ const totalActive=1+activeAI.length;
+ if(currentMap==='treino'){
+  document.getElementById('extraStatLbl').textContent='MODO';
+  document.getElementById('extraStatVal').textContent='TREINO';
+ }else if(currentMap==='pedra'){
+  document.getElementById('extraStatLbl').textContent='CAÇAD.';
+  document.getElementById('extraStatVal').textContent=totalActive+'/5';
+ }else if(currentMap==='penedofurado'){
+  document.getElementById('extraStatLbl').textContent='SERRA';
+  document.getElementById('extraStatVal').textContent=targets.length;
+ }else{
+  document.getElementById('extraStatLbl').textContent='COELHOS';
+  document.getElementById('extraStatVal').textContent=remainingRabbitsPool+'/'+MONTE_TOTAL_RABBITS;
+ }
+
+ document.querySelectorAll('.post').forEach(btn=>{
+  const pid=Number(btn.dataset.post);
+  const cnt=getPostCount(pid);
+  btn.classList.toggle('active',pid===activePostId);
+  btn.classList.toggle('full',cnt>=MAX_PER_POST && pid!==activePostId);
+  btn.title='Posto '+pid+' ('+cnt+'/'+MAX_PER_POST+' caçadores)';
+ });
+ const curCnt=getPostCount(activePostId);
+ postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+MAX_PER_POST+' caçadores aqui';
+}
+
+function updateHUD(){
+ document.getElementById('zoomBtn').style.display=(currentMap==='penedofurado')?'inline-block':'none';
+ if(currentMap==='treino'){
+  document.getElementById('hudReserveTitle').textContent="PATU'S · INICIAÇÃO";
+  document.getElementById('hudModeSub').textContent='CARREIRA DE TIRO · SEM TEMPO';
+  document.getElementById('time').textContent='∞';
+  document.getElementById('ammo').textContent=clipAmmo+'/∞';
+ }else if(currentMap==='pedra'){
+  document.getElementById('hudReserveTitle').textContent="PATU'S · PEDRA FERIDA";
+  document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 90S';
+  document.getElementById('time').textContent=timeLeft;
+  document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+ }else if(currentMap==='penedofurado'){
+  document.getElementById('hudReserveTitle').textContent="PATU'S · PENEDO FURADO";
+  document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 120S';
+  document.getElementById('time').textContent=timeLeft;
+  document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+ }else{
+  document.getElementById('hudReserveTitle').textContent="PATU'S · MONTE BRANCO";
+  document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 90S';
+  document.getElementById('time').textContent=timeLeft;
+  document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+ }
+ document.getElementById('score').textContent=playerScore;
+ renderPostsUI();
+}
+
+function say(txt,dur=1050){
+ const el=document.getElementById('message');
+ el.textContent=txt;
+ el.style.opacity=1;
+ clearTimeout(msgTimer);
+ msgTimer=setTimeout(()=>{el.style.opacity=0;},dur);
+}
+
+let audioCtx=null, soundOn=true;
+function ensureAudio(){
+ if(audioCtx)return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ audioCtx=new AC();
+}
+function tone(freq,dur,type='sine',vol=0.12){
+ if(!soundOn||!audioCtx)return;
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+ g.gain.setValueAtTime(vol,audioCtx.currentTime);
+ g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+ o.connect(g).connect(audioCtx.destination);
+ o.start();o.stop(audioCtx.currentTime+dur);
+}
+function hollywoodFanfare(){
+ ensureAudio();
+ if(!soundOn||!audioCtx)return;
+ if(audioCtx.state==='suspended')audioCtx.resume();
+ const notes=[
+  {f:146.83,t:0.0,d:0.55,type:'sawtooth',v:0.08},
+  {f:220.00,t:0.25,d:0.55,type:'triangle',v:0.11},
+  {f:293.66,t:0.52,d:0.75,type:'sawtooth',v:0.09},
+  {f:369.99,t:0.95,d:0.95,type:'triangle',v:0.12},
+  {f:440.00,t:1.45,d:1.35,type:'sawtooth',v:0.10},
+  {f:587.33,t:1.45,d:1.55,type:'sine',v:0.14}
+ ];
+ notes.forEach(n=>{
+  setTimeout(()=>tone(n.f,n.d,n.type,n.v),n.t*1000);
+ });
+}
+function shotSound(){
+ if(!soundOn||!audioCtx)return;
+ const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.22,audioCtx.sampleRate);
+ const ch=buf.getChannelData(0);
+ for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.exp(-i/(ch.length*0.35));
+ const src=audioCtx.createBufferSource();src.buffer=buf;
+ const flt=audioCtx.createBiquadFilter();flt.type='lowpass';flt.frequency.value=1100;
+ const g=audioCtx.createGain();g.gain.setValueAtTime(0.45,audioCtx.currentTime);
+ g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
+ src.connect(flt).connect(g).connect(audioCtx.destination);
+ src.start();
+ tone(72,0.16,'triangle',0.22);
+}
+
+document.getElementById('zoomBtn').onclick=()=>{
+ if(currentMap==='penedofurado')setZoomState(!zoomed);
+};
+
+document.getElementById('sound').onclick=()=>{
+ soundOn=!soundOn;
+ document.getElementById('sound').textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';
+};
+
+const introScreen=document.getElementById('introScreen');
+const pressStartBtn=document.getElementById('pressStartBtn');
+const skipIntroBtn=document.getElementById('skipIntroBtn');
+const overlay=document.getElementById('overlay');
+
+setTimeout(()=>{pressStartBtn.classList.add('ready');},1850);
+
+function openMainMenuFromIntro(){
+ hollywoodFanfare();
+ introActive=false;
+ introScreen.classList.add('hidden');
+ setTimeout(()=>{
+  introScreen.style.display='none';
+  updateRulesPane();
+  renderRankingUI();
+  overlay.style.display='flex';
+ },520);
+}
+
+pressStartBtn.onclick=openMainMenuFromIntro;
+skipIntroBtn.onclick=openMainMenuFromIntro;
+
+document.getElementById('menuBtn').onclick=()=>{
+ playing=false;
+ reloading=false;
+ setZoomState(false);
+ reloadWrap.style.opacity=0;
+ clearTimeout(reloadTimer);
+ updateRulesPane();
+ renderRankingUI();
+ document.getElementById('ovTitle').textContent="PATU'S";
+ document.getElementById('ovTag').textContent='CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA';
+ document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')';
+ overlay.style.display='flex';
+};
+
+document.querySelectorAll('.reserveCard').forEach(card=>{
+ card.onclick=()=>{
+  currentMap=card.dataset.map;
+  setZoomState(false);
+  document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c===card));
+  worldTreino.visible=(currentMap==='treino');
+  worldPedra.visible=(currentMap==='pedra');
+  worldMonteBranco.visible=(currentMap==='montebranco');
+  worldPenedoFurado.visible=(currentMap==='penedofurado');
+  document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')';
+  updateRulesPane();
+  renderRankingUI();
+  updateHUD();
+ };
+});
+
+document.querySelectorAll('.modeBtn').forEach(btn=>{
+ btn.onclick=()=>{
+  aiCount=Number(btn.dataset.ai);
+  document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('active',b===btn));
+  document.getElementById('play').textContent='ENTRAR NA CAÇADA (1 VS '+aiCount+')';
+  updateHUD();
+ };
+});
+
+document.querySelectorAll('.tabBtn').forEach(btn=>{
+ btn.onclick=()=>{
+  const tab=btn.dataset.tab;
+  document.querySelectorAll('.tabBtn').forEach(b=>b.classList.toggle('active',b===btn));
+  document.getElementById('paneRules').style.display=tab==='rules'?'block':'none';
+  document.getElementById('paneRank').style.display=tab==='rank'?'block':'none';
+  if(tab==='rank')renderRankingUI();
+ };
+});
+
+function finishRound(reasonLabel='FIM DA RONDA'){
+ if(!playing || currentMap==='treino')return;
+ playing=false;
+ reloading=false;
+ setZoomState(false);
+ reloadWrap.style.opacity=0;
+ clearTimeout(reloadTimer);
+
+ const standings=getStandings();
+ awardPodiumPoints(standings);
+ saveMapRecord(currentMap,playerScore);
+ renderRankingUI();
+
+ const myRank=standings.findIndex(r=>r.isMe)+1;
+ const podBonus=myRank===1?'+5 PTS GLOBAIS':myRank===2?'+3 PTS GLOBAIS':myRank===3?'+1 PT GLOBAL':'0 PTS GLOBAIS';
+
+ document.querySelector('.tabBtn[data-tab="rank"]').click();
+ document.getElementById('ovTitle').textContent=reasonLabel;
+ document.getElementById('ovTag').textContent=myRank+'.º LUGAR ('+podBonus+') · '+playerScore+' PTS';
+ document.getElementById('play').textContent='NOVA CAÇADA';
+ overlay.style.display='flex';
+}
+
+function checkMonteBrancoDepleted(){
+ if(currentMap==='montebranco' && remainingRabbitsPool<=0){
+  finishRound('HERDADE LIMPA · FIM DA RONDA');
+ }
+}
+
+const raycaster=new THREE.Raycaster();
+const crossEl=document.getElementById('cross');
+const reloadWrap=document.getElementById('reloadBarWrap');
+const reloadBar=document.getElementById('reloadBar');
+
+function startReload(){
+ if(reloading || clipAmmo>=CLIP_SIZE)return;
+ if(currentMap!=='treino' && reserveAmmo<=0)return;
+ reloading=true;
+ reloadStart=performance.now();
+ reloadWrap.style.opacity=1;
+ say('A RECARREGAR (2.5S)',1200);
+ clearTimeout(reloadTimer);
+ reloadTimer=setTimeout(()=>{
+  const need=CLIP_SIZE-clipAmmo;
+  if(currentMap==='treino'){
+   clipAmmo=CLIP_SIZE;
+  }else{
+   const take=Math.min(need,reserveAmmo);
+   clipAmmo+=take;
+   reserveAmmo-=take;
+  }
+  reloading=false;
+  reloadWrap.style.opacity=0;
+  reloadBar.style.width='0%';
+  updateHUD();
+  tone(260,0.14,'triangle',0.09);
+ },RELOAD_MS);
+}
+
+function shoot(){
+ if(!playing || reloading)return;
+ if(clipAmmo<=0){
+  if(currentMap==='treino' || reserveAmmo>0)startReload();
+  else say('SEM MUNIÇÕES (40/40 GASTAS)',1100);
+  return;
+ }
+ clipAmmo--;
+ updateHUD();
+ shotSound();
+ gunRecoil=0.11;
+ flashTimer=0.06;
+ flashMat.opacity=0.9;
+
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const visibleTargets=targets.filter(t=>t.visible);
+ const hits=raycaster.intersectObjects(visibleTargets,true);
+ if(hits.length){
+  let obj=hits[0].object;
+  while(obj.parent && !targets.includes(obj))obj=obj.parent;
+  if(targets.includes(obj)){
+   const spec=obj.userData.spec;
+   playerScore+=spec.pts;
+
+   if(spec.kind==='duck' || spec.kind==='rabbit' || spec.kind==='deer'){
+    crossEl.classList.add('hit');
+    setTimeout(()=>crossEl.classList.remove('hit'),160);
+    if(spec.jamsOthers && currentMap!=='treino'){
+     aiAimBlockedUntil=performance.now()+3500;
+     say(spec.label+' +'+spec.pts+' · MIRA DOS RIVAIS INIBIDA!',1350);
+    }else{
+     say(spec.label+' +'+spec.pts+' PTS!');
+    }
+    if(spec.kind==='rabbit' && currentMap==='montebranco'){
+     remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
+    }
+    tone(520,0.12,'triangle',0.12);
+   }else{
+    say(spec.label+' '+spec.pts+' PTS!',1350);
+    tone(150,0.22,'sawtooth',0.14);
+   }
+
+   updateHUD();
+   triggerHitReaction(obj);
+
+   if(currentMap==='pedra' && targets.length<8)spawnFlock(4);
+   if(currentMap==='penedofurado' && targets.length<11)spawnPenedoAnimal();
+   checkMonteBrancoDepleted();
+  }
+ }
+
+ if(clipAmmo===0 && (currentMap==='treino' || reserveAmmo>0)){
+  startReload();
+ }
+}
+
+// Controlo a 1 dedo: arrastar move a câmara sem disparar ao largar; toque rápido dispara onde apontas
+let dragging=false;
+let totalDragDist=0;
+let downTime=0;
+let lastX=0, lastY=0;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!playing)return;
+ dragging=true;
+ totalDragDist=0;
+ downTime=performance.now();
+ lastX=e.clientX;
+ lastY=e.clientY;
+ renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dragging || !playing)return;
+ const dx=e.clientX-lastX;
+ const dy=e.clientY-lastY;
+ totalDragDist+=Math.hypot(dx,dy);
+ const sens=zoomed?0.0018:0.0040;
+ yaw-=dx*sens;
+ pitch-=dy*sens;
+ pitch=THREE.MathUtils.clamp(pitch,-0.55,1.28);
+ lastX=e.clientX;
+ lastY=e.clientY;
+});
+
+renderer.domElement.addEventListener('pointerup',()=>{
+ if(!dragging)return;
+ const elapsed=performance.now()-downTime;
+ if(playing && totalDragDist<10 && elapsed<280){
+  shoot();
+ }
+ dragging=false;
+});
+renderer.domElement.addEventListener('pointercancel',()=>{dragging=false;});
+
+addEventListener('keydown',e=>{
+ if(!playing)return;
+ if(['1','2','3','4','5'].includes(e.key))selectPost(Number(e.key));
+ if(e.key.toLowerCase()==='r')startReload();
+ if(e.key.toLowerCase()==='z' && currentMap==='penedofurado')setZoomState(!zoomed);
+ if(e.code==='Space')shoot();
+});
+
+function clearAllEntities(){
+ while(targets.length)scene.remove(targets.pop());
+ while(fallingTargets.length)scene.remove(fallingTargets.pop().mesh);
+ while(impactParticles.length)scene.remove(impactParticles.pop().mesh);
+}
+
+function resetRound(){
+ timeLeft=getRoundSecondsForMap();
+ playerScore=0;
+ clipAmmo=CLIP_SIZE;
+ reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
+ reloading=false;
+ setZoomState(false);
+ playerAimBlockedUntil=0;
+ aiAimBlockedUntil=0;
+ reloadWrap.style.opacity=0;
+ reloadBar.style.width='0%';
+ document.getElementById('jamBadge').style.display='none';
+ document.getElementById('cross').classList.remove('jammed');
+ clearTimeout(reloadTimer);
+
+ clearAllEntities();
+ worldTreino.visible=(currentMap==='treino');
+ worldPedra.visible=(currentMap==='pedra');
+ worldMonteBranco.visible=(currentMap==='montebranco');
+ worldPenedoFurado.visible=(currentMap==='penedofurado');
+
+ if(currentMap==='treino'){
+  seedTreinoTargets();
+ }else if(currentMap==='pedra'){
+  seedPedraFlocks();
+ }else if(currentMap==='penedofurado'){
+  seedPenedoPopulation();
+ }else{
+  seedMonteBrancoPopulation();
+ }
+
+ const isCompetitive=(currentMap!=='treino');
+ activeAI=isCompetitive?ALL_AI.slice(0,aiCount):[];
+ ALL_AI.forEach((h,idx)=>{
+  const active=isCompetitive && idx<aiCount;
+  h.visible=active;
+  h.userData.aimLine.visible=active;
+  h.userData.reticleMesh.visible=active;
+  h.userData.score=0;
+  h.userData.currentTarget=null;
+ });
+
+ for(const k of [1,2,3,4,5])postOccupants[k]=[];
+ postOccupants[1].push('PLAYER');
+ activeAI.forEach((ai,i)=>{
+  const pid=(i%4)+2;
+  if(getPostCount(pid)<MAX_PER_POST)postOccupants[pid].push(ai.userData.name);
+  else postOccupants[5].push(ai.userData.name);
+ });
+
+ activePostId=1;
+ yaw=0;
+ pitch=currentMap==='pedra'?0.18:-0.02;
+ syncEntitiesToPosts();
+ updateHUD();
+ renderRankingUI();
+}
+
+document.getElementById('play').onclick=()=>{
+ ensureAudio();
+ if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
+ resetRound();
+ playing=true;
+ overlay.style.display='none';
+ if(currentMap==='treino')say('CAMPO DE INICIAÇÃO · TREINO LIVRE');
+ else if(currentMap==='pedra')say('RESERVA DA PEDRA FERIDA · 90S');
+ else if(currentMap==='penedofurado')say('RESERVA DO PENEDO FURADO · 120S');
+ else say('HERDADE DO MONTE BRANCO · 36 COELHOS');
+};
+
+setInterval(()=>{
+ if(!playing || currentMap==='treino')return;
+ if(timeLeft>0){
+  timeLeft--;
+  updateHUD();
+  if(timeLeft===0){
+   finishRound('FIM DA RONDA');
+  }
+ }
+},1000);
+
+flockTimer=setInterval(()=>{
+ if(!playing)return;
+ if(currentMap==='pedra')spawnFlock(4);
+ else if(currentMap==='penedofurado' && targets.length<13)spawnPenedoAnimal();
+},6500);
+
+let prev=performance.now();
+function loop(now){
+ requestAnimationFrame(loop);
+ const dt=Math.min((now-prev)/1000,0.05);
+ prev=now;
+
+ if(reloading){
+  const pct=Math.min(100,((now-reloadStart)/RELOAD_MS)*100);
+  reloadBar.style.width=pct+'%';
+ }
+
+ gunRecoil=Math.max(0,gunRecoil-dt*0.55);
+ if(flashTimer>0){
+  flashTimer-=dt;
+  if(flashTimer<=0)flashMat.opacity=0;
+ }
+ gunView.position.set(
+  0.28+Math.cos(now*0.002)*0.003,
+  -0.25+Math.sin(now*0.003)*0.004+gunRecoil*0.14,
+  -0.52+gunRecoil
+ );
+ gunView.rotation.x=0.04+gunRecoil*0.25;
+
+ if(currentMap==='treino'){
+  stepTreinoTargets(dt,now);
+ }else if(currentMap==='pedra'){
+  targets.forEach(b=>{
+   const ud=b.userData;
+   ud.angle+=ud.angularSpeed*dt;
+   const nx=ud.centerX+Math.cos(ud.angle)*ud.radiusX;
+   const nz=ud.centerZ+Math.sin(ud.angle)*ud.radiusZ;
+   const ny=ud.baseY+Math.sin(now*0.0014+ud.phase)*ud.bobAmp;
+
+   const vx=-Math.sin(ud.angle)*ud.radiusX*ud.angularSpeed;
+   const vz=Math.cos(ud.angle)*ud.radiusZ*ud.angularSpeed;
+   b.position.set(nx,ny,nz);
+   b.rotation.y=Math.atan2(-vz,vx);
+   b.rotation.z=-Math.sign(ud.angularSpeed)*0.16;
+
+   const flap=Math.sin(now*0.015+ud.phase)*0.75;
+   ud.wingL.rotation.x=flap;
+   ud.wingR.rotation.x=-flap;
+  });
+ }else if(currentMap==='penedofurado'){
+  stepPenedoEntities(dt,now);
+ }else{
+  stepMonteBrancoEntities(dt,now);
+ }
+
+ for(let i=fallingTargets.length-1;i>=0;i--){
+  const f=fallingTargets[i];
+  f.vy-=18*dt;
+  f.mesh.position.x+=f.vx*dt;
+  f.mesh.position.y+=f.vy*dt;
+  f.mesh.position.z+=f.vz*dt;
+  f.mesh.rotation.x+=f.spinX*dt;
+  f.mesh.rotation.z+=f.spinZ*dt;
+  if(f.mesh.position.y<=-0.8){
+   spawnImpactCloud(new THREE.Vector3(f.mesh.position.x,0.2,f.mesh.position.z),f.mesh.userData.spec);
+   scene.remove(f.mesh);
+   fallingTargets.splice(i,1);
+  }
+ }
+
+ for(let i=impactParticles.length-1;i>=0;i--){
+  const p=impactParticles[i];
+  p.life-=dt;
+  p.vy-=6.5*dt;
+  p.mesh.position.x+=p.vx*dt;
+  p.mesh.position.y+=p.vy*dt;
+  p.mesh.position.z+=p.vz*dt;
+  p.mesh.material.opacity=Math.max(0,p.life);
+  if(p.life<=0){
+   scene.remove(p.mesh);
+   impactParticles.splice(i,1);
+  }
+ }
+
+ if(playing)stepAIHunters(dt,now);
+
+ if(introActive){
+  gunView.visible=false;
+  const t=now*0.00022;
+  camera.position.set(Math.sin(t)*38,16+Math.sin(t*1.7)*3.5,Math.cos(t)*42);
+  camera.lookAt(0,5,-24);
+ }else{
+  gunView.visible=!zoomed;
+  camera.rotation.order='YXZ';
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+ }
+
+ renderer.render(scene,camera);
+}
+
+resetRound();
+requestAnimationFrame(loop);
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+});
+})();
+</script>
 </body>
 </html>
