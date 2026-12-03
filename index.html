@@ -3,1402 +3,430 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PATU'S — por Klaus Alves</title>
+  <title>PATU'S — Reserva da Pedra Ferida</title>
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0d1318;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #f4f1ea;
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #0d1419; font-family: system-ui, -apple-system, sans-serif; color: #f4f1ea;
       touch-action: none;
     }
-    #game-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* Intro Cinematográfica */
-    #intro-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 30;
-      background: radial-gradient(circle at 50% 45%, #1d2932 0%, #090d11 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      transition: opacity 0.45s ease;
-    }
-    #intro-overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .intro-kicker {
-      font-size: 12px;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      color: #d6b370;
-      margin-bottom: 10px;
-    }
-    .intro-title {
-      font-size: clamp(46px, 11vw, 84px);
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      line-height: 1;
-      margin: 0;
-      color: #fffdf8;
-      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.75);
-    }
-    .intro-author {
-      margin-top: 12px;
-      font-size: 14px;
-      letter-spacing: 0.14em;
-      color: rgba(244, 241, 234, 0.72);
-    }
-    .intro-btn {
-      margin-top: 34px;
-      padding: 14px 34px;
-      border: 1px solid rgba(214, 179, 112, 0.65);
-      border-radius: 999px;
-      background: rgba(214, 179, 112, 0.16);
-      color: #fffdf8;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    /* Menu de Seleção */
-    #menu-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      background: linear-gradient(180deg, rgba(11, 17, 22, 0.92) 0%, rgba(16, 24, 28, 0.96) 100%);
-      display: none;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 18px 18px 24px;
-      overflow-y: auto;
-    }
-    #menu-overlay.active {
-      display: flex;
-    }
-    .menu-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .brand-compact h1 {
-      margin: 0;
-      font-size: 24px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-    }
-    .brand-compact span {
-      font-size: 12px;
-      color: #cbbd9f;
-    }
-    .rank-strip {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .rank-pill {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #f3dfb3;
-    }
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      margin: 18px 0;
-    }
-    .map-card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-    .map-card:active {
-      transform: scale(0.99);
-    }
-    .map-card.selected {
-      border-color: #d6b370;
-      background: rgba(214, 179, 112, 0.12);
-    }
-    .map-tag {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #d6b370;
-    }
-    .map-title {
-      margin: 4px 0 6px;
-      font-size: 20px;
-      font-weight: 800;
-    }
-    .map-desc {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.45;
-      color: rgba(244, 241, 234, 0.82);
-    }
-    .map-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: #b7c3c9;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding-top: 10px;
-    }
-    .start-row {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-    }
-    .primary-btn {
-      flex: 1;
-      min-width: 220px;
-      padding: 15px 24px;
-      border: none;
-      border-radius: 14px;
-      background: #d6b370;
-      color: #12171b;
-      font-size: 15px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    /* HUD em Jogo */
-    #hud {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      pointer-events: none;
-      display: none;
-    }
-    #hud.active {
-      display: block;
-    }
+    #glcanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
     .hud-top {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+      pointer-events: none;
     }
-    .hud-box {
-      background: rgba(10, 15, 20, 0.68);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .hud-box small {
-      display: block;
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #c8bfa8;
-      margin-bottom: 2px;
-    }
-    .hud-right-group {
-      display: flex;
-      gap: 8px;
-      align-items: center;
+    .box {
+      background: rgba(10, 16, 21, 0.78); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px 14px;
       pointer-events: auto;
     }
-    .hud-btn {
-      background: rgba(10, 15, 20, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #fffdf8;
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 12px;
-      font-weight: 700;
+    .box h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.04em; }
+    .box p { margin: 3px 0 0; font-size: 12px; color: #c7d2d7; }
+    .cams { display: flex; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
+    button {
+      border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(13, 20, 26, 0.86);
+      color: #f4f1ea; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700;
       cursor: pointer;
     }
-
-    /* Retícula */
-    #reticle {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      width: 28px;
-      height: 28px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 12;
-      display: none;
-    }
-    #reticle.active {
-      display: block;
-    }
-    #reticle::before, #reticle::after {
-      content: "";
-      position: absolute;
-      background: rgba(255, 250, 235, 0.9);
-      box-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
-    }
-    #reticle::before {
-      left: 13px;
-      top: 2px;
-      width: 2px;
-      height: 24px;
-    }
-    #reticle::after {
-      top: 13px;
-      left: 2px;
-      height: 2px;
-      width: 24px;
-    }
-
-    /* Feedback flutuante */
-    #toast {
-      position: fixed;
-      top: 74px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 15;
-      background: rgba(12, 18, 22, 0.85);
-      border: 1px solid rgba(214, 179, 112, 0.5);
-      color: #fff6df;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      white-space: nowrap;
-    }
-    #toast.show {
-      opacity: 1;
-    }
-
-    /* Controlos Inferiores */
+    button.active { background: #d6b370; color: #11161a; border-color: #d6b370; }
     .hud-bottom {
-      position: absolute;
-      bottom: 16px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      pointer-events: none;
-    }
-    .post-bar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      pointer-events: auto;
-    }
-    .post-btn {
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(12, 18, 23, 0.75);
-      color: #efe9d8;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .post-btn.active {
-      background: #d6b370;
-      color: #12171b;
-      border-color: #d6b370;
-    }
-    .action-cluster {
-      display: flex;
-      gap: 10px;
-      pointer-events: auto;
-    }
-    .shoot-btn {
-      width: 78px;
-      height: 78px;
-      border-radius: 50%;
-      border: 3px solid rgba(255, 248, 225, 0.85);
-      background: radial-gradient(circle at 35% 30%, #e0533c, #9e1f11);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      cursor: pointer;
-    }
-    .shoot-btn:active {
-      transform: scale(0.95);
-    }
-
-    /* Fim de Ronda */
-    #end-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 25;
-      background: rgba(8, 12, 16, 0.88);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    #end-modal.active {
-      display: flex;
-    }
-    .end-card {
-      width: 100%;
-      max-width: 420px;
-      background: #151e24;
-      border: 1px solid rgba(214, 179, 112, 0.45);
-      border-radius: 18px;
-      padding: 22px;
-      text-align: center;
-    }
-    .end-card h2 {
-      margin: 0 0 8px;
-      font-size: 24px;
-    }
-    .end-score {
-      font-size: 40px;
-      font-weight: 900;
-      color: #d6b370;
-      margin: 10px 0;
-    }
-    .end-stats {
-      font-size: 13px;
-      color: #cfd8dc;
-      margin-bottom: 18px;
-      line-height: 1.5;
-    }
-    .end-actions {
-      display: flex;
-      gap: 10px;
-    }
-    .end-actions button {
-      flex: 1;
-      padding: 12px;
-      border-radius: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-sec {
-      background: rgba(255, 255, 255, 0.09);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(10, 16, 21, 0.76); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px; padding: 7px 14px; font-size: 12px; color: #e2e8ec;
+      pointer-events: none; white-space: nowrap;
     }
   </style>
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
+  <canvas id="glcanvas"></canvas>
 
-  <!-- Intro Cinematográfica -->
-  <div id="intro-overlay">
-    <div class="intro-kicker">Reserva &amp; Precisão Voxel</div>
-    <h1 class="intro-title">PATU'S</h1>
-    <div class="intro-author">por Klaus Alves</div>
-    <button id="btn-enter-menu" class="intro-btn" type="button">Entrar</button>
+  <div class="hud-top">
+    <div class="box">
+      <h1>PATU'S · Reserva da Pedra Ferida</h1>
+      <p id="info">Mapa 1400×1400 · Sem fauna · WebGL nativo</p>
+    </div>
+    <div class="cams" id="cam-buttons"></div>
   </div>
 
-  <!-- Menu de Seleção -->
-  <div id="menu-overlay">
-    <div class="menu-top">
-      <div class="brand-compact">
-        <h1>PATU'S</h1>
-        <span>por Klaus Alves · Sub-voxels articulados</span>
-      </div>
-      <div id="rank-strip" class="rank-strip"></div>
-    </div>
+  <div class="hud-bottom">Arrasta para olhar · WASD / Setas para mover · Shift = rápido</div>
 
-    <div class="cards-grid">
-      <div id="card-pedra" class="map-card selected" data-map="pedra">
-        <div>
-          <div class="map-tag">Reserva · Patos</div>
-          <h2 class="map-title">Pedra Ferida</h2>
-          <p class="map-desc">
-            Lagoa e margens com patos em voo e pouso, Pato Neblina de alto valor e espécies protegidas que penalizam.
-          </p>
-        </div>
-        <div class="map-meta">
-          <span>Ronda: 90s</span>
-          <span>Arrasta para olhar · Toca / Dispara</span>
-        </div>
-      </div>
+  <script>
+    (function () {
+      const canvas = document.getElementById("glcanvas");
+      const gl = canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" });
+      const infoEl = document.getElementById("info");
 
-      <div id="card-monte" class="map-card" data-map="monte">
-        <div>
-          <div class="map-tag">Herdade · Coelhos &amp; Rede</div>
-          <h2 class="map-title">Herdade do Monte Branco</h2>
-          <p class="map-desc">
-            7 tocas espalhadas com 5 coelhos cada (35 coelhos) ligadas por túneis subterrâneos: entram numa e saem noutra. 5 postos e toupeiras.
-          </p>
-        </div>
-        <div class="map-meta">
-          <span>Ronda: 90s</span>
-          <span>7 Tocas · 5 Postos</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="start-row">
-      <button id="btn-start-hunt" class="primary-btn" type="button">Iniciar Caçada</button>
-    </div>
-  </div>
-
-  <!-- HUD -->
-  <div id="hud">
-    <div class="hud-top">
-      <div class="hud-box">
-        <small id="hud-map-label">Pedra Ferida</small>
-        <span id="hud-score">0 pts</span>
-      </div>
-      <div class="hud-box">
-        <small>Tempo</small>
-        <span id="hud-timer">90s</span>
-      </div>
-      <div class="hud-right-group">
-        <div class="hud-box">
-          <small>Posto</small>
-          <span id="hud-post">P1</span>
-        </div>
-        <button id="btn-menu" class="hud-btn" type="button">Menu</button>
-      </div>
-    </div>
-
-    <div id="toast"></div>
-    <div id="reticle"></div>
-
-    <div class="hud-bottom">
-      <div id="post-bar" class="post-bar"></div>
-      <div class="action-cluster">
-        <button id="btn-shoot" class="shoot-btn" type="button">DISPARAR</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal de Fim de Ronda -->
-  <div id="end-modal">
-    <div class="end-card">
-      <div class="map-tag">Ronda Concluída</div>
-      <h2 id="end-map-name">Pedra Ferida</h2>
-      <div id="end-score" class="end-score">0 pts</div>
-      <div id="end-stats" class="end-stats"></div>
-      <div class="end-actions">
-        <button id="btn-end-menu" class="btn-sec" type="button">Mapas</button>
-        <button id="btn-end-retry" class="primary-btn" type="button">Repetir</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      if (!gl) {
+        infoEl.textContent = "WebGL não suportado neste navegador.";
+        return;
       }
-    }
-  </script>
-  <script type="module">
-    import * as THREE from "three";
-    import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-    const STORAGE_KEY = "patus_v3_top531";
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
 
-    const MAPS_CONFIG = {
-      pedra: {
-        id: "pedra",
-        name: "Pedra Ferida",
-        duration: 90,
-        skyTop: 0x5c8ab5,
-        skyBottom: 0xd9c39e,
-        fogColor: 0xc2b59e,
-        groundColor: 0x4b6e3c,
-        waterLevel: 0.35,
-        posts: [
-          { name: "P1 · Margem Sul", pos: [0, 2.2, 34], look: [0, 3, -8] },
-          { name: "P2 · Rochedo Este", pos: [32, 3.2, 6], look: [-8, 3.5, -6] },
-          { name: "P3 · Miradouro Norte", pos: [-4, 4.5, -36], look: [2, 3, 4] },
-          { name: "P4 · Juncal Oeste", pos: [-32, 2.4, 8], look: [8, 3, -4] }
-        ]
-      },
-      monte: {
-        id: "monte",
-        name: "Herdade do Monte Branco",
-        duration: 90,
-        skyTop: 0x4f83b8,
-        skyBottom: 0xe6d2a5,
-        fogColor: 0xc9be9f,
-        groundColor: 0x6b7c3b,
-        waterLevel: -10,
-        posts: [
-          { name: "P1 · Curral", pos: [-38, 2.4, 34], look: [0, 1, 0] },
-          { name: "P2 · Oliveira", pos: [38, 2.5, 32], look: [-4, 1, -2] },
-          { name: "P3 · Casa Velha", pos: [0, 3.4, -44], look: [0, 1, 6] },
-          { name: "P4 · Muro Oeste", pos: [-42, 2.4, -10], look: [4, 1, 2] },
-          { name: "P5 · Clareira Sul", pos: [12, 2.3, 44], look: [-4, 1, -6] }
-        ],
-        burrows: [
-          [-22, 0, -18],
-          [22, 0, -20],
-          [-26, 0, 14],
-          [26, 0, 14],
-          [0, 0, -6],
-          [-10, 0, 24],
-          [14, 0, 22]
-        ]
+      const VS = `
+        attribute vec3 aPos;
+        attribute vec3 aNormal;
+        attribute vec3 aColor;
+
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        uniform vec3 uSunDir;
+
+        varying vec3 vColor;
+        varying float vDist;
+
+        void main() {
+          vec4 worldPos = vec4(aPos, 1.0);
+          float ndotl = max(dot(normalize(aNormal), normalize(uSunDir)), 0.0);
+          float skyFill = 0.5 + 0.5 * normalize(aNormal).y;
+          float light = 0.34 + ndotl * 0.72 + skyFill * 0.16;
+          vColor = aColor * light;
+          vec4 viewPos = uView * worldPos;
+          vDist = -viewPos.z;
+          gl_Position = uProj * viewPos;
+        }
+      `;
+
+      const FS = `
+        precision mediump float;
+        varying vec3 vColor;
+        varying float vDist;
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+
+        void main() {
+          float f = 1.0 - exp(-uFogDensity * uFogDensity * vDist * vDist);
+          f = clamp(f, 0.0, 1.0);
+          vec3 col = mix(vColor, uFogColor, f);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
       }
-    };
 
-    let scene, camera, renderer;
-    let worldGroup, entitiesGroup;
-    let selectedMapId = "pedra";
-    let activeMap = null;
-    let currentPostIndex = 0;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
 
-    let state = {
-      phase: "intro",
-      score: 0,
-      hits: 0,
-      shots: 0,
-      timeLeft: 90
-    };
+      const locPos = gl.getAttribLocation(prog, "aPos");
+      const locNorm = gl.getAttribLocation(prog, "aNormal");
+      const locCol = gl.getAttribLocation(prog, "aColor");
+      const uProj = gl.getUniformLocation(prog, "uProj");
+      const uView = gl.getUniformLocation(prog, "uView");
+      const uSunDir = gl.getUniformLocation(prog, "uSunDir");
+      const uFogColor = gl.getUniformLocation(prog, "uFogColor");
+      const uFogDensity = gl.getUniformLocation(prog, "uFogDensity");
 
-    let yaw = 0;
-    let pitch = 0.04;
-    let isDragging = false;
-    let pointerDownPos = { x: 0, y: 0 };
-    let lastPointerPos = { x: 0, y: 0 };
-    let draggedDistance = 0;
+      const fogCol = [0.69, 0.76, 0.78];
+      gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
+      gl.uniform3f(uSunDir, 0.62, 0.58, -0.52);
+      gl.uniform3f(uFogColor, fogCol[0], fogCol[1], fogCol[2]);
+      gl.uniform1f(uFogDensity, 0.00145);
 
-    const entities = [];
-    const burrowsMeshes = [];
-    let lastTick = performance.now();
-    let toastTimeout = null;
-
-    const introEl = document.getElementById("intro-overlay");
-    const menuEl = document.getElementById("menu-overlay");
-    const hudEl = document.getElementById("hud");
-    const reticleEl = document.getElementById("reticle");
-    const endModalEl = document.getElementById("end-modal");
-    const toastEl = document.getElementById("toast");
-
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => toastEl.classList.remove("show"), 1500);
-    }
-
-    function loadRanking() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        return Array.isArray(raw) ? raw : [];
-      } catch {
-        return [];
+      // Matemática de matrizes leve sem dependências externas
+      function mat4Identity() {
+        return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
       }
-    }
 
-    function saveScore(entry) {
-      const list = loadRanking();
-      list.push(entry);
-      list.sort((a, b) => b.score - a.score);
-      const top = list.slice(0, 5);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(top));
-      renderRankingStrip();
-    }
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad * 0.5);
+        const nf = 1.0 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
 
-    function renderRankingStrip() {
-      const strip = document.getElementById("rank-strip");
-      const top = loadRanking();
-      const slots = [
-        { label: "1.º", idx: 0 },
-        { label: "3.º", idx: 2 },
-        { label: "5.º", idx: 4 }
+      function sub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+      function dot(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+      function cross(a, b) {
+        return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+      }
+      function norm(a) {
+        const l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0]/l, a[1]/l, a[2]/l];
+      }
+
+      function mat4LookAt(eye, target, up) {
+        const z = norm(sub(eye, target));
+        const x = norm(cross(up, z));
+        const y = cross(z, x);
+        return new Float32Array([
+          x[0], y[0], z[0], 0,
+          x[1], y[1], z[1], 0,
+          x[2], y[2], z[2], 0,
+          -dot(x, eye), -dot(y, eye), -dot(z, eye), 1
+        ]);
+      }
+
+      // Ruído e relevo da Pedra Ferida
+      function hash2(x, z) {
+        const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function vnoise(x, z) {
+        const ix = Math.floor(x), iz = Math.floor(z);
+        const fx = x - ix, fz = z - iz;
+        const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+        const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+        const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+        return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+      }
+
+      function fbm(x, z) {
+        return 0.55 * vnoise(x, z) + 0.3 * vnoise(x * 2.05, z * 2.05) + 0.15 * vnoise(x * 4.1, z * 4.1);
+      }
+
+      function riverX(z) { return Math.sin(z * 0.0085) * 68 + Math.cos(z * 0.0038) * 35; }
+      function riverW(z) { return 18 + Math.exp(-Math.pow((z + 25) / 95, 2)) * 32; }
+      function trailX(z) { return riverX(z) + riverW(z) + 34 + Math.sin(z * 0.011) * 16; }
+
+      function terrainH(x, z) {
+        const rx = riverX(z), rw = riverW(z);
+        const dRiv = Math.abs(x - rx);
+        let carve = 0;
+        if (dRiv < rw * 1.45) {
+          carve = Math.pow(Math.max(0, 1 - dRiv / (rw * 1.45)), 1.35) * 11.5;
+        }
+        const slope = x < rx ? Math.min(34, Math.pow((rx - x) * 0.065, 1.35) * 14) : 0;
+        const hills = Math.max(0, (-z - 160) * 0.055) * (0.6 + fbm(x * 0.006, z * 0.006));
+        const base = 4.2 + slope + hills + (fbm(x * 0.005 + 7.2, z * 0.005 - 4.4) - 0.42) * 24 - carve;
+        const dTrail = Math.abs(x - trailX(z));
+        if (dTrail < 9) {
+          const b = 1 - dTrail / 9;
+          return base * (1 - b * 0.6) + Math.max(1.5, base * 0.92) * (b * 0.6);
+        }
+        return base;
+      }
+
+      // Acumulador de vértices em cubos
+      const posArr = [];
+      const normArr = [];
+      const colArr = [];
+      const idxArr = [];
+      let vertCount = 0;
+
+      const FACES = [
+        { dir: [0, 1, 0], corners: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]] },
+        { dir: [0, -1, 0], corners: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+        { dir: [1, 0, 0], corners: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]] },
+        { dir: [-1, 0, 0], corners: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]] },
+        { dir: [0, 0, 1], corners: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+        { dir: [0, 0, -1], corners: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]] }
       ];
-      strip.innerHTML = slots
-        .map((s) => {
-          const item = top[s.idx];
-          return `<div class="rank-pill">${s.label}: ${item ? item.score + " pts" : "—"}</div>`;
-        })
-        .join("");
-    }
 
-    function buildMergedVoxelPart(voxelDefs, voxelSize, pivotOffset = [0, 0, 0]) {
-      const geoms = [];
-      const baseBox = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
-
-      for (const [gx, gy, gz, hexColor] of voxelDefs) {
-        const g = baseBox.clone();
-        const color = new THREE.Color(hexColor);
-        const posAttr = g.attributes.position;
-        const colors = new Float32Array(posAttr.count * 3);
-        for (let i = 0; i < posAttr.count; i++) {
-          colors[i * 3] = color.r;
-          colors[i * 3 + 1] = color.g;
-          colors[i * 3 + 2] = color.b;
+      function pushBox(cx, y0, cz, sx, sy, sz, rgb) {
+        const x0 = cx - sx * 0.5;
+        const z0 = cz - sz * 0.5;
+        for (const f of FACES) {
+          const [nx, ny, nz] = f.dir;
+          for (const [ux, uy, uz] of f.corners) {
+            posArr.push(x0 + ux * sx, y0 + uy * sy, z0 + uz * sz);
+            normArr.push(nx, ny, nz);
+            colArr.push(rgb[0], rgb[1], rgb[2]);
+          }
+          idxArr.push(vertCount, vertCount + 1, vertCount + 2, vertCount, vertCount + 2, vertCount + 3);
+          vertCount += 4;
         }
-        g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-        g.translate(
-          gx * voxelSize + pivotOffset[0],
-          gy * voxelSize + pivotOffset[1],
-          gz * voxelSize + pivotOffset[2]
-        );
-        geoms.push(g);
       }
 
-      baseBox.dispose();
-      if (geoms.length === 0) return new THREE.Group();
-
-      const merged = mergeGeometries(geoms, false);
-      geoms.forEach((g) => g.dispose());
-
-      const mat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.75,
-        metalness: 0.05
-      });
-      const mesh = new THREE.Mesh(merged, mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
-    }
-
-    function createVoxelAnimal(kind) {
-      const root = new THREE.Group();
-
-      if (kind === "duck" || kind === "neblina" || kind === "protected_bird") {
-        const vs = 0.14;
-        const bodyColor =
-          kind === "neblina" ? 0x8fa8b8 : kind === "protected_bird" ? 0xf2e9d8 : 0x5d4937;
-        const headColor =
-          kind === "neblina" ? 0x5c7c8a : kind === "protected_bird" ? 0xd9b45a : 0x236b47;
-        const wingColor =
-          kind === "neblina" ? 0xb8ccd6 : kind === "protected_bird" ? 0x6c584c : 0x453527;
-
-        const bodyVoxels = [];
-        for (let x = -2; x <= 2; x++) {
-          for (let y = 0; y <= 2; y++) {
-            for (let z = -3; z <= 3; z++) {
-              if (Math.abs(x) === 2 && y === 2 && Math.abs(z) === 3) continue;
-              const col = z === 3 && y >= 1 ? 0xf7f5ee : y === 2 ? bodyColor : 0x49392b;
-              bodyVoxels.push([x, y, z, col]);
-            }
-          }
-        }
-        root.add(buildMergedVoxelPart(bodyVoxels, vs));
-
-        const headGroup = new THREE.Group();
-        headGroup.position.set(0, 2.5 * vs, 2.5 * vs);
-        const headVoxels = [];
-        for (let x = -1; x <= 1; x++) {
-          for (let y = 0; y <= 3; y++) {
-            for (let z = -1; z <= 2; z++) {
-              if (y === 3 && z === -1) continue;
-              headVoxels.push([x, y, z, headColor]);
-            }
-          }
-        }
-        const beakHex = kind === "protected_bird" ? 0xd86f7a : 0xe59a24;
-        headVoxels.push([0, 2, 3, beakHex], [0, 1, 3, beakHex]);
-        headGroup.add(buildMergedVoxelPart(headVoxels, vs));
-        root.add(headGroup);
-
-        const wingVoxels = [];
-        for (let x = 0; x <= 2; x++) {
-          for (let y = 0; y <= 1; y++) {
-            for (let z = -2; z <= 2; z++) {
-              const col = z < -1 ? 0x2b5888 : wingColor;
-              wingVoxels.push([x, y, z, col]);
-            }
-          }
-        }
-        const leftWing = new THREE.Group();
-        leftWing.position.set(2.2 * vs, 1.8 * vs, 0);
-        leftWing.add(buildMergedVoxelPart(wingVoxels, vs));
-
-        const rightWing = new THREE.Group();
-        rightWing.position.set(-2.2 * vs, 1.8 * vs, 0);
-        rightWing.rotation.z = Math.PI;
-        rightWing.add(buildMergedVoxelPart(wingVoxels, vs));
-
-        root.add(leftWing, rightWing);
-
-        return {
-          root,
-          hitRadius: 1.35,
-          kind,
-          parts: { headGroup, leftWing, rightWing }
-        };
-      }
-
-      if (kind === "rabbit" || kind === "mole") {
-        const vs = 0.11;
-        const isMole = kind === "mole";
-        const fur = isMole ? 0x2b2928 : 0x9c7a56;
-        const belly = isMole ? 0x3b3735 : 0xd8c3a5;
-
-        const bodyVoxels = [];
-        for (let x = -2; x <= 2; x++) {
-          for (let y = 1; y <= 3; y++) {
-            for (let z = -3; z <= 2; z++) {
-              const col = y === 1 ? belly : fur;
-              bodyVoxels.push([x, y, z, col]);
-            }
-          }
-        }
-        if (!isMole) {
-          bodyVoxels.push([0, 2, -4, 0xf5f2eb], [0, 3, -4, 0xf5f2eb]);
-        }
-        root.add(buildMergedVoxelPart(bodyVoxels, vs));
-
-        const headGroup = new THREE.Group();
-        headGroup.position.set(0, 3.2 * vs, 2.2 * vs);
-        const headVoxels = [];
-        for (let x = -1; x <= 1; x++) {
-          for (let y = -1; y <= 1; y++) {
-            for (let z = 0; z <= 2; z++) {
-              headVoxels.push([x, y, z, fur]);
-            }
-          }
-        }
-        headVoxels.push([0, 0, 3, isMole ? 0xd98a8c : 0xc97b7b]);
-        if (!isMole) {
-          for (let h = 2; h <= 5; h++) {
-            headVoxels.push([-1, h, 0, fur], [1, h, 0, fur]);
-          }
-        }
-        headGroup.add(buildMergedVoxelPart(headVoxels, vs));
-        root.add(headGroup);
-
-        const legVox = [
-          [0, 0, 0, fur],
-          [0, -1, 0, fur]
+      function hexToRgb(hex, jitter = 0.04) {
+        const r = ((hex >> 16) & 255) / 255;
+        const g = ((hex >> 8) & 255) / 255;
+        const b = (hex & 255) / 255;
+        const s = (Math.random() - 0.5) * jitter;
+        return [
+          Math.min(1, Math.max(0, r + s)),
+          Math.min(1, Math.max(0, g + s)),
+          Math.min(1, Math.max(0, b + s))
         ];
-        const legs = [];
-        const offsets = [
-          [-1.5 * vs, 1.0 * vs, 1.6 * vs],
-          [1.5 * vs, 1.0 * vs, 1.6 * vs],
-          [-1.6 * vs, 1.0 * vs, -2.0 * vs],
-          [1.6 * vs, 1.0 * vs, -2.0 * vs]
-        ];
-        for (const [lx, ly, lz] of offsets) {
-          const g = new THREE.Group();
-          g.position.set(lx, ly, lz);
-          g.add(buildMergedVoxelPart(legVox, vs));
-          root.add(g);
-          legs.push(g);
-        }
-
-        return {
-          root,
-          hitRadius: 1.05,
-          kind,
-          parts: { headGroup, legs }
-        };
       }
 
-      const g = buildMergedVoxelPart(
-        [
-          [0, 0, 0, 0x8b6f4e],
-          [0, 1, 1, 0x8b6f4e]
-        ],
-        0.2
-      );
-      root.add(g);
-      return { root, hitRadius: 1.1, kind, parts: {} };
-    }
+      // Terreno (700x700 com colunas de 7 unidades), rochedos, juncos e árvores
+      const HALF = 350;
+      const STEP = 7;
+      let trees = 0;
 
-    function clearWorld() {
-      while (worldGroup.children.length > 0) {
-        worldGroup.remove(worldGroup.children[0]);
-      }
-      while (entitiesGroup.children.length > 0) {
-        entitiesGroup.remove(entitiesGroup.children[0]);
-      }
-      entities.length = 0;
-      burrowsMeshes.length = 0;
-    }
+      for (let x = -HALF; x <= HALF; x += STEP) {
+        for (let z = -HALF; z <= HALF; z += STEP) {
+          const h = Math.floor(terrainH(x, z));
+          const rx = riverX(z), rw = riverW(z);
+          const dRiv = Math.abs(x - rx);
+          const dTrail = Math.abs(x - trailX(z));
 
-    function buildEnvironment(mapCfg) {
-      clearWorld();
+          let colHex = 0x5d7e39;
+          if (h < -1.0) colHex = 0x4b4537;
+          else if (h <= 0.7 || dRiv < rw * 1.08) colHex = 0x7b6b4d;
+          else if (dTrail < 6.0 && h > 0) colHex = 0x8b6742;
+          else if (x < rx - rw * 1.2 && h > 4) colHex = 0x46652c;
+          else colHex = vnoise(x * 0.03, z * 0.03) > 0.52 ? 0x68893f : 0x557334;
 
-      scene.background = new THREE.Color(mapCfg.skyTop);
-      scene.fog = new THREE.FogExp2(mapCfg.fogColor, 0.0065);
+          const yBot = Math.min(-3, h - 4);
+          const yLen = Math.max(1.0, h - yBot);
+          pushBox(x, yBot, z, STEP, yLen, STEP, hexToRgb(colHex, 0.04));
 
-      const groundGeo = new THREE.PlaneGeometry(180, 180, 16, 16);
-      groundGeo.rotateX(-Math.PI / 2);
-      const groundMat = new THREE.MeshStandardMaterial({
-        color: mapCfg.groundColor,
-        roughness: 0.9
-      });
-      const ground = new THREE.Mesh(groundGeo, groundMat);
-      ground.receiveShadow = true;
-      worldGroup.add(ground);
-
-      if (mapCfg.id === "pedra") {
-        const waterGeo = new THREE.CircleGeometry(22, 32);
-        waterGeo.rotateX(-Math.PI / 2);
-        const waterMat = new THREE.MeshStandardMaterial({
-          color: 0x2c6e8a,
-          roughness: 0.2,
-          metalness: 0.25
-        });
-        const water = new THREE.Mesh(waterGeo, waterMat);
-        water.position.set(0, mapCfg.waterLevel, 0);
-        water.receiveShadow = true;
-        worldGroup.add(water);
-      }
-
-      const treePositions =
-        mapCfg.id === "pedra"
-          ? [
-              [-22, 0, -24],
-              [24, 0, -22],
-              [-26, 0, 22],
-              [26, 0, 20],
-              [16, 0, -34],
-              [-18, 0, 34]
-            ]
-          : [
-              [-32, 0, -32],
-              [32, 0, -30],
-              [-34, 0, 24],
-              [34, 0, 24],
-              [0, 0, -30],
-              [-16, 0, 8],
-              [18, 0, 6]
-            ];
-
-      const trunkGeo = new THREE.BoxGeometry(1.1, 4.2, 1.1);
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.85 });
-      const crownGeo = new THREE.BoxGeometry(4.4, 3.6, 4.4);
-      const crownMat = new THREE.MeshStandardMaterial({
-        color: mapCfg.id === "pedra" ? 0x2f5a2e : 0x4d692c,
-        roughness: 0.8
-      });
-
-      for (const [tx, ty, tz] of treePositions) {
-        const tGroup = new THREE.Group();
-        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-        trunk.position.y = 2.1;
-        trunk.castShadow = true;
-        const crown = new THREE.Mesh(crownGeo, crownMat);
-        crown.position.y = 5.4;
-        crown.castShadow = true;
-        tGroup.add(trunk, crown);
-        tGroup.position.set(tx, ty, tz);
-        worldGroup.add(tGroup);
-      }
-
-      if (mapCfg.id === "monte" && Array.isArray(mapCfg.burrows)) {
-        const burrowGeo = new THREE.CylinderGeometry(0.95, 1.35, 0.45, 8);
-        const burrowMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95 });
-        const holeGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.5, 8);
-        const holeMat = new THREE.MeshBasicMaterial({ color: 0x120d0a });
-
-        mapCfg.burrows.forEach(([bx, by, bz], idx) => {
-          const bGroup = new THREE.Group();
-          const mound = new THREE.Mesh(burrowGeo, burrowMat);
-          mound.position.y = 0.2;
-          mound.receiveShadow = true;
-          const hole = new THREE.Mesh(holeGeo, holeMat);
-          hole.position.y = 0.22;
-          bGroup.add(mound, hole);
-          bGroup.position.set(bx, by, bz);
-          worldGroup.add(bGroup);
-          burrowsMeshes.push({ index: idx, pos: new THREE.Vector3(bx, by, bz) });
-        });
-      }
-    }
-
-    function populateEntities(mapCfg) {
-      if (mapCfg.id === "pedra") {
-        for (let i = 0; i < 16; i++) {
-          const ent = createVoxelAnimal("duck");
-          const angle = (i / 16) * Math.PI * 2;
-          const radius = 10 + (i % 4) * 5.5;
-          const yBase = 2.5 + (i % 3) * 1.4;
-          ent.root.position.set(Math.cos(angle) * radius, yBase, Math.sin(angle) * radius);
-          entitiesGroup.add(ent.root);
-          entities.push({
-            ...ent,
-            mode: "orbit",
-            points: 100,
-            prohibited: false,
-            angle,
-            radius,
-            yBase,
-            speed: 0.45 + (i % 3) * 0.12,
-            phase: i * 0.7
-          });
-        }
-
-        for (let i = 0; i < 2; i++) {
-          const ent = createVoxelAnimal("neblina");
-          ent.root.position.set(i === 0 ? -12 : 12, 5.2, -14);
-          entitiesGroup.add(ent.root);
-          entities.push({
-            ...ent,
-            mode: "orbit",
-            points: 250,
-            prohibited: false,
-            angle: i * Math.PI,
-            radius: 17,
-            yBase: 5.0,
-            speed: 0.72,
-            phase: i * 2.1
-          });
-        }
-
-        for (let i = 0; i < 2; i++) {
-          const ent = createVoxelAnimal("protected_bird");
-          ent.root.position.set(i === 0 ? 8 : -8, 3.2, 10);
-          entitiesGroup.add(ent.root);
-          entities.push({
-            ...ent,
-            mode: "orbit",
-            points: -150,
-            prohibited: true,
-            angle: i * 1.5,
-            radius: 12,
-            yBase: 3.1,
-            speed: 0.35,
-            phase: i
-          });
-        }
-      } else if (mapCfg.id === "monte") {
-        const totalBurrows = mapCfg.burrows.length;
-        for (let bIdx = 0; bIdx < totalBurrows; bIdx++) {
-          const bPos = mapCfg.burrows[bIdx];
-          for (let c = 0; c < 5; c++) {
-            const ent = createVoxelAnimal("rabbit");
-            const spreadAngle = (c / 5) * Math.PI * 2;
-            const startX = bPos[0] + Math.cos(spreadAngle) * 1.8;
-            const startZ = bPos[2] + Math.sin(spreadAngle) * 1.8;
-            ent.root.position.set(startX, 0, startZ);
-            entitiesGroup.add(ent.root);
-
-            entities.push({
-              ...ent,
-              mode: "roam",
-              points: 100,
-              prohibited: false,
-              currentBurrow: bIdx,
-              targetBurrow: null,
-              tunnelTimer: 0,
-              moveAngle: spreadAngle,
-              speed: 2.2 + (c % 3) * 0.45,
-              phase: bIdx * 5 + c
-            });
-          }
-        }
-
-        for (let m = 0; m < 5; m++) {
-          const ent = createVoxelAnimal("mole");
-          const ang = (m / 5) * Math.PI * 2 + 0.4;
-          ent.root.position.set(Math.cos(ang) * 18, 0, Math.sin(ang) * 18);
-          entitiesGroup.add(ent.root);
-          entities.push({
-            ...ent,
-            mode: "roam",
-            points: -120,
-            prohibited: true,
-            currentBurrow: m % totalBurrows,
-            targetBurrow: null,
-            tunnelTimer: 0,
-            moveAngle: ang,
-            speed: 1.5,
-            phase: m * 1.7
-          });
-        }
-      }
-    }
-
-    function sendRabbitToAnotherBurrow(ent) {
-      if (!activeMap || !Array.isArray(activeMap.burrows)) return;
-      const count = activeMap.burrows.length;
-      const candidates = [];
-      for (let i = 0; i < count; i++) {
-        if (i !== ent.currentBurrow) candidates.push(i);
-      }
-      const nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
-      ent.targetBurrow = nextIdx;
-      ent.mode = "burrowing";
-      ent.tunnelTimer = 1.15;
-      ent.root.visible = false;
-    }
-
-    function updateEntities(dt, elapsed) {
-      for (const ent of entities) {
-        if (ent.mode === "orbit") {
-          ent.angle += ent.speed * dt;
-          const nx = Math.cos(ent.angle) * ent.radius;
-          const nz = Math.sin(ent.angle) * ent.radius;
-          const ny = ent.yBase + Math.sin(elapsed * 2.2 + ent.phase) * 0.45;
-
-          const dx = -Math.sin(ent.angle);
-          const dz = Math.cos(ent.angle);
-          ent.root.position.set(nx, ny, nz);
-          ent.root.rotation.y = Math.atan2(dx, dz);
-
-          const flap = Math.sin(elapsed * 14 + ent.phase) * 0.55;
-          if (ent.parts.leftWing) ent.parts.leftWing.rotation.z = 0.35 + flap;
-          if (ent.parts.rightWing) ent.parts.rightWing.rotation.z = Math.PI - (0.35 + flap);
-          if (ent.parts.headGroup) {
-            ent.parts.headGroup.rotation.x = Math.sin(elapsed * 5 + ent.phase) * 0.12;
-          }
-        } else if (ent.mode === "burrowing") {
-          ent.tunnelTimer -= dt;
-          if (ent.tunnelTimer <= 0) {
-            const dest = activeMap.burrows[ent.targetBurrow];
-            ent.currentBurrow = ent.targetBurrow;
-            ent.targetBurrow = null;
-            ent.mode = "roam";
-            ent.moveAngle = Math.random() * Math.PI * 2;
-            ent.root.position.set(dest[0], 0, dest[2]);
-            ent.root.visible = true;
-          }
-        } else if (ent.mode === "roam") {
-          ent.moveAngle += Math.sin(elapsed * 1.8 + ent.phase) * 0.6 * dt;
-          const vx = Math.sin(ent.moveAngle) * ent.speed * dt;
-          const vz = Math.cos(ent.moveAngle) * ent.speed * dt;
-          ent.root.position.x += vx;
-          ent.root.position.z += vz;
-          ent.root.rotation.y = ent.moveAngle;
-
-          const distFromCenter = Math.hypot(ent.root.position.x, ent.root.position.z);
-          if (distFromCenter > 42 && ent.kind === "rabbit") {
-            sendRabbitToAnotherBurrow(ent);
+          // Rochedos com musgo
+          if (dRiv > rw + 3 && dRiv < rw + 22 && dTrail > 7 && hash2(x * 1.7, z) > 0.84) {
+            const ry = Math.max(0, h);
+            const rS = 3.0 + hash2(x, z) * 3.5;
+            pushBox(x, ry, z, rS, rS * 0.75, rS, hexToRgb(0x7c817d, 0.06));
+            pushBox(x + 0.4, ry + rS * 0.75, z, rS * 0.65, 0.45, rS * 0.65, hexToRgb(0x5d8237, 0.05));
           }
 
-          const stride = Math.sin(elapsed * 12 + ent.phase) * 0.55;
-          if (ent.parts.legs) {
-            ent.parts.legs.forEach((leg, idx) => {
-              leg.rotation.x = idx % 2 === 0 ? stride : -stride;
-            });
+          // Juncos junto à água
+          if (dRiv < rw + 1.5 && h > -1.8 && h < 1.6 && hash2(z, x * 2.3) > 0.74) {
+            const sh = 1.8 + hash2(x + 4, z) * 1.8;
+            pushBox(x, 0, z, 0.35, sh, 0.35, hexToRgb(0x4c6e2c, 0.05));
+            pushBox(x, sh, z, 0.5, 0.75, 0.5, hexToRgb(0x5c3721, 0.05));
           }
-          if (ent.parts.headGroup) {
-            ent.parts.headGroup.rotation.x = Math.cos(elapsed * 6 + ent.phase) * 0.14;
+
+          // Árvores em camadas
+          if (x % 21 === 0 && z % 21 === 0 && dRiv > rw + 9 && dTrail > 9 && h > 0.8 && hash2(x * 0.5, z * 0.5) > 0.42) {
+            const tx = x + (hash2(x, z) - 0.5) * 5;
+            const tz = z + (hash2(z, x) - 0.5) * 5;
+            const th = 6.5 + hash2(tx, tz) * 4.0;
+            pushBox(tx, h, tz, 1.7, th, 1.7, hexToRgb(0x5a3b22, 0.05));
+            const cHex = [0x395e27, 0x476e30, 0x2e4f1f][Math.floor(hash2(tx + 3, tz + 7) * 3)];
+            const by = h + th;
+            pushBox(tx, by, tz, 8.2, 2.4, 8.2, hexToRgb(cHex, 0.05));
+            pushBox(tx + 0.3, by + 2.4, tz - 0.2, 6.0, 2.4, 6.0, hexToRgb(cHex, 0.05));
+            pushBox(tx - 0.2, by + 4.8, tz + 0.2, 3.6, 1.8, 3.6, hexToRgb(cHex, 0.05));
+            trees += 1;
           }
         }
       }
-    }
 
-    function applyPost(index) {
-      if (!activeMap) return;
-      currentPostIndex = index;
-      const post = activeMap.posts[index];
-      camera.position.set(post.pos[0], post.pos[1], post.pos[2]);
+      // Espelho de água grande (1400x1400)
+      pushBox(0, -1.2, 0, 1400, 1.2, 1400, [0.18, 0.42, 0.50]);
 
-      const target = new THREE.Vector3(post.look[0], post.look[1], post.look[2]);
-      const dir = target.sub(camera.position).normalize();
-      yaw = Math.atan2(-dir.x, -dir.z);
-      pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.8, 0.8));
-      updateCameraRotation();
+      function makeBuf(data, target, usage = gl.STATIC_DRAW) {
+        const b = gl.createBuffer();
+        gl.bindBuffer(target, b);
+        gl.bufferData(target, data, usage);
+        return b;
+      }
 
-      document.getElementById("hud-post").textContent = `P${index + 1}`;
-      document.querySelectorAll(".post-btn").forEach((btn, i) => {
-        btn.classList.toggle("active", i === index);
-      });
-    }
+      const posBuf = makeBuf(new Float32Array(posArr), gl.ARRAY_BUFFER);
+      const normBuf = makeBuf(new Float32Array(normArr), gl.ARRAY_BUFFER);
+      const colBuf = makeBuf(new Float32Array(colArr), gl.ARRAY_BUFFER);
+      const idxBuf = makeBuf(new Uint32Array(idxArr), gl.ELEMENT_ARRAY_BUFFER);
 
-    function updateCameraRotation() {
-      const euler = new THREE.Euler(pitch, yaw, 0, "YXZ");
-      camera.quaternion.setFromEuler(euler);
-    }
+      infoEl.textContent = `Mapa carregado (${HALF * 2}×${HALF * 2}) · ${trees} árvores · Sem fauna`;
 
-    function buildPostButtons(mapCfg) {
-      const bar = document.getElementById("post-bar");
-      bar.innerHTML = "";
-      mapCfg.posts.forEach((p, idx) => {
+      const views = [
+        { name: "Panorâmica", pos: [95, 38, 175], look: [-8, 5, -35] },
+        { name: "Lagoa", pos: [-26, 8, 48], look: [8, 3, -45] },
+        { name: "Trilho", pos: [56, 12, 95], look: [-10, 4, -30] },
+        { name: "Encosta", pos: [-78, 30, -170], look: [12, 5, 10] }
+      ];
+
+      let eye = [...views[0].pos];
+      let yaw = 0, pitch = 0;
+
+      function setView(i) {
+        const v = views[i];
+        eye = [...v.pos];
+        const d = norm(sub(v.look, eye));
+        yaw = Math.atan2(-d[0], -d[2]);
+        pitch = Math.asin(Math.max(-0.85, Math.min(0.85, d[1])));
+        document.querySelectorAll("#cam-buttons button").forEach((b, idx) => b.classList.toggle("active", idx === i));
+      }
+
+      const camBar = document.getElementById("cam-buttons");
+      views.forEach((v, i) => {
         const btn = document.createElement("button");
-        btn.className = "post-btn" + (idx === 0 ? " active" : "");
-        btn.textContent = `P${idx + 1}`;
-        btn.title = p.name;
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          applyPost(idx);
-          showToast(p.name);
-        });
-        bar.appendChild(btn);
+        btn.textContent = v.name;
+        btn.onclick = () => setView(i);
+        camBar.appendChild(btn);
       });
-    }
+      setView(0);
 
-    function fireShot(ndcCoords = new THREE.Vector2(0, 0)) {
-      if (state.phase !== "playing") return;
-      state.shots += 1;
-
-      const raycaster = new THREE.Raycaster();
-      raycaster.setFromCamera(ndcCoords, camera);
-      const ray = raycaster.ray;
-
-      let bestEnt = null;
-      let bestDist = Infinity;
-      const tmpPos = new THREE.Vector3();
-
-      for (const ent of entities) {
-        if (!ent.root.visible) continue;
-        ent.root.getWorldPosition(tmpPos);
-        tmpPos.y += 0.35;
-        const dist = ray.origin.distanceTo(tmpPos);
-        const proj = ray.distanceSqToPoint(tmpPos);
-        const radiusSq = ent.hitRadius * ent.hitRadius;
-        if (proj <= radiusSq && dist < bestDist) {
-          bestDist = dist;
-          bestEnt = ent;
-        }
-      }
-
-      if (bestEnt) {
-        state.hits += 1;
-        state.score += bestEnt.points;
-        updateHud();
-
-        if (bestEnt.prohibited) {
-          showToast(`Penalização (${bestEnt.points} pts)`);
-        } else {
-          showToast(`Acertaste! +${bestEnt.points} pts`);
-        }
-
-        if (bestEnt.kind === "rabbit") {
-          sendRabbitToAnotherBurrow(bestEnt);
-        } else {
-          bestEnt.angle += Math.PI * 0.85;
-        }
-      } else {
-        showToast("Falhado");
-      }
-    }
-
-    function updateHud() {
-      document.getElementById("hud-score").textContent = `${state.score} pts`;
-      document.getElementById("hud-timer").textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
-    }
-
-    function startRound(mapId) {
-      selectedMapId = mapId;
-      activeMap = MAPS_CONFIG[mapId];
-      state = {
-        phase: "playing",
-        score: 0,
-        hits: 0,
-        shots: 0,
-        timeLeft: activeMap.duration
-      };
-
-      buildEnvironment(activeMap);
-      populateEntities(activeMap);
-      buildPostButtons(activeMap);
-      applyPost(0);
-      updateHud();
-
-      document.getElementById("hud-map-label").textContent = activeMap.name;
-      menuEl.classList.remove("active");
-      endModalEl.classList.remove("active");
-      hudEl.classList.add("active");
-      reticleEl.classList.add("active");
-    }
-
-    function finishRound() {
-      if (state.phase !== "playing") return;
-      state.phase = "ended";
-      reticleEl.classList.remove("active");
-      hudEl.classList.remove("active");
-
-      saveScore({
-        map: activeMap.name,
-        score: state.score,
-        hits: state.hits,
-        shots: state.shots,
-        date: new Date().toISOString()
-      });
-
-      const acc = state.shots > 0 ? Math.round((state.hits / state.shots) * 100) : 0;
-      document.getElementById("end-map-name").textContent = activeMap.name;
-      document.getElementById("end-score").textContent = `${state.score} pts`;
-      document.getElementById("end-stats").textContent =
-        `Acertos: ${state.hits}/${state.shots} (${acc}%)`;
-      endModalEl.classList.add("active");
-    }
-
-    function openMenu() {
-      state.phase = "menu";
-      hudEl.classList.remove("active");
-      reticleEl.classList.remove("active");
-      endModalEl.classList.remove("active");
-      renderRankingStrip();
-      menuEl.classList.add("active");
-    }
-
-    function initThree() {
-      const canvas = document.getElementById("game-canvas");
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-      scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 240);
-
-      const hemi = new THREE.HemisphereLight(0xfff6e0, 0x3b4d32, 0.95);
-      scene.add(hemi);
-
-      const sun = new THREE.DirectionalLight(0xfff0cc, 1.35);
-      sun.position.set(26, 42, 20);
-      sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
-      scene.add(sun);
-
-      worldGroup = new THREE.Group();
-      entitiesGroup = new THREE.Group();
-      scene.add(worldGroup, entitiesGroup);
-
-      activeMap = MAPS_CONFIG.pedra;
-      buildEnvironment(activeMap);
-      populateEntities(activeMap);
-      applyPost(0);
-
-      window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
-      canvas.addEventListener("pointerdown", (e) => {
-        if (state.phase !== "playing") return;
-        isDragging = true;
-        draggedDistance = 0;
-        pointerDownPos = { x: e.clientX, y: e.clientY };
-        lastPointerPos = { x: e.clientX, y: e.clientY };
-      });
-
+      let dragging = false, lx = 0, ly = 0;
+      const keys = {};
+      canvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
       window.addEventListener("pointermove", (e) => {
-        if (!isDragging || state.phase !== "playing") return;
-        const dx = e.clientX - lastPointerPos.x;
-        const dy = e.clientY - lastPointerPos.y;
-        draggedDistance += Math.hypot(dx, dy);
-        lastPointerPos = { x: e.clientX, y: e.clientY };
-
-        const sens = 0.0045;
-        yaw -= dx * sens;
-        pitch = THREE.MathUtils.clamp(pitch - dy * sens, -0.75, 0.85);
-        updateCameraRotation();
+        if (!dragging) return;
+        yaw -= (e.clientX - lx) * 0.004;
+        pitch = Math.max(-1.1, Math.min(1.1, pitch - (e.clientY - ly) * 0.004));
+        lx = e.clientX; ly = e.clientY;
       });
+      window.addEventListener("pointerup", () => { dragging = false; });
+      window.addEventListener("keydown", (e) => { keys[e.code] = true; });
+      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
-      window.addEventListener("pointerup", (e) => {
-        if (!isDragging) return;
-        isDragging = false;
-        if (state.phase === "playing" && draggedDistance < 10) {
-          const ndc = new THREE.Vector2(
-            (e.clientX / window.innerWidth) * 2 - 1,
-            -(e.clientY / window.innerHeight) * 2 + 1
-          );
-          fireShot(ndc);
-        }
-      });
-    }
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      resize();
+      window.addEventListener("resize", resize);
 
-    function bindUi() {
-      document.getElementById("btn-enter-menu").addEventListener("click", () => {
-        introEl.classList.add("hidden");
-        setTimeout(() => {
-          introEl.style.display = "none";
-          openMenu();
-        }, 450);
-      });
+      let last = performance.now();
+      function frame(now) {
+        requestAnimationFrame(frame);
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
 
-      document.querySelectorAll(".map-card").forEach((card) => {
-        card.addEventListener("click", () => {
-          document.querySelectorAll(".map-card").forEach((c) => c.classList.remove("selected"));
-          card.classList.add("selected");
-          selectedMapId = card.dataset.map;
-        });
-      });
+        const fwd = [Math.sin(yaw), 0, -Math.cos(yaw)];
+        const rgt = [Math.cos(yaw), 0, Math.sin(yaw)];
+        const spd = (keys["ShiftLeft"] || keys["ShiftRight"] ? 95 : 42) * dt;
 
-      document.getElementById("btn-start-hunt").addEventListener("click", () => {
-        startRound(selectedMapId);
-      });
+        if (keys["KeyW"] || keys["ArrowUp"]) { eye[0] += fwd[0]*spd; eye[2] += fwd[2]*spd; }
+        if (keys["KeyS"] || keys["ArrowDown"]) { eye[0] -= fwd[0]*spd; eye[2] -= fwd[2]*spd; }
+        if (keys["KeyD"] || keys["ArrowRight"]) { eye[0] += rgt[0]*spd; eye[2] += rgt[2]*spd; }
+        if (keys["KeyA"] || keys["ArrowLeft"]) { eye[0] -= rgt[0]*spd; eye[2] -= rgt[2]*spd; }
 
-      document.getElementById("btn-shoot").addEventListener("click", (e) => {
-        e.stopPropagation();
-        fireShot(new THREE.Vector2(0, 0));
-      });
+        const lookDir = [
+          Math.cos(pitch) * Math.sin(yaw),
+          Math.sin(pitch),
+          -Math.cos(pitch) * Math.cos(yaw)
+        ];
+        const target = [eye[0] + lookDir[0], eye[1] + lookDir[1], eye[2] + lookDir[2]];
 
-      document.getElementById("btn-menu").addEventListener("click", (e) => {
-        e.stopPropagation();
-        openMenu();
-      });
+        const proj = mat4Perspective((60 * Math.PI) / 180, canvas.width / canvas.height, 0.5, 1800);
+        const view = mat4LookAt(eye, target, [0, 1, 0]);
 
-      document.getElementById("btn-end-menu").addEventListener("click", () => {
-        openMenu();
-      });
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix4fv(uProj, false, proj);
+        gl.uniformMatrix4fv(uView, false, view);
 
-      document.getElementById("btn-end-retry").addEventListener("click", () => {
-        startRound(selectedMapId);
-      });
-    }
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
 
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min((now - lastTick) / 1000, 0.05);
-      lastTick = now;
-      const elapsed = now / 1000;
+        gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+        gl.enableVertexAttribArray(locNorm);
+        gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
 
-      updateEntities(dt, elapsed);
+        gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
+        gl.enableVertexAttribArray(locCol);
+        gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
 
-      if (state.phase === "playing") {
-        state.timeLeft -= dt;
-        updateHud();
-        if (state.timeLeft <= 0) {
-          finishRound();
-        }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+        gl.drawElements(gl.TRIANGLES, idxArr.length, gl.UNSIGNED_INT, 0);
       }
 
-      renderer.render(scene, camera);
-    }
-
-    initThree();
-    bindUi();
-    renderRankingStrip();
-    requestAnimationFrame(animate);
+      requestAnimationFrame(frame);
+    })();
   </script>
 </body>
 </html>
