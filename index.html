@@ -782,6 +782,14 @@ const POST_DEFS=[
  {id:4,pos:new THREE.Vector3(44,2.2,-16)},
  {id:5,pos:new THREE.Vector3(36,2.2,32)}
 ];
+const PENEDO_POSTS=[
+ {id:1,pos:new THREE.Vector3(-52,16,48)},
+ {id:2,pos:new THREE.Vector3(-26,17,52)},
+ {id:3,pos:new THREE.Vector3(0,18,54)},
+ {id:4,pos:new THREE.Vector3(26,17,52)},
+ {id:5,pos:new THREE.Vector3(52,16,48)}
+];
+function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:POST_DEFS;}
 
 const SCAR_X=-26, SCAR_Z=-52;
 const LAKE_X=18, LAKE_Z=-22;
@@ -846,6 +854,7 @@ function buildTerrainGrid(targetGroup,mode){
      h=-0.25+Math.sin(wx*0.05)*0.18;
      col=((gx+gz)&1)===0?cGrassB:cGrassA;
     }
+    if(wz>30){h=Math.max(h,Math.min(15,(wz-30)*0.62));col=smoothCurve>0.4?cPeak:col;}
    }else{
     const trail=Math.abs(Math.sin(wx*0.045)*18-wz);
     if(trail<3.2 && radial<58){
@@ -1066,7 +1075,8 @@ buildTerrainGrid(worldPenedoFurado,'penedofurado');
 addPostPlatforms(worldPenedoFurado);
 
 const penedoArch=new THREE.Group();
-penedoArch.position.set(0,0,-58);
+penedoArch.position.set(-84,0,-88);
+penedoArch.rotation.y=0.5;
 addVoxel(penedoArch,-6.5,5.2,0,6.5,10.4,8.5,mats.rock);
 addVoxel(penedoArch,6.5,5.2,0,6.5,10.4,8.5,mats.rock);
 addVoxel(penedoArch,0,11.6,0,19.5,3.2,8.5,mats.rock);
@@ -1082,6 +1092,15 @@ addVoxel(forestOutpost,0,3.95,0,7.4,0.45,6.2,mats.roof);
 addVoxel(forestOutpost,0,1.45,2.68,1.1,0.95,0.14,mats.windowGlow,false,false);
 worldPenedoFurado.add(forestOutpost);
 
+PENEDO_POSTS.forEach(pd=>{
+ const tower=new THREE.Group();tower.position.set(pd.pos.x,0,pd.pos.z);
+ addVoxel(tower,0,pd.pos.y/2-1,0,3.4,pd.pos.y,3.4,mats.rock);
+ addVoxel(tower,0,pd.pos.y-2.1,0,5.2,0.5,5.2,mats.postWood);
+ addVoxel(tower,-2.3,pd.pos.y-1.2,-2.3,0.28,1.8,0.28,mats.postWood);
+ addVoxel(tower,2.3,pd.pos.y-1.2,-2.3,0.28,1.8,0.28,mats.postWood);
+ addVoxel(tower,0,pd.pos.y+0.4,-1.2,5.6,0.35,3.4,mats.roof);
+ worldPenedoFurado.add(tower);
+});
 const batchPenedo=createInstancedFoliageBatch(worldPenedoFurado);
 for(let i=0;i<225;i++){
  const ang=i*2.39996;
@@ -1091,7 +1110,8 @@ for(let i=0;i<225;i++){
  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<13);
  const nearArch=Math.hypot(x,z+58)<18;
  const nearOutpost=Math.hypot(x-24,z+36)<8.5;
- if(!nearPost && !nearArch && !nearOutpost){
+ const inValley=z<-38&&z>-122&&Math.abs(x)<92;
+ if(!nearPost && !nearArch && !nearOutpost && !inValley){
   // Serra mista: pinheiros altos, castanheiros de outono, carvalhos e bétulas douradas
   const sp=[0,3,1,2,0,3][i%6];
   batchPenedo.addTree(x,z,0.94+((i%5)*0.16),i+19,sp);
@@ -1680,10 +1700,10 @@ function spawnPenedoAnimal(forcedSpec=null){
  ];
  const spec=forcedSpec||pool[Math.floor(Math.random()*pool.length)];
  const mesh=buildPenedoAnimalMesh(spec);
- const herdCenters=[[-38,-62],[-10,-76],[20,-66],[44,-84],[0,-56]];
+ const herdCenters=[[-42,-78],[-14,-92],[18,-82],[46,-98],[0,-70]];
  const hc=herdCenters[Math.floor(Math.random()*herdCenters.length)];
  mesh.position.set(hc[0]+(Math.random()-0.5)*22,0,hc[1]+(Math.random()-0.5)*16);
- const baseScale=(spec.scale||1)*1.85;
+ const baseScale=(spec.scale||1)*1.28;
  mesh.scale.setScalar(baseScale);
  // barra de vida por cima do animal
  let hpBar=null,hpFill=null;
@@ -1995,10 +2015,11 @@ function updateRulesPane(){
 function getPostCount(postId){return (postOccupants[postId]||[]).length;}
 
 function syncEntitiesToPosts(){
- const pDef=POST_DEFS.find(p=>p.id===activePostId)||POST_DEFS[0];
+ const defs=postDefs();
+ const pDef=defs.find(p=>p.id===activePostId)||defs[0];
  const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
  const offsetX=(mySlot<=0?-0.85:0.85);
- camera.position.set(pDef.pos.x+offsetX,currentMap==='penedofurado'?13.5:pDef.pos.y,pDef.pos.z+0.4);
+ camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
 
  activeAI.forEach(ai=>{
   const label=ai.userData.name;
@@ -2007,9 +2028,9 @@ function syncEntitiesToPosts(){
    const idxSlot=(postOccupants[pid]||[]).indexOf(label);
    if(idxSlot!==-1){foundPost=pid;slot=idxSlot;break;}
   }
-  const pd=POST_DEFS.find(p=>p.id===foundPost)||POST_DEFS[0];
+  const pd=defs.find(p=>p.id===foundPost)||defs[0];
   const sx=(slot<=0?-0.85:0.85);
-  ai.position.set(pd.pos.x+sx,0,pd.pos.z+0.5);
+  ai.position.set(pd.pos.x+sx,currentMap==='penedofurado'?pd.pos.y-2.2:0,pd.pos.z+0.5);
   ai.userData.postId=foundPost;
  });
 
@@ -2017,7 +2038,7 @@ function syncEntitiesToPosts(){
 }
 
 function facingYaw(postId){
- const pd=POST_DEFS.find(p=>p.id===postId)||POST_DEFS[0];
+ const pd=postDefs().find(p=>p.id===postId)||postDefs()[0];
  const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-88]:[0,2];
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
