@@ -376,6 +376,12 @@
           <button class="seg" id="optRight" type="button">Botões à direita</button>
           <button class="seg" id="optLeft" type="button">Botões à esquerda</button>
         </div>
+        <p class="optLabel">SENSIBILIDADE DO VOLANTE</p>
+        <div class="segRow">
+          <button class="seg" id="sensLow" type="button">Pouca</button>
+          <button class="seg" id="sensMid" type="button">Normal</button>
+          <button class="seg" id="sensHigh" type="button">Muita</button>
+        </div>
         <button class="bigBtn" id="btnStart" type="button">CORRER</button>
       </div>
     </div>
@@ -409,6 +415,12 @@
         <div class="segRow">
           <button class="seg" id="optRight2" type="button">Botões à direita</button>
           <button class="seg" id="optLeft2" type="button">Botões à esquerda</button>
+        </div>
+        <p class="optLabel">SENSIBILIDADE DO VOLANTE</p>
+        <div class="segRow">
+          <button class="seg" id="sensLow2" type="button">Pouca</button>
+          <button class="seg" id="sensMid2" type="button">Normal</button>
+          <button class="seg" id="sensHigh2" type="button">Muita</button>
         </div>
         <button class="bigBtn" id="btnResume" type="button">Continuar corrida</button>
         <button class="ghostBtn" id="btnRestart" type="button">Recomeçar corrida</button>
@@ -511,6 +523,29 @@
       onTap($("optRight2"), function () { setSide("right"); });
       onTap($("optLeft2"), function () { setSide("left"); });
       applySide();
+      /* ---------------- Preferência: sensibilidade do volante ---------------- */
+      var sens = "normal";
+      try { sens = localStorage.getItem("estoril_sens") || "normal"; } catch (e) {}
+      if (["pouca","normal","muita"].indexOf(sens) < 0) sens = "normal";
+      window.__estorilSensDiv = function () { return sens === "pouca" ? 6.8 : sens === "muita" ? 3.1 : 4.6; };
+      function applySens() {
+        [["sensLow","sensLow2","pouca"],["sensMid","sensMid2","normal"],["sensHigh","sensHigh2","muita"]].forEach(function (t) {
+          $(t[0]).classList.toggle("sel", sens === t[2]);
+          $(t[1]).classList.toggle("sel", sens === t[2]);
+        });
+      }
+      function setSens(v) {
+        sens = v;
+        try { localStorage.setItem("estoril_sens", v); } catch (e) {}
+        applySens();
+      }
+      onTap($("sensLow"), function () { setSens("pouca"); });
+      onTap($("sensMid"), function () { setSens("normal"); });
+      onTap($("sensHigh"), function () { setSens("muita"); });
+      onTap($("sensLow2"), function () { setSens("pouca"); });
+      onTap($("sensMid2"), function () { setSens("normal"); });
+      onTap($("sensHigh2"), function () { setSens("muita"); });
+      applySens();
       var rotateDismissed = false;
       onTap($("btnPlayAnyway"), function () {
         rotateDismissed = true;
@@ -1075,7 +1110,7 @@
       function currentSteer() {
         if (input.debugSteer != null) return input.debugSteer;
         var s = 0;
-        if (tilt.active) s = clamp((tilt.gx - tilt.base) / 4.6, -1, 1);
+        if (tilt.active) s = clamp((tilt.gx - tilt.base) / window.__estorilSensDiv(), -1, 1);
         if (input.dragging && Math.abs(input.dragSteer) > Math.abs(s)) s = input.dragSteer;
         if (input.keys["ArrowLeft"] || input.keys["KeyA"]) s = -1;
         if (input.keys["ArrowRight"] || input.keys["KeyD"]) s = 1;
@@ -1381,7 +1416,7 @@
         }
         $("cdHint").classList.toggle("show", raceState === "countdown");
         if (calibOn) {
-          $("calibWheel").style.transform = "rotate(" + (clamp(tilt.gx / 4.6, -1, 1) * 105) + "deg)";
+          $("calibWheel").style.transform = "rotate(" + (clamp(tilt.gx / window.__estorilSensDiv(), -1, 1) * 105) + "deg)";
         }
         renderer.render(scene, camera);
       }
