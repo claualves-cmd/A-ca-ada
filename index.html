@@ -2670,6 +2670,7 @@ function loop(now){
   camera.rotation.order='YXZ';
   camera.rotation.y=yaw;
   camera.rotation.x=pitch+cameraKick;
+  camera.rotation.z=0;
  }
 
  if(!fpsChecked&&playing){fpsAcc+=dt;fpsN++;if(fpsN>=150){fpsChecked=true;if(fpsAcc/fpsN>0.026){renderer.setPixelRatio(1);sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}
