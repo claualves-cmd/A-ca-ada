@@ -800,11 +800,11 @@
         g.computeVertexNormals();
         return new THREE.Mesh(g, mat);
       }
-      var kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex });
+      var kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, side: THREE.DoubleSide, roughness: 0.85 });
       kerbTex.repeat.set(1, 1);
-      world.add(ribbon(ROAD_HALF + 4.2, -0.03, new THREE.MeshStandardMaterial({ color: 0xcbb98f }), 1));
+      world.add(ribbon(ROAD_HALF + 4.2, -0.03, new THREE.MeshStandardMaterial({ color: 0xcbb98f, side: THREE.DoubleSide, roughness: 1 }), 1));
       world.add(ribbon(ROAD_HALF + 1.5, 0.0, kerbMat, 0.5));
-      world.add(ribbon(ROAD_HALF, 0.06, new THREE.MeshStandardMaterial({ map: roadTex }), 1));
+      world.add(ribbon(ROAD_HALF, 0.06, new THREE.MeshStandardMaterial({ map: roadTex, side: THREE.DoubleSide, roughness: 0.94 }), 1));
 
       // Linha de meta (xadrez) na amostra 0
       var startTex = canvasTex(64, 64, function (g) {
@@ -816,7 +816,7 @@
       var s0 = samples[0];
       var startLine = new THREE.Mesh(
         new THREE.PlaneGeometry(ROAD_HALF * 2, 4),
-        new THREE.MeshStandardMaterial({ map: startTex })
+        new THREE.MeshStandardMaterial({ map: startTex, side: THREE.DoubleSide, roughness: 0.9 })
       );
       startLine.rotation.x = -Math.PI / 2;
       startLine.rotation.z = -Math.atan2(s0.tan.x, s0.tan.z) + Math.PI / 2;
@@ -915,6 +915,48 @@
           g2.setAttribute("position", new THREE.Float32BufferAttribute(topArr, 3));
           g2.setIndex(topIdx); g2.computeVertexNormals();
           world.add(new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: 0xe8e8e8, side: THREE.DoubleSide, roughness: 0.8 })));
+        });
+      })();
+
+      // Bancadas do autódromo: bancadas em degraus com público e cobertura
+      (function grandstands() {
+        var crowdTex = canvasTex(256, 128, function (g) {
+          g.fillStyle = "#2a2f36"; g.fillRect(0, 0, 256, 128);
+          var cols = ["#e8e8e8", "#c22e22", "#2e6fc2", "#f5b921", "#1d7a3e", "#e8b48c", "#20242a"];
+          for (var y = 0; y < 16; y++) for (var x = 0; x < 42; x++) {
+            g.fillStyle = cols[(x * 7 + y * 13) % cols.length];
+            g.fillRect(x * 6 + 1, y * 8 + 2, 4, 5);
+          }
+        }, 3, 1);
+        [0.06, 0.30, 0.52, 0.74, 0.93].forEach(function (frac, si) {
+          var s = samples[Math.floor(NS * frac)];
+          var side = si % 2 === 0 ? 1 : -1;
+          var cx = s.pos.x + s.nor.x * side * (ROAD_HALF + 26);
+          var cz = s.pos.z + s.nor.z * side * (ROAD_HALF + 26);
+          var ang = Math.atan2(s.tan.x, s.tan.z) + Math.PI / 2;
+          var grp = new THREE.Group();
+          grp.position.set(cx, 0, cz); grp.rotation.y = ang;
+          for (var tier = 0; tier < 5; tier++) {
+            var step = new THREE.Mesh(
+              new THREE.BoxGeometry(56, 2.2, 3.4),
+              new THREE.MeshStandardMaterial({ map: crowdTex, roughness: 0.9 })
+            );
+            step.position.set(0, 1.4 + tier * 2.1, side * tier * 3.1);
+            step.castShadow = true; step.receiveShadow = true;
+            grp.add(step);
+          }
+          var back = new THREE.Mesh(new THREE.BoxGeometry(56, 13, 1.2),
+            new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.85 }));
+          back.position.set(0, 6.5, side * 16.5); back.castShadow = true; grp.add(back);
+          var roof = new THREE.Mesh(new THREE.BoxGeometry(60, 0.7, 20),
+            new THREE.MeshStandardMaterial({ color: 0xc22e22, roughness: 0.6, metalness: 0.2 }));
+          roof.position.set(0, 14.6, side * 7); roof.rotation.x = side * 0.1; roof.castShadow = true; grp.add(roof);
+          [-24, -8, 8, 24].forEach(function (px) {
+            var pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 14.6, 0.8),
+              new THREE.MeshStandardMaterial({ color: 0x9aa4ac, roughness: 0.4, metalness: 0.7 }));
+            pillar.position.set(px, 7.3, side * 15.4); grp.add(pillar);
+          });
+          world.add(grp);
         });
       })();
 
@@ -1113,7 +1155,7 @@
       }
       function syncMesh(c, dt) {
         c.mesh.position.set(c.x, 0.36, c.z);
-        c.mesh.rotation.set(0, c.heading, 0);
+        c.mesh.rotation.set(0, c.heading + Math.PI, 0);
         // inclinação da carroçaria ao virar / acelerar
         var roll = c.isPlayer ? -steerVis * clamp(c.speed / 40, 0, 1) * 0.07 : Math.sin(c.progress * 0.02 + c.seed) * 0.012;
         c.mesh.rotation.z = roll;
