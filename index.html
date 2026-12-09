@@ -1675,13 +1675,26 @@ function spawnPenedoAnimal(forcedSpec=null){
  ];
  const spec=forcedSpec||pool[Math.floor(Math.random()*pool.length)];
  const mesh=buildPenedoAnimalMesh(spec);
- const ang=Math.random()*Math.PI*2;
- const rad=18+Math.random()*48;
- mesh.position.set(Math.cos(ang)*rad,0,Math.sin(ang)*rad);
+ const herdCenters=[[-46,-78],[-12,-96],[24,-82],[52,-104],[0,-68]];
+ const hc=herdCenters[Math.floor(Math.random()*herdCenters.length)];
+ mesh.position.set(hc[0]+(Math.random()-0.5)*22,0,hc[1]+(Math.random()-0.5)*16);
+ const baseScale=(spec.scale||1)*1.55;
+ mesh.scale.setScalar(baseScale);
+ // barra de vida por cima do animal
+ let hpBar=null,hpFill=null;
+ if(spec.kind==='deer'){
+  hpBar=new THREE.Sprite(new THREE.SpriteMaterial({color:0x101812,depthTest:false,transparent:true,opacity:.82}));
+  hpBar.scale.set(2.5,0.34,1);hpBar.position.set(0,2.75,0);hpBar.renderOrder=9;
+  hpFill=new THREE.Sprite(new THREE.SpriteMaterial({color:0x52c48c,depthTest:false,transparent:true,opacity:.95}));
+  hpFill.center.set(0,0.5);hpFill.scale.set(2.34,0.22,1);hpFill.position.set(-1.17,2.75,0);hpFill.renderOrder=10;
+  mesh.add(hpBar);mesh.add(hpFill);
+ }
  Object.assign(mesh.userData,{
-  waypoint:new THREE.Vector3((Math.random()-0.5)*76,0,(Math.random()-0.5)*76),
-  pauseTimer:0.4+Math.random()*1.4,
-  phase:Math.random()*Math.PI*2
+  waypoint:new THREE.Vector3(mesh.position.x+(Math.random()-0.5)*26,0,mesh.position.z+(Math.random()-0.5)*18),
+  pauseTimer:0.4+Math.random()*2.4,
+  phase:Math.random()*Math.PI*2,
+  hp:100,hpFill,baseScale,
+  fleeUntil:0,fleeDir:new THREE.Vector3(1,0,0),wounded:false
  });
  scene.add(mesh);
  targets.push(mesh);
@@ -1694,32 +1707,55 @@ function seedPenedoPopulation(){
  spawnPenedoAnimal(PENEDO_SPECIES.lobo);
 }
 
+function spookPenedoHerd(fromPos){
+ const now=performance.now();
+ targets.forEach(ent=>{
+  if(!ent.visible||ent.userData.spec.kind==='forbidden'&&ent.userData.spec.sub!=='lobo')return;
+  const ud=ent.userData;
+  const away=new THREE.Vector3(ent.position.x-fromPos.x,0,ent.position.z-fromPos.z).normalize();
+  const lateral=new THREE.Vector3(-away.z,0,away.x).multiplyScalar((Math.random()-0.5)*1.4);
+  ud.fleeDir.copy(away.add(lateral).normalize());
+  ud.fleeUntil=now+3200+Math.random()*1600;
+ });
+}
 function stepPenedoEntities(dt,now){
  targets.forEach(ent=>{
   if(!ent.visible)return;
   const ud=ent.userData;
   const spec=ud.spec;
-  const dx=ud.waypoint.x-ent.position.x;
-  const dz=ud.waypoint.z-ent.position.z;
-  const dist=Math.hypot(dx,dz);
-
-  if(dist>1.2){
-   const spd=spec.speed*(ud.sprintMult||1);
-   ent.position.x+=(dx/dist)*spd*dt;
-   ent.position.z+=(dz/dist)*spd*dt;
-   const gallop=Math.sin(now*0.012+ud.phase);
-   ent.position.y=Math.abs(gallop)*0.26;
-   ent.rotation.z=gallop*0.055;
-   const bs=ud.spec.scale||1;ent.scale.set(bs,bs*(0.97+Math.abs(gallop)*0.05),bs);
-   ent.rotation.y=Math.atan2(-dz,dx);
+  const fleeing=now<ud.fleeUntil;
+  let dx,dz,spd;
+  if(fleeing){
+   dx=ud.fleeDir.x;dz=ud.fleeDir.z;
+   spd=spec.speed*5.2*(ud.wounded?1.15:1);
+   if(ent.position.x>92||ent.position.x<-92)ud.fleeDir.x*=-1;
+   if(ent.position.z>-38||ent.position.z<-132)ud.fleeDir.z*=-1;
   }else{
-   ud.pauseTimer-=dt;
-   if(ud.pauseTimer<=0){
-    ud.waypoint.set((Math.random()-0.5)*82,0,(Math.random()-0.5)*82);
-    ud.pauseTimer=0.6+Math.random()*1.8;
-    ud.sprintMult=0.85+Math.random()*0.55;
+   dx=ud.waypoint.x-ent.position.x;
+   dz=ud.waypoint.z-ent.position.z;
+   const dist=Math.hypot(dx,dz);
+   if(dist<=1.4){
+    ud.pauseTimer-=dt;
+    ent.position.y=0;ent.rotation.z=Math.sin(now*0.0016+ud.phase)*0.05;
+    if(ud.pauseTimer<=0){
+     ud.waypoint.set(
+      THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*34,-82,82),0,
+      THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*24,-124,-52));
+     ud.pauseTimer=1.2+Math.random()*3.2;
+    }
+    return;
    }
+   dx/=dist;dz/=dist;
+   spd=spec.speed*0.42;
   }
+  ent.position.x+=dx*spd*dt;
+  ent.position.z+=dz*spd*dt;
+  const gallop=Math.sin(now*(fleeing?0.02:0.008)+ud.phase);
+  ent.position.y=Math.abs(gallop)*(fleeing?0.42:0.1);
+  ent.rotation.z=gallop*(fleeing?0.09:0.03);
+  const bs=ud.baseScale||spec.scale||1;
+  ent.scale.set(bs,bs*(0.97+Math.abs(gallop)*0.05),bs);
+  ent.rotation.y=Math.atan2(-dz,dx);
  });
 }
 
@@ -1939,7 +1975,7 @@ function updateRulesPane(){
    <b>Reserva do Penedo Furado (Grande Caça na Serra · 120s):</b><br>
    • <b>Corça da Serra:</b> +20 pts · <b>Veado-Vermelho:</b> +35 pts · <b>Javali do Penedo:</b> +45 pts<br>
    • <b>Espécie Protegida:</b> <b>Lobo Ibérico (−35 pts)</b> — não abatas o lobo!<br>
-   • Usa o botão <b>MIRA 2.2X</b> (ou tecla <b>Z</b>) para ampliar à distância nas encostas.
+   • Estás num posto alto da serra e a presa pasta longe no vale: usa a <b>MIRA 2.2X</b> (ou tecla <b>Z</b>).<br>• <b>Tiro vital</b> (cabeça/coração) mata logo e dá +15. Tiro ao corpo tira meia barra de vida e o animal foge ferido e rápido — acaba-o em corrida, a adiantar a mira!
   `;
  }else{
   pane.innerHTML=`
@@ -1957,7 +1993,7 @@ function syncEntitiesToPosts(){
  const pDef=POST_DEFS.find(p=>p.id===activePostId)||POST_DEFS[0];
  const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
  const offsetX=(mySlot<=0?-0.85:0.85);
- camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
+ camera.position.set(pDef.pos.x+offsetX,currentMap==='penedofurado'?13.5:pDef.pos.y,pDef.pos.z+0.4);
 
  activeAI.forEach(ai=>{
   const label=ai.userData.name;
@@ -1977,7 +2013,7 @@ function syncEntitiesToPosts(){
 
 function facingYaw(postId){
  const pd=POST_DEFS.find(p=>p.id===postId)||POST_DEFS[0];
- const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-34]:[0,2];
+ const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-88]:[0,2];
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
 function selectPost(postId){
@@ -1993,7 +2029,7 @@ function selectPost(postId){
  postOccupants[postId].push('PLAYER');
  activePostId=postId;
  yaw=targetYaw=facingYaw(postId);
- pitch=targetPitch=currentMap==='pedra'?0.16:0.02;
+ pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.07:0.02;
  syncEntitiesToPosts();
  say('POSTO '+postId+' ATIVO');
 }
@@ -2056,7 +2092,7 @@ function stepAIHunters(dt,now){
 
   if(!aiJammed && ai.userData.shotTimer<=0){
    ai.userData.shotTimer=3.5+Math.random()*3.0;
-   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<0.58){
+   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<(currentMap==='penedofurado'?0.34:0.58)){
     const pick=ai.userData.currentTarget;
     ai.userData.score+=pick.userData.spec.pts;
     if(pick.userData.spec.jamsOthers){
@@ -2068,7 +2104,7 @@ function stepAIHunters(dt,now){
      remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
     }
     triggerHitReaction(pick);
-    if(currentMap==='penedofurado' && targets.length<11)spawnPenedoAnimal();
+    if(currentMap==='penedofurado'){spookPenedoHerd(ai.position);if(targets.length<11)setTimeout(()=>{if(currentMap==='penedofurado')spawnPenedoAnimal();},2600);}
     ai.userData.currentTarget=null;
     updateHUD();
     checkMonteBrancoDepleted();
@@ -2395,7 +2431,8 @@ function shoot(){
 
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const visibleTargets=targets.filter(t=>t.visible);
- const hits=raycaster.intersectObjects(visibleTargets,true);
+ const hits=raycaster.intersectObjects(visibleTargets,true).filter(h=>h.object.type!=='Sprite');
+ if(currentMap==='penedofurado')spookPenedoHerd(camera.position);
  if(hits.length){
   let obj=hits[0].object;
   while(obj.parent && !targets.includes(obj))obj=obj.parent;
@@ -2405,9 +2442,37 @@ function shoot(){
    const good=spec.pts>0;
    streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
    const comboBonus=(good&&streak>0&&streak%4===0)?10:0;
-   playerScore+=spec.pts+comboBonus;
+   // Penedo Furado: zonas vitais e barra de vida
+   let vital=false,woundedOnly=false;
+   if(currentMap==='penedofurado'&&spec.kind==='deer'){
+    const local=obj.worldToLocal(hits[0].point.clone());
+    const headHit=spec.boar?(local.x>0.62&&local.y>0.3):(local.x>0.5&&local.y>1.18);
+    const heartHit=local.x>0.18&&local.x<0.78&&local.y>0.5&&local.y<1.08;
+    vital=headHit||heartHit;
+    if(!vital){
+     obj.userData.hp=Math.max(0,(obj.userData.hp??100)-50);
+     if(obj.userData.hpFill){
+      obj.userData.hpFill.scale.x=2.34*obj.userData.hp/100;
+      obj.userData.hpFill.material.color.set(obj.userData.hp>50?0x52c48c:0xe8a838);
+     }
+     woundedOnly=obj.userData.hp>0;
+     obj.userData.wounded=true;
+     obj.userData.fleeUntil=performance.now()+5200;
+    }
+   }
+   if(woundedOnly){
+    showHitmarker(false);
+    scorePopup('FERIDO · -50% VIDA',false);
+    say(spec.label+' FERIDO! ACABA-O ANTES QUE FUJA!',1400);
+    tone(330,0.16,'triangle',0.12);
+    updateCombo();updateHUD();
+    if(clipAmmo===0&&(currentMap==='treino'||reserveAmmo>0))startReload();
+    return;
+   }
+   const vitalBonus=vital?15:0;
+   playerScore+=spec.pts+vitalBonus+comboBonus;
    showHitmarker(!good);
-   scorePopup((spec.pts>0?'+':'')+spec.pts+(comboBonus?'  BÓNUS +10':''),!good);
+   scorePopup((vital?'TIRO VITAL ':'')+(spec.pts>0?'+':'')+(spec.pts+vitalBonus)+(comboBonus?'  BÓNUS +10':''),!good);
    updateCombo();
    if(navigator.vibrate)navigator.vibrate(good?18:[35,40,35]);
 
@@ -2418,7 +2483,7 @@ function shoot(){
      aiAimBlockedUntil=performance.now()+3500;
      say(spec.label+' +'+spec.pts+' · MIRA DOS RIVAIS INIBIDA!',1350);
     }else{
-     say(spec.label+' +'+spec.pts+' PTS!');
+     say(vital?('🎯 TIRO VITAL · '+spec.label+' +'+(spec.pts+15)+' PTS!'):(spec.label+' +'+spec.pts+' PTS!'),vital?1500:1050);
     }
     if(spec.kind==='rabbit' && currentMap==='montebranco'){
      remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
@@ -2433,7 +2498,7 @@ function shoot(){
    triggerHitReaction(obj);
 
    if(currentMap==='pedra' && targets.length<8)spawnFlock(4);
-   if(currentMap==='penedofurado' && targets.length<11)spawnPenedoAnimal();
+   if(currentMap==='penedofurado' && targets.length<11)setTimeout(()=>{if(currentMap==='penedofurado')spawnPenedoAnimal();},2600);
    checkMonteBrancoDepleted();
   }
  }
@@ -2549,7 +2614,7 @@ function resetRound(){
 
  activePostId=1;
  yaw=targetYaw=facingYaw(activePostId);
- pitch=targetPitch=currentMap==='pedra'?0.16:0.02;
+ pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.07:0.02;
  shotsFired=0;shotsHit=0;streak=0;bestStreak=0;updateCombo();
  syncEntitiesToPosts();
  updateHUD();
