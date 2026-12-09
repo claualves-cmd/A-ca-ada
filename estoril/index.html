@@ -144,15 +144,15 @@
       #btnBrake { height: 74px; font-size: 17px; background: linear-gradient(180deg, #c22e22, #8f1d14); }
       #btnGas { height: 108px; font-size: 19px; background: linear-gradient(180deg, #35b963, #1d7a3e); }
       #pedals.right #btnGas { right: 14px; bottom: calc(14px + var(--bottom-pad)); }
-      #pedals.right #btnBrake { right: 14px; bottom: calc(134px + var(--bottom-pad)); }
+      #pedals.right #btnBrake { left: 14px; bottom: calc(14px + var(--bottom-pad)); }
       #pedals.left #btnGas { left: 14px; bottom: calc(14px + var(--bottom-pad)); }
-      #pedals.left #btnBrake { left: 14px; bottom: calc(134px + var(--bottom-pad)); }
+      #pedals.left #btnBrake { right: 14px; bottom: calc(14px + var(--bottom-pad)); }
       .pedal.pressed { filter: brightness(1.35); }
       @media (max-height: 430px) {
         #btnBrake { height: 64px; }
         #btnGas { height: 96px; }
         .pedal { width: 110px; }
-        #pedals.right #btnBrake, #pedals.left #btnBrake { bottom: calc(122px + var(--bottom-pad)); }
+        #pedals.right #btnBrake, #pedals.left #btnBrake { bottom: calc(14px + var(--bottom-pad)); }
       }
 
       /* ---------- Ecrãs (início / pausa / fim) ---------- */
@@ -280,15 +280,17 @@
         #scrEnd #finalBest { margin-top: 6px; font-size: 14px; }
         #scrEnd .bigBtn { min-height: 52px; margin-top: 8px; }
         #pedals .pedal { transform-origin: 0 0; transform: rotate(90deg); }
-        #pedals.right .pedal { top: calc(100vh - 132px - env(safe-area-inset-bottom, 0px)); }
-        #pedals.left .pedal { top: calc(14px + env(safe-area-inset-top, 0px)); }
+        #pedals.right #btnGas { top: calc(100vh - 132px - env(safe-area-inset-bottom, 0px)); }
+        #pedals.right #btnBrake { top: calc(14px + env(safe-area-inset-top, 0px)); }
+        #pedals.left #btnGas { top: calc(14px + env(safe-area-inset-top, 0px)); }
+        #pedals.left #btnBrake { top: calc(100vh - 132px - env(safe-area-inset-bottom, 0px)); }
         #pedals.left #btnGas, #pedals.right #btnGas { left: calc(122px + env(safe-area-inset-left, 0px)); right: auto; bottom: auto; }
-        #pedals.left #btnBrake, #pedals.right #btnBrake { left: calc(208px + env(safe-area-inset-left, 0px)); right: auto; bottom: auto; }
+        #pedals.left #btnBrake, #pedals.right #btnBrake { left: calc(122px + env(safe-area-inset-left, 0px)); right: auto; bottom: auto; }
       }
       @media (orientation: portrait) and (max-width: 430px) {
         #pedals.left #btnGas, #pedals.right #btnGas { height: 96px; left: calc(110px + env(safe-area-inset-left, 0px)); }
-        #pedals.left #btnBrake, #pedals.right #btnBrake { height: 64px; left: calc(186px + env(safe-area-inset-left, 0px)); }
-        #pedals.right .pedal { top: calc(100vh - 124px - env(safe-area-inset-bottom, 0px)); }
+        #pedals.left #btnBrake, #pedals.right #btnBrake { height: 96px; left: calc(110px + env(safe-area-inset-left, 0px)); }
+        #pedals.right #btnGas, #pedals.left #btnBrake { top: calc(100vh - 124px - env(safe-area-inset-bottom, 0px)); }
       }
 
       /* ---------- Ecrãs baixos (telemóvel deitado) ----------
@@ -368,7 +370,7 @@
       <div class="card">
         <div class="flag"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <h1>Autódromo do Estoril</h1>
-        <p class="sub">O teu carro é o <b style="color:#ff6a5e">vermelho</b>, já na grelha de partida. 8 carros, 3 voltas. Inclina o telemóvel como um volante para virar — os botões são só para acelerar e travar.</p>
+        <p class="sub">O teu carro é o <b style="color:#ff6a5e">vermelho</b>, já na grelha de partida. 8 carros, 3 voltas. Inclina o telemóvel como um volante para virar — um botão de cada lado: acelerar e travar.</p>
         <p class="optLabel">LADO DOS BOTÕES</p>
         <div class="segRow">
           <button class="seg" id="optRight" type="button">Botões à direita</button>
@@ -775,13 +777,13 @@
       // Bancada principal + edifício das boxes junto à reta da meta
       (function buildings() {
         var gs = samples[Math.floor(NS * 0.97)];
-        var bx = gs.pos.x + gs.nor.x * 34, bz = gs.pos.z + gs.nor.z * 34;
-        var ang = Math.atan2(gs.tan.x, gs.tan.z);
-        var stand = new THREE.Mesh(new THREE.BoxGeometry(90, 13, 12), new THREE.MeshLambertMaterial({ map: seatsTex }));
+        var bx = gs.pos.x + gs.nor.x * 46, bz = gs.pos.z + gs.nor.z * 46;
+        var ang = Math.atan2(gs.tan.x, gs.tan.z) + Math.PI / 2;
+        var stand = new THREE.Mesh(new THREE.BoxGeometry(64, 13, 12), new THREE.MeshLambertMaterial({ map: seatsTex }));
         stand.position.set(bx, 6.5, bz); stand.rotation.y = ang; world.add(stand);
-        box(96, 2.5, 16, 0xe8e8e8, bx, 14.2, bz, ang);
-        box(70, 7, 10, 0xd9d4c8, gs.pos.x - gs.nor.x * 30, 3.5, gs.pos.z - gs.nor.z * 30, ang);
-        box(70, 1.6, 12, 0x2e6fc2, gs.pos.x - gs.nor.x * 30, 7.6, gs.pos.z - gs.nor.z * 30, ang);
+        box(70, 2.5, 16, 0xe8e8e8, bx, 14.2, bz, ang);
+        box(56, 7, 10, 0xd9d4c8, gs.pos.x - gs.nor.x * 42, 3.5, gs.pos.z - gs.nor.z * 42, ang);
+        box(56, 1.6, 12, 0x2e6fc2, gs.pos.x - gs.nor.x * 42, 7.6, gs.pos.z - gs.nor.z * 42, ang);
         // Pórtico da meta
         var p1x = s0.pos.x + s0.nor.x * (ROAD_HALF + 1), p1z = s0.pos.z + s0.nor.z * (ROAD_HALF + 1);
         var p2x = s0.pos.x - s0.nor.x * (ROAD_HALF + 1), p2z = s0.pos.z - s0.nor.z * (ROAD_HALF + 1);
