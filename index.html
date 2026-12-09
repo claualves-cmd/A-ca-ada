@@ -1704,9 +1704,9 @@ function spawnPenedoAnimal(forcedSpec=null){
  let hpBar=null,hpFill=null;
  if(spec.kind==='deer'){
   hpBar=new THREE.Sprite(new THREE.SpriteMaterial({color:0x101812,depthTest:false,transparent:true,opacity:.82}));
-  hpBar.scale.set(2.5,0.34,1);hpBar.position.set(0,2.75,0);hpBar.renderOrder=9;
+  hpBar.scale.set(1.55/baseScale,0.2/baseScale,1);hpBar.position.set(0,2.5,0);hpBar.renderOrder=9;
   hpFill=new THREE.Sprite(new THREE.SpriteMaterial({color:0x52c48c,depthTest:false,transparent:true,opacity:.95}));
-  hpFill.center.set(0,0.5);hpFill.scale.set(2.34,0.22,1);hpFill.position.set(-1.17,2.75,0);hpFill.renderOrder=10;
+  hpFill.center.set(0,0.5);hpFill.scale.set(1.45/baseScale,0.13/baseScale,1);hpFill.position.set(-0.725/baseScale,2.5,0);hpFill.renderOrder=10;
   mesh.add(hpBar);mesh.add(hpFill);
  }
  Object.assign(mesh.userData,{
@@ -1729,13 +1729,13 @@ function seedPenedoPopulation(){
 
 function spookPenedoHerd(fromPos){
  const now=performance.now();
+ const side=Math.random()<0.5?-1:1;
  targets.forEach(ent=>{
-  if(!ent.visible||ent.userData.spec.kind==='forbidden'&&ent.userData.spec.sub!=='lobo')return;
+  if(!ent.visible)return;
   const ud=ent.userData;
-  const away=new THREE.Vector3(ent.position.x-fromPos.x,0,ent.position.z-fromPos.z).normalize();
-  const lateral=new THREE.Vector3(-away.z,0,away.x).multiplyScalar((Math.random()-0.5)*1.4);
-  ud.fleeDir.copy(away.add(lateral).normalize());
-  ud.fleeUntil=now+3200+Math.random()*1600;
+  const dir=ent.position.x>62?-1:ent.position.x<-62?1:side;
+  ud.fleeDir.set(dir,0,(Math.random()-0.5)*0.35).normalize();
+  ud.fleeUntil=now+3000+Math.random()*1500;
  });
 }
 function stepPenedoEntities(dt,now){
@@ -1747,9 +1747,12 @@ function stepPenedoEntities(dt,now){
   let dx,dz,spd;
   if(fleeing){
    dx=ud.fleeDir.x;dz=ud.fleeDir.z;
-   spd=spec.speed*5.2*(ud.wounded?1.15:1);
-   if(ent.position.x>92||ent.position.x<-92)ud.fleeDir.x*=-1;
-   if(ent.position.z>-40||ent.position.z<-112)ud.fleeDir.z*=-1;
+   spd=spec.speed*4.6*(ud.wounded?1.15:1);
+   if(ent.position.x>80)ud.fleeDir.x=-Math.abs(ud.fleeDir.x);
+   if(ent.position.x<-80)ud.fleeDir.x=Math.abs(ud.fleeDir.x);
+   ud.fleeDir.z+=((-84-ent.position.z)*0.004-ud.fleeDir.z)*dt*1.6;
+   const fl=Math.hypot(ud.fleeDir.x,ud.fleeDir.z)||1;
+   dx=ud.fleeDir.x/fl;dz=ud.fleeDir.z/fl;
   }else{
    dx=ud.waypoint.x-ent.position.x;
    dz=ud.waypoint.z-ent.position.z;
@@ -1770,12 +1773,16 @@ function stepPenedoEntities(dt,now){
   }
   ent.position.x+=dx*spd*dt;
   ent.position.z+=dz*spd*dt;
-  const gallop=Math.sin(now*(fleeing?0.02:0.008)+ud.phase);
-  ent.position.y=Math.abs(gallop)*(fleeing?0.42:0.1);
-  ent.rotation.z=gallop*(fleeing?0.09:0.03);
+  const gallop=Math.sin(now*(fleeing?0.011:0.005)+ud.phase);
+  ent.position.y=Math.abs(gallop)*(fleeing?0.16:0.04);
+  ent.rotation.z=gallop*(fleeing?0.025:0.01);
   const bs=ud.baseScale||spec.scale||1;
-  ent.scale.set(bs,bs*(0.97+Math.abs(gallop)*0.05),bs);
-  ent.rotation.y=Math.atan2(-dz,dx);
+  ent.scale.set(bs,bs,bs);
+  const targetRot=Math.atan2(-dz,dx);
+  let dr=targetRot-ent.rotation.y;
+  while(dr>Math.PI)dr-=Math.PI*2;
+  while(dr<-Math.PI)dr+=Math.PI*2;
+  ent.rotation.y+=dr*Math.min(1,dt*3.2);
  });
 }
 
@@ -2473,7 +2480,7 @@ function shoot(){
     if(!vital){
      obj.userData.hp=Math.max(0,(obj.userData.hp??100)-50);
      if(obj.userData.hpFill){
-      obj.userData.hpFill.scale.x=2.34*obj.userData.hp/100;
+      obj.userData.hpFill.scale.x=(1.45/obj.userData.baseScale)*obj.userData.hp/100;
       obj.userData.hpFill.material.color.set(obj.userData.hp>50?0x52c48c:0xe8a838);
      }
      woundedOnly=obj.userData.hp>0;
