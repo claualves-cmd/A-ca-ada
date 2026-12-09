@@ -777,13 +777,13 @@
       // Bancada principal + edifício das boxes junto à reta da meta
       (function buildings() {
         var gs = samples[Math.floor(NS * 0.97)];
-        var bx = gs.pos.x + gs.nor.x * 46, bz = gs.pos.z + gs.nor.z * 46;
+        var bx = gs.pos.x - gs.nor.x * 78, bz = gs.pos.z - gs.nor.z * 78;
         var ang = Math.atan2(gs.tan.x, gs.tan.z) + Math.PI / 2;
         var stand = new THREE.Mesh(new THREE.BoxGeometry(64, 13, 12), new THREE.MeshLambertMaterial({ map: seatsTex }));
         stand.position.set(bx, 6.5, bz); stand.rotation.y = ang; world.add(stand);
         box(70, 2.5, 16, 0xe8e8e8, bx, 14.2, bz, ang);
-        box(56, 7, 10, 0xd9d4c8, gs.pos.x - gs.nor.x * 42, 3.5, gs.pos.z - gs.nor.z * 42, ang);
-        box(56, 1.6, 12, 0x2e6fc2, gs.pos.x - gs.nor.x * 42, 7.6, gs.pos.z - gs.nor.z * 42, ang);
+        box(44, 7, 10, 0xd9d4c8, gs.pos.x + gs.nor.x * 70, 3.5, gs.pos.z + gs.nor.z * 70, ang);
+        box(44, 1.6, 12, 0x2e6fc2, gs.pos.x + gs.nor.x * 70, 7.6, gs.pos.z + gs.nor.z * 70, ang);
         // Pórtico da meta
         var p1x = s0.pos.x + s0.nor.x * (ROAD_HALF + 1), p1z = s0.pos.z + s0.nor.z * (ROAD_HALF + 1);
         var p2x = s0.pos.x - s0.nor.x * (ROAD_HALF + 1), p2z = s0.pos.z - s0.nor.z * (ROAD_HALF + 1);
