@@ -139,8 +139,8 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 }
 
 /* ================= INTRO CINEMATOGRÁFICA ESTILO HOLLYWOOD ================= */
-#introScreen{
- position:fixed;inset:0;z-index:20;
+#introScreen{z-index:30;
+ position:fixed;inset:0;z-index:30;
  display:flex;flex-direction:column;justify-content:space-between;
  pointer-events:auto;
  background:radial-gradient(ellipse at 50% 42%,rgba(12,24,19,.18) 0%,rgba(4,9,7,.78) 72%,rgba(2,5,4,.96) 100%);
@@ -322,6 +322,14 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 }
 #overlay button.primary:active{transform:scale(.98);background:#b37c2f}
 @media(max-width:640px){
+ #top{left:8px;right:8px;top:8px;gap:5px}
+ #top>.panel:first-child{max-width:31vw;padding:8px 9px}
+ .brand{white-space:normal;line-height:1.25}
+ #hudModeSub{display:none}
+ .stat{min-width:42px!important;padding:8px 6px}
+ #extraStatBox{display:none}
+ #overlay .card{max-height:94dvh;padding:16px 14px}
+ #overlay h1{font-size:18px}
  .brand{font-size:12px}.stats{gap:4px}.stat{min-width:48px}.stat b{font-size:17px}.stat small{font-size:10px}button.ctrl{font-size:13px;padding:11px 13px}.reserveMeta{font-size:11px}.boxPane{font-size:12.5px}
  #hint{bottom:112px;font-size:10px}
  #posts{grid-template-columns:repeat(5,32px);gap:4px}
@@ -524,7 +532,7 @@ const root=document.getElementById('game');
 const scene=new THREE.Scene();
 const skyFogColor=new THREE.Color(0xa6c6e0);
 scene.background=new THREE.Color(0x9fc7e8);
-scene.fog=new THREE.Fog(0xb9d2e4,95,330);
+scene.fog=new THREE.Fog(0xb9d2e4,120,430);
 
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.08,460);
 scene.add(camera);
@@ -550,7 +558,7 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(420,24,14),new THREE.Shade
 }));
 scene.add(skyDome);
 const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(17,32),new THREE.MeshBasicMaterial({color:0xfff0bd,fog:false,transparent:true,opacity:.95}));
-sunDisc.position.set(-210,190,150);sunDisc.lookAt(0,0,0);scene.add(sunDisc);
+sunDisc.position.set(-150,175,-270);sunDisc.lookAt(0,0,0);scene.add(sunDisc);
 const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92});
 const clouds=[];
 for(let i=0;i<14;i++){
@@ -562,13 +570,13 @@ for(let i=0;i<14;i++){
   m.scale.set(7+Math.random()*8,2.2+Math.random()*1.6,5+Math.random()*4);
   cl.add(m);
  }
- cl.position.set(Math.random()*420-210,62+Math.random()*36,Math.random()*420-210);
+ cl.position.set(Math.random()*360-180,46+Math.random()*26,Math.random()*300-210);
  scene.add(cl);clouds.push(cl);
 }
 const mountainMat=new THREE.MeshStandardMaterial({color:0x5f7d8c,roughness:1});
 const snowMat=new THREE.MeshStandardMaterial({color:0xeef4f6,roughness:.9});
 for(let i=0;i<16;i++){
- const a=i/16*Math.PI*2+0.18,dist=255+((i*53)%55),h=42+((i*37)%46);
+ const a=i/16*Math.PI*2+0.18,dist=185+((i*53)%45),h=48+((i*37)%52);
  const mt=new THREE.Mesh(new THREE.ConeGeometry(46+((i*29)%34),h,5),mountainMat);
  mt.position.set(Math.cos(a)*dist,h/2-4,Math.sin(a)*dist);mt.rotation.y=a;scene.add(mt);
  const cap=new THREE.Mesh(new THREE.ConeGeometry(15,h*0.3,5),snowMat);
@@ -893,7 +901,7 @@ for(let i=0;i<155;i++){
  const rad=46+((i*17)%74);
  const x=Math.cos(ang)*rad;
  const z=Math.sin(ang)*rad;
- const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<13);
  if(!nearPost){
   const sp=[0,1,2,3][i%4];
   batchTreino.addTree(x,z,0.88+((i%4)*0.15),i+11,sp);
@@ -955,10 +963,10 @@ worldPedra.add(cabin);
 const batchPedra=createInstancedFoliageBatch(worldPedra);
 for(let i=0;i<245;i++){
  const ang=i*2.39996;
- const rad=15+((i*17)%96);
+ const rad=30+((i*17)%82);
  const x=Math.cos(ang)*rad;
  const z=Math.sin(ang)*rad;
- const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<13);
  const inLake=Math.hypot(x-LAKE_X,z-LAKE_Z)<25;
  const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<18;
  const nearCabin=Math.hypot(x+28,z+24)<9.0;
@@ -1022,7 +1030,7 @@ for(let i=0;i<155;i++){
  const rad=38+((i*19)%78);
  const x=Math.cos(ang)*rad;
  const z=Math.sin(ang)*rad;
- const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<13);
  const nearHouse=Math.hypot(x,z+48)<12;
  if(!nearPost && !nearHouse){
   // Sobreiros/oliveiras, bétulas douradas e árvores de outono
@@ -1065,7 +1073,7 @@ for(let i=0;i<225;i++){
  const rad=24+((i*17)%88);
  const x=Math.cos(ang)*rad;
  const z=Math.sin(ang)*rad;
- const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<7.5);
+ const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<13);
  const nearArch=Math.hypot(x,z+58)<18;
  const nearOutpost=Math.hypot(x-24,z+36)<8.5;
  if(!nearPost && !nearArch && !nearOutpost){
@@ -2418,10 +2426,10 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const dx=e.clientX-lastX;
  const dy=e.clientY-lastY;
  totalDragDist+=Math.hypot(dx,dy);
- const sens=zoomed?0.0016:0.0036;
+ const sens=zoomed?0.0015:0.0031;
  targetYaw-=dx*sens;
  targetPitch-=dy*sens;
- targetPitch=THREE.MathUtils.clamp(targetPitch,-0.55,1.28);
+ targetPitch=THREE.MathUtils.clamp(targetPitch,-0.42,0.92);
  aimVel=Math.min(1,aimVel+Math.hypot(dx,dy)*0.012);
  lastX=e.clientX;
  lastY=e.clientY;
@@ -2528,7 +2536,7 @@ document.getElementById('play').onclick=()=>{
   if(n>0){cd.textContent=n;tone(440,0.14,'triangle',0.12);}
   else if(n===0){cd.textContent='CAÇA!';tone(880,0.3,'triangle',0.16);}
   else{clearInterval(cdTimer);cd.style.display='none';playing=true;updateHUD();}
- },650);
+ },800);
  if(currentMap==='treino')say('CAMPO DE INICIAÇÃO · TREINO LIVRE');
  else if(currentMap==='pedra')say('RESERVA DA PEDRA FERIDA · 90S');
  else if(currentMap==='penedofurado')say('RESERVA DO PENEDO FURADO · 120S');
