@@ -841,6 +841,11 @@ function buildTerrainGrid(targetGroup,mode){
      h+=(1-distPenedo/24)*15;
      col=distPenedo<14?cRidgeRock:cPeak;
     }
+    // vale de pastagem plano e visível dos postos altos
+    if(wz<-42&&wz>-128&&Math.abs(wx)<96){
+     h=-0.25+Math.sin(wx*0.05)*0.18;
+     col=((gx+gz)&1)===0?cGrassB:cGrassA;
+    }
    }else{
     const trail=Math.abs(Math.sin(wx*0.045)*18-wz);
     if(trail<3.2 && radial<58){
@@ -1675,10 +1680,10 @@ function spawnPenedoAnimal(forcedSpec=null){
  ];
  const spec=forcedSpec||pool[Math.floor(Math.random()*pool.length)];
  const mesh=buildPenedoAnimalMesh(spec);
- const herdCenters=[[-46,-78],[-12,-96],[24,-82],[52,-104],[0,-68]];
+ const herdCenters=[[-38,-62],[-10,-76],[20,-66],[44,-84],[0,-56]];
  const hc=herdCenters[Math.floor(Math.random()*herdCenters.length)];
  mesh.position.set(hc[0]+(Math.random()-0.5)*22,0,hc[1]+(Math.random()-0.5)*16);
- const baseScale=(spec.scale||1)*1.55;
+ const baseScale=(spec.scale||1)*1.85;
  mesh.scale.setScalar(baseScale);
  // barra de vida por cima do animal
  let hpBar=null,hpFill=null;
@@ -1729,7 +1734,7 @@ function stepPenedoEntities(dt,now){
    dx=ud.fleeDir.x;dz=ud.fleeDir.z;
    spd=spec.speed*5.2*(ud.wounded?1.15:1);
    if(ent.position.x>92||ent.position.x<-92)ud.fleeDir.x*=-1;
-   if(ent.position.z>-38||ent.position.z<-132)ud.fleeDir.z*=-1;
+   if(ent.position.z>-40||ent.position.z<-112)ud.fleeDir.z*=-1;
   }else{
    dx=ud.waypoint.x-ent.position.x;
    dz=ud.waypoint.z-ent.position.z;
@@ -1740,7 +1745,7 @@ function stepPenedoEntities(dt,now){
     if(ud.pauseTimer<=0){
      ud.waypoint.set(
       THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*34,-82,82),0,
-      THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*24,-124,-52));
+      THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*24,-104,-46));
      ud.pauseTimer=1.2+Math.random()*3.2;
     }
     return;
@@ -2091,8 +2096,8 @@ function stepAIHunters(dt,now){
   ai.userData.reticleMesh.scale.setScalar(pulse);
 
   if(!aiJammed && ai.userData.shotTimer<=0){
-   ai.userData.shotTimer=3.5+Math.random()*3.0;
-   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<(currentMap==='penedofurado'?0.34:0.58)){
+   ai.userData.shotTimer=currentMap==='penedofurado'?8+Math.random()*7:3.5+Math.random()*3.0;
+   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<(currentMap==='penedofurado'?0.16:0.58)){
     const pick=ai.userData.currentTarget;
     ai.userData.score+=pick.userData.spec.pts;
     if(pick.userData.spec.jamsOthers){
