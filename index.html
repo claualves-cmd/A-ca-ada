@@ -1003,23 +1003,33 @@ worldMonteBranco.add(monteHouse);
 for(let i=-5;i<=5;i++){
  addVoxel(worldMonteBranco,i*4.2,0.55,-26,3.8,1.1,0.9,mats.whiteStone);
 }
-for(let i=0;i<10;i++){
- const bx=-24+(i%5)*12;
- const bz=-6+Math.floor(i/5)*24;
- addVoxel(worldMonteBranco,bx,0.75,bz,2.2,1.5,1.6,mats.dryGrass);
-}
+const hayMat=new THREE.MeshStandardMaterial({color:0xc9a24d,roughness:.95});
+const hayDarkMat=new THREE.MeshStandardMaterial({color:0xa9823a,roughness:.95});
+[[-34,26,0.4],[-8,34,1.1],[20,32,2.2],[40,20,0.8],[-44,-4,1.7],[34,-34,0.2],[-26,-34,2.8]].forEach(([bx,bz,rot])=>{
+ const bale=new THREE.Group();bale.position.set(bx,0,bz);bale.rotation.y=rot;
+ // rolo de palha: camadas voxel a formar cilindro deitado
+ addVoxel(bale,0,0.55,0,1.7,0.55,1.15,hayDarkMat);
+ addVoxel(bale,0,0.95,0,1.7,0.5,1.45,hayMat);
+ addVoxel(bale,0,1.32,0,1.7,0.42,1.1,hayMat);
+ addVoxel(bale,0,1.58,0,1.7,0.24,0.62,hayDarkMat);
+ addVoxel(bale,-0.55,0.98,0,0.14,1.28,1.52,hayDarkMat);
+ addVoxel(bale,0.55,0.98,0,0.14,1.28,1.52,hayDarkMat);
+ worldMonteBranco.add(bale);
+});
 
 const BURROWS=[];
 const BURROW_COORDS=[
- [-14,18],[-4,22],[8,16],[20,20],[-28,6],[-12,4],[4,6],[18,4],[30,10],
- [-22,-10],[-6,-12],[10,-10],[24,-12],[2,-20]
+ [-38,16],[-16,28],[6,24],[28,26],[44,6],
+ [-36,-16],[-12,-24],[14,-20],[38,-26]
 ];
 BURROW_COORDS.forEach((c,idx)=>{
  const bg=new THREE.Group();
  bg.position.set(c[0],0,c[1]);
- addVoxel(bg,0,0.28,0,2.4,0.56,2.4,mats.burrowDirt);
- addVoxel(bg,0,0.48,0,1.5,0.34,1.5,mats.burrowDirt);
- addVoxel(bg,0,0.54,0.25,0.85,0.26,0.85,mats.burrowHole,false,false);
+ addVoxel(bg,0,0.16,0,2.7,0.32,2.7,mats.burrowDirt);
+ addVoxel(bg,0,0.36,0,1.9,0.3,1.9,mats.burrowDirt);
+ addVoxel(bg,0,0.5,0,1.15,0.22,1.15,mats.burrowHole,false,false);
+ addVoxel(bg,0.95,0.22,0.75,0.42,0.3,0.42,mats.rock);
+ addVoxel(bg,-1.0,0.18,-0.6,0.34,0.24,0.34,mats.rock);
  worldMonteBranco.add(bg);
  BURROWS.push({id:idx,x:c[0],z:c[1],busyUntil:0});
 });
@@ -1588,17 +1598,21 @@ function stepMonteBrancoEntities(dt,now){
      ud.state='peek';
      ud.timer=2.6+Math.random()*1.8;
     }else{
-     const destBurrow=BURROWS[Math.floor(Math.random()*BURROWS.length)];
+     const others=BURROWS.filter(b=>b!==ud.burrow);
+     const destBurrow=others[Math.floor(Math.random()*others.length)];
+     ud.destBurrow=destBurrow;
+     // ponto de pastagem a meio caminho, depois regressa à cova de destino
      ud.targetPos.set(
-      destBurrow.x+(Math.random()-0.5)*3.2,
+      (ent.position.x+destBurrow.x)/2+(Math.random()-0.5)*7,
       0,
-      destBurrow.z+(Math.random()-0.5)*3.2
+      (ent.position.z+destBurrow.z)/2+(Math.random()-0.5)*7
      );
      ud.state='roaming';
-     ud.timer=3.8+Math.random()*2.8;
+     ud.timer=4.2+Math.random()*2.6;
     }
    }
   }else if(ud.state==='peek'){
+   if(ud.burrow){ent.position.x=ud.burrow.x;ent.position.z=ud.burrow.z;}
    ent.rotation.y+=Math.sin(now*0.008)*dt*2.4;
    if(ud.timer<=0){
     ud.state='retreating';
@@ -1618,6 +1632,24 @@ function stepMonteBrancoEntities(dt,now){
     ent.rotation.y=Math.atan2(-dz,dx);
    }
    if(ud.timer<=0 || dist<=0.35){
+    ud.state='returning';
+    ud.timer=9;
+   }
+  }else if(ud.state==='returning'){
+   const home=ud.destBurrow||ud.burrow;
+   const dx=home.x-ent.position.x,dz=home.z-ent.position.z;
+   const dist=Math.hypot(dx,dz);
+   if(dist>0.22){
+    ent.position.x+=(dx/dist)*ud.speed*1.18*dt;
+    ent.position.z+=(dz/dist)*ud.speed*1.18*dt;
+    const hop=Math.abs(Math.sin(now*0.016+ent.id));
+    ent.position.y=hop*0.36;
+    ent.scale.set(1,0.92+hop*0.14,1);
+    ent.rotation.y=Math.atan2(-dz,dx);
+   }
+   if(dist<=0.22 || ud.timer<=0){
+    ent.position.x=home.x;ent.position.z=home.z;ent.position.y=0;
+    home.busyUntil=now+2500;
     ud.state='retreating';
     ud.timer=0.85;
    }
@@ -1911,7 +1943,7 @@ function updateRulesPane(){
  }else{
   pane.innerHTML=`
    <b>Herdade do Monte Branco (População Finita de ${MONTE_TOTAL_RABBITS} Coelhos):</b><br>
-   • Os <b>${MONTE_TOTAL_RABBITS} coelhos</b> entram e saem aleatoriamente das 14 tocas — não nascem infinitos!<br>
+   • Os <b>${MONTE_TOTAL_RABBITS} coelhos</b> entram e saem aleatoriamente das 9 tocas espalhadas pela herdade — não nascem infinitos!<br>
    • <b>Coelho Bravo:</b> +15 pts · <b>Coelho Ágil:</b> +25 pts · <b>Coelho Monte Branco:</b> +40 pts<br>
    • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — partilha as mesmas tocas dos coelhos; identifica bem antes de disparar!
   `;
