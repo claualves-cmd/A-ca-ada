@@ -844,17 +844,12 @@ function buildTerrainGrid(targetGroup,mode){
      col=cSand;
     }
    }else if(mode==='penedofurado'){
-    const distPenedo=Math.hypot(wx,wz+58);
-    if(distPenedo<24){
-     h+=(1-distPenedo/24)*15;
-     col=distPenedo<14?cRidgeRock:cPeak;
-    }
     // vale de pastagem plano e visível dos postos altos
     if(wz<-42&&wz>-128&&Math.abs(wx)<96){
      h=-0.25+Math.sin(wx*0.05)*0.18;
      col=((gx+gz)&1)===0?cGrassB:cGrassA;
     }
-    if(wz>30){h=Math.max(h,Math.min(15,(wz-30)*0.62));col=smoothCurve>0.4?cPeak:col;}
+    if(wz>30){h=Math.max(h,Math.min(15,(wz-30)*0.62));col=wz>44?cPeak:col;}
    }else{
     const trail=Math.abs(Math.sin(wx*0.045)*18-wz);
     if(trail<3.2 && radial<58){
