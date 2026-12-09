@@ -1,0 +1,13 @@
+{
+  "name": "PATU'S — Caça Voxel 3D",
+  "short_name": "PATU'S",
+  "description": "Jogo de caça voxel 3D de Klaus Alves",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0d1714",
+  "theme_color": "#0d1714",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

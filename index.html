@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0d1714">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>PATU'S — Plataforma de Caça Voxel 3D · Klaus Alves</title>
 <style>
 :root{
@@ -57,11 +59,11 @@ canvas{display:block}
  padding:9px 12px;box-shadow:0 8px 26px rgba(0,0,0,.38);
 }
 .brand{font-weight:900;letter-spacing:1.4px;font-size:13px;color:var(--gold)}
-.sub{font-size:10px;opacity:.78;letter-spacing:1.2px;margin-top:2px}
+.sub{font-size:11px;opacity:.78;letter-spacing:1.2px;margin-top:2px}
 .stats{display:flex;gap:6px}
 .stat{text-align:center;min-width:52px}
 .stat b{display:block;font-size:17px;line-height:1.15;font-variant-numeric:tabular-nums}
-.stat small{font-size:8.5px;opacity:.72;letter-spacing:1px}
+.stat small{font-size:10px;opacity:.72;letter-spacing:1px}
 #left{
  position:fixed;left:12px;bottom:14px;
  display:flex;flex-direction:column;gap:6px;z-index:3;
@@ -306,7 +308,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 }
 #overlay button.primary:active{transform:scale(.98);background:#b37c2f}
 @media(max-width:640px){
- .brand{font-size:11px}.stats{gap:4px}.stat{min-width:44px}.stat b{font-size:15.5px}
+ .brand{font-size:12px}.stats{gap:4px}.stat{min-width:48px}.stat b{font-size:17px}.stat small{font-size:10px}button.ctrl{font-size:13px;padding:11px 13px}.reserveMeta{font-size:11px}.boxPane{font-size:12.5px}
  #hint{bottom:112px;font-size:10px}
  #posts{grid-template-columns:repeat(5,32px);gap:4px}
  .post{padding:6px 0;font-size:11px}
@@ -419,26 +421,37 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 
   <div class="tabs">
    <button class="tabBtn active" data-tab="rules">REGRAS DO MAPA</button>
-   <button class="tabBtn" data-tab="rank">RANKING GLOBAL (5/3/1)</button>
+   <button class="tabBtn" data-tab="rank">RANKING LOCAL (5/3/1)</button>
   </div>
 
   <div class="boxPane" id="paneRules"></div>
 
   <div class="boxPane" id="paneRank" style="display:none">
    <div id="liveMatchStandings" style="margin-bottom:8px"></div>
-   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO GLOBAL PATU'S (1.º +5 · 2.º +3 · 3.º +1)</div>
+   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO LOCAL PATU'S · NESTE DISPOSITIVO (1.º +5 · 2.º +3 · 3.º +1)</div>
    <div id="globalLeagueList" style="margin-bottom:8px"></div>
    <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES DA RESERVA</div>
    <div id="highScoresList"></div>
   </div>
 
   <button id="play" class="primary">ENTRAR NA CAÇADA</button>
+  <button id="endRound" class="primary" style="display:none;background:#5c2e24">TERMINAR RONDA</button>
  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
+if(typeof THREE==='undefined'){
+ const ov=document.getElementById('overlay');ov.style.display='flex';
+ document.getElementById('introScreen').style.display='none';
+ document.getElementById('ovTitle').textContent='SEM LIGAÇÃO AO MOTOR 3D';
+ document.getElementById('ovTag').textContent='Verifica a internet e recarrega a página. O jogo precisa do Three.js para arrancar.';
+ document.getElementById('play').textContent='RECARREGAR';
+ document.getElementById('play').onclick=()=>location.reload();
+ return;
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 function buildAppIcon(size=192){
  const c=document.createElement('canvas');c.width=c.height=size;
  const ctx=c.getContext('2d');
@@ -468,7 +481,7 @@ try{
 let deferredPrompt=null;
 const installBtn=document.getElementById('install');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block';});
-installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none';};
+installBtn.onclick=async()=>{if(!deferredPrompt){alert('Para instalar: abre o menu do navegador e escolhe “Adicionar ao ecrã principal”.');return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none';};
 
 function makeVoxelNoiseTexture(baseHex,accentHex,darkHex,seed=1){
  const c=document.createElement('canvas');c.width=c.height=32;
@@ -1661,18 +1674,19 @@ const ALL_AI=[
 ];
 ALL_AI.forEach(h=>scene.add(h));
 
-// --- ESTADO GLOBAL DA PLATAFORMA PATU'S & RANKING 5 / 3 / 1 ---
+// --- ESTADO LOCAL DO JOGO PATU'S & RANKING 5 / 3 / 1 ---
 const TOTAL_AMMO_LIMIT=40;
 const CLIP_SIZE=5;
 const RELOAD_MS=2500;
 const MAX_PER_POST=2;
-const LEAGUE_KEY='patus_global_league_v1';
+const LEAGUE_KEY='patus_local_league_v2';
 const MAP_RECORD_PREFIX='patus_map_rec_';
 
 let currentMap='pedra';
 let aiCount=3;
 let activeAI=[];
 let playing=false;
+let roundPaused=false;
 let introActive=true;
 let timeLeft=90;
 let playerScore=0;
@@ -1737,17 +1751,16 @@ function awardPodiumPoints(standings){
  return league;
 }
 
+const SEED_RECORD_NAMES=new Set(['Vigia da Lagoa','Caçador Mestre','Atirador da Serra','Batedor do Penedo','Guarda da Herdade','Rastreador de Tocas']);
 function loadMapRecords(mapId){
  try{
   const raw=localStorage.getItem(MAP_RECORD_PREFIX+mapId);
   if(raw){
    const parsed=JSON.parse(raw);
-   if(Array.isArray(parsed) && parsed.length)return parsed;
+   if(Array.isArray(parsed))return parsed.filter(r=>r&&!SEED_RECORD_NAMES.has(r.name));
   }
  }catch(_){}
- if(mapId==='pedra')return [{name:'Vigia da Lagoa',pts:130,mode:'1 vs 3'},{name:'Caçador Mestre',pts:95,mode:'1 vs 2'}];
- if(mapId==='penedofurado')return [{name:'Atirador da Serra',pts:190,mode:'1 vs 3'},{name:'Batedor do Penedo',pts:145,mode:'1 vs 2'}];
- return [{name:'Guarda da Herdade',pts:165,mode:'1 vs 3'},{name:'Rastreador de Tocas',pts:120,mode:'1 vs 2'}];
+ return [];
 }
 
 function saveMapRecord(mapId,pts){
@@ -1797,9 +1810,9 @@ function renderRankingUI(){
   :'RECORDES · HERDADE DO MONTE BRANCO';
  document.getElementById('mapRecordTitle').textContent=mapTitle;
  const top=loadMapRecords(recMap);
- document.getElementById('highScoresList').innerHTML=top.map((item,i)=>
+ document.getElementById('highScoresList').innerHTML=top.length?top.map((item,i)=>
   '<div class="rankRow"><span><b>#'+(i+1)+'</b> '+item.name+' <small style="opacity:.7">('+item.mode+')</small></span><b>'+item.pts+' pts</b></div>'
- ).join('');
+ ).join(''):'<div class="rankRow"><span>Ainda sem recordes neste dispositivo. Joga uma ronda para estrear a tabela.</span></div>';
 }
 
 function updateRulesPane(){
@@ -1809,7 +1822,7 @@ function updateRulesPane(){
  if(currentMap==='treino'){
   pane.innerHTML=`
    <b>Campo de Iniciação (Carreira de Tiro PATU'S):</b><br>
-   • <b>Treino livre sem cronómetro nem adversários IA</b> — não altera o Campeonato Global.<br>
+   • <b>Treino livre sem cronómetro nem adversários IA</b> — não altera o Campeonato Local.<br>
    • <b>Como jogar a 1 dedo:</b> arrasta para rodar a câmara e calcular o tiro; dá um <b>toque rápido</b> para disparar (largar após arrastar não gasta munição).<br>
    • <b>Alvos disponíveis:</b> alvos fixos e móveis, patos em órbita, coelhos e alvos/toupeiras proibidos para treinares a identificação.
   `;
@@ -1819,7 +1832,7 @@ function updateRulesPane(){
    • <b>Pato Comum:</b> +10 pts · <b>Pato-Real:</b> +20 pts · <b>Pato Dourado:</b> +35 pts<br>
    • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
    • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15)<br>
-   • <b>Pódio Global:</b> 1.º (+5 pts) · 2.º (+3 pts) · 3.º (+1 pt).
+   • <b>Pódio local:</b> 1.º (+5 pts) · 2.º (+3 pts) · 3.º (+1 pt).
   `;
  }else if(currentMap==='penedofurado'){
   pane.innerHTML=`
@@ -2123,21 +2136,33 @@ pressStartBtn.onclick=openMainMenuFromIntro;
 skipIntroBtn.onclick=openMainMenuFromIntro;
 
 document.getElementById('menuBtn').onclick=()=>{
+ const estavaAJogar=playing;
  playing=false;
+ if(estavaAJogar)roundPaused=true;
  reloading=false;
  setZoomState(false);
  reloadWrap.style.opacity=0;
  clearTimeout(reloadTimer);
  updateRulesPane();
  renderRankingUI();
+ document.getElementById('ovTitle').textContent=roundPaused?'RONDA EM PAUSA':"PATU'S";
+ document.getElementById('ovTag').textContent=roundPaused?'A ronda ficou guardada neste ecrã. Continua ou termina.':'CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA';
+ document.getElementById('play').textContent=roundPaused?'CONTINUAR A RONDA':(currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')');
+ document.getElementById('endRound').style.display=roundPaused?'block':'none';
+ overlay.style.display='flex';
+};
+document.getElementById('endRound').onclick=()=>{
+ roundPaused=false;playing=false;
+ document.getElementById('endRound').style.display='none';
  document.getElementById('ovTitle').textContent="PATU'S";
  document.getElementById('ovTag').textContent='CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA';
  document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')';
- overlay.style.display='flex';
+ updateRulesPane();renderRankingUI();
 };
 
 document.querySelectorAll('.reserveCard').forEach(card=>{
  card.onclick=()=>{
+  roundPaused=false;document.getElementById('endRound').style.display='none';
   currentMap=card.dataset.map;
   setZoomState(false);
   document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c===card));
@@ -2154,6 +2179,7 @@ document.querySelectorAll('.reserveCard').forEach(card=>{
 
 document.querySelectorAll('.modeBtn').forEach(btn=>{
  btn.onclick=()=>{
+  roundPaused=false;document.getElementById('endRound').style.display='none';
   aiCount=Number(btn.dataset.ai);
   document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('active',b===btn));
   document.getElementById('play').textContent='ENTRAR NA CAÇADA (1 VS '+aiCount+')';
@@ -2172,8 +2198,8 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
 });
 
 function finishRound(reasonLabel='FIM DA RONDA'){
- if(!playing || currentMap==='treino')return;
- playing=false;
+ if((!playing&&!roundPaused) || currentMap==='treino')return;
+ playing=false;roundPaused=false;document.getElementById('endRound').style.display='none';
  reloading=false;
  setZoomState(false);
  reloadWrap.style.opacity=0;
@@ -2185,7 +2211,7 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  renderRankingUI();
 
  const myRank=standings.findIndex(r=>r.isMe)+1;
- const podBonus=myRank===1?'+5 PTS GLOBAIS':myRank===2?'+3 PTS GLOBAIS':myRank===3?'+1 PT GLOBAL':'0 PTS GLOBAIS';
+ const podBonus=myRank===1?'+5 PTS LOCAIS':myRank===2?'+3 PTS LOCAIS':myRank===3?'+1 PT LOCAL':'0 PTS LOCAIS';
 
  document.querySelector('.tabBtn[data-tab="rank"]').click();
  document.getElementById('ovTitle').textContent=reasonLabel;
@@ -2399,6 +2425,11 @@ function resetRound(){
 document.getElementById('play').onclick=()=>{
  ensureAudio();
  if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
+ if(roundPaused){
+  roundPaused=false;playing=true;overlay.style.display='none';
+  document.getElementById('endRound').style.display='none';
+  say('RONDA RETOMADA');return;
+ }
  resetRound();
  playing=true;
  overlay.style.display='none';
