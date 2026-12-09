@@ -1942,6 +1942,11 @@ function syncEntitiesToPosts(){
  renderPostsUI();
 }
 
+function facingYaw(postId){
+ const pd=POST_DEFS.find(p=>p.id===postId)||POST_DEFS[0];
+ const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-34]:[0,2];
+ return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
+}
 function selectPost(postId){
  if(postId===activePostId){
   say('JÁ ESTÁS NO POSTO '+postId);
@@ -1954,8 +1959,8 @@ function selectPost(postId){
  postOccupants[activePostId]=(postOccupants[activePostId]||[]).filter(x=>x!=='PLAYER');
  postOccupants[postId].push('PLAYER');
  activePostId=postId;
- yaw=0;
- pitch=currentMap==='pedra'?0.18:-0.02;
+ yaw=targetYaw=facingYaw(postId);
+ pitch=targetPitch=currentMap==='pedra'?0.16:0.02;
  syncEntitiesToPosts();
  say('POSTO '+postId+' ATIVO');
 }
@@ -2510,8 +2515,8 @@ function resetRound(){
  });
 
  activePostId=1;
- yaw=targetYaw=0;
- pitch=targetPitch=currentMap==='pedra'?0.18:-0.02;
+ yaw=targetYaw=facingYaw(activePostId);
+ pitch=targetPitch=currentMap==='pedra'?0.16:0.02;
  shotsFired=0;shotsHit=0;streak=0;bestStreak=0;updateCombo();
  syncEntitiesToPosts();
  updateHUD();
