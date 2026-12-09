@@ -559,6 +559,9 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      if ("outputColorSpace" in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
       var scene = new THREE.Scene();
       scene.background = new THREE.Color(0x8fc3e8);
       scene.fog = new THREE.Fog(0xa8cdea, 320, 900);
@@ -578,7 +581,7 @@
       sunDisc.position.set(520, 430, -760); sunDisc.lookAt(0, 0, 0); scene.add(sunDisc);
       window.__clouds = [];
       (function clouds() {
-        var cm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+        var cm = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
         for (var i = 0; i < 16; i++) {
           var g = new THREE.Group();
           var n = 3 + Math.floor(Math.random() * 3);
@@ -661,20 +664,26 @@
         t.magFilter = THREE.NearestFilter;
         return t;
       }
-      var grassTex = canvasTex(128, 128, function (g) {
-        g.fillStyle = "#4da34e"; g.fillRect(0, 0, 128, 128);
-        g.fillStyle = "#459a47";
-        for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++)
-          if ((x + y) % 2 === 0) g.fillRect(x * 32, y * 32, 32, 32);
-        g.fillStyle = "rgba(0,0,0,0.06)";
-        for (var i = 0; i < 260; i++) g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
-      }, 90, 90);
+      var grassTex = canvasTex(256, 256, function (g) {
+        g.fillStyle = "#4c9a4a"; g.fillRect(0, 0, 256, 256);
+        for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) {
+          g.fillStyle = (x + y) % 2 ? "rgba(255,255,220,0.05)" : "rgba(0,60,0,0.07)";
+          g.fillRect(x * 32, y * 32, 32, 32);
+        }
+        for (var i = 0; i < 2600; i++) {
+          g.fillStyle = ["#3d8a3e", "#5cab57", "#6fbc62", "#357a36"][i % 4];
+          g.fillRect(Math.random() * 256, Math.random() * 256, 2, 3);
+        }
+      }, 110, 110);
       var roadTex = canvasTex(256, 256, function (g) {
-        g.fillStyle = "#3c3f45"; g.fillRect(0, 0, 256, 256);
-        g.fillStyle = "rgba(255,255,255,0.05)";
-        for (var i = 0; i < 500; i++) g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-        g.fillStyle = "#e8e8e8"; g.fillRect(6, 0, 7, 256); g.fillRect(243, 0, 7, 256);
-        g.fillStyle = "#d8d8d8"; g.fillRect(124, 18, 8, 96); // linha central tracejada
+        g.fillStyle = "#34373d"; g.fillRect(0, 0, 256, 256);
+        for (var i = 0; i < 3200; i++) {
+          g.fillStyle = ["rgba(255,255,255,0.07)", "rgba(0,0,0,0.16)", "rgba(180,190,205,0.08)"][i % 3];
+          g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+        }
+        g.fillStyle = "rgba(0,0,0,0.20)"; g.fillRect(52, 0, 34, 256); g.fillRect(170, 0, 34, 256); // borracha
+        g.fillStyle = "#f2f2f2"; g.fillRect(5, 0, 8, 256); g.fillRect(243, 0, 8, 256);
+        g.fillStyle = "rgba(240,240,240,0.85)"; g.fillRect(124, 14, 8, 104);
       }, 1, 1);
       var kerbTex = canvasTex(128, 64, function (g) {
         g.fillStyle = "#d8352a"; g.fillRect(0, 0, 128, 64);
@@ -765,7 +774,7 @@
       // Relva
       var grass = new THREE.Mesh(
         new THREE.PlaneGeometry(1500, 1500),
-        new THREE.MeshLambertMaterial({ map: grassTex })
+        new THREE.MeshStandardMaterial({ map: grassTex })
       );
       grass.rotation.x = -Math.PI / 2; grass.position.y = -0.08; grass.receiveShadow = true;
       world.add(grass);
@@ -791,11 +800,11 @@
         g.computeVertexNormals();
         return new THREE.Mesh(g, mat);
       }
-      var kerbMat = new THREE.MeshLambertMaterial({ map: kerbTex });
+      var kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex });
       kerbTex.repeat.set(1, 1);
-      world.add(ribbon(ROAD_HALF + 4.2, -0.03, new THREE.MeshLambertMaterial({ color: 0xcbb98f }), 1));
+      world.add(ribbon(ROAD_HALF + 4.2, -0.03, new THREE.MeshStandardMaterial({ color: 0xcbb98f }), 1));
       world.add(ribbon(ROAD_HALF + 1.5, 0.0, kerbMat, 0.5));
-      world.add(ribbon(ROAD_HALF, 0.06, new THREE.MeshLambertMaterial({ map: roadTex }), 1));
+      world.add(ribbon(ROAD_HALF, 0.06, new THREE.MeshStandardMaterial({ map: roadTex }), 1));
 
       // Linha de meta (xadrez) na amostra 0
       var startTex = canvasTex(64, 64, function (g) {
@@ -807,7 +816,7 @@
       var s0 = samples[0];
       var startLine = new THREE.Mesh(
         new THREE.PlaneGeometry(ROAD_HALF * 2, 4),
-        new THREE.MeshLambertMaterial({ map: startTex })
+        new THREE.MeshStandardMaterial({ map: startTex })
       );
       startLine.rotation.x = -Math.PI / 2;
       startLine.rotation.z = -Math.atan2(s0.tan.x, s0.tan.z) + Math.PI / 2;
@@ -817,7 +826,7 @@
       // Barreiras de pneus/caixas ao longo das bermas
       (function barriers() {
         var geo = new THREE.BoxGeometry(3.4, 1.1, 0.8);
-        var mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+        var mat = new THREE.MeshStandardMaterial({ color: 0xffffff });
         var count = Math.floor(NS / 3);
         var inst = new THREE.InstancedMesh(geo, mat, count * 2);
         var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
@@ -842,7 +851,7 @@
       })();
 
       function box(w, h, d, color, x, y, z, ry) {
-        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: color }));
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: color }));
         m.position.set(x, y, z); if (ry) m.rotation.y = ry;
         world.add(m); return m;
       }
@@ -851,7 +860,7 @@
         var gs = samples[Math.floor(NS * 0.97)];
         var bx = gs.pos.x - gs.nor.x * 78, bz = gs.pos.z - gs.nor.z * 78;
         var ang = Math.atan2(gs.tan.x, gs.tan.z) + Math.PI / 2;
-        var stand = new THREE.Mesh(new THREE.BoxGeometry(64, 13, 12), new THREE.MeshLambertMaterial({ map: seatsTex }));
+        var stand = new THREE.Mesh(new THREE.BoxGeometry(64, 13, 12), new THREE.MeshStandardMaterial({ map: seatsTex }));
         stand.position.set(bx, 6.5, bz); stand.rotation.y = ang; world.add(stand);
         box(70, 2.5, 16, 0xe8e8e8, bx, 14.2, bz, ang);
         box(44, 7, 10, 0xd9d4c8, gs.pos.x + gs.nor.x * 70, 3.5, gs.pos.z + gs.nor.z * 70, ang);
@@ -866,9 +875,44 @@
         // Serras ao fundo
         var hills = [[-420, -420, 190], [380, -460, 230], [60, 470, 200], [-460, 180, 170], [470, 260, 180]];
         hills.forEach(function (h) {
-          var cone = new THREE.Mesh(new THREE.ConeGeometry(h[2], h[2] * 0.55, 5), new THREE.MeshLambertMaterial({ color: 0x6f8f6a }));
+          var cone = new THREE.Mesh(new THREE.ConeGeometry(h[2], h[2] * 0.55, 5), new THREE.MeshStandardMaterial({ color: 0x6f8f6a }));
           cone.position.set(h[0], h[2] * 0.22, h[1]);
           world.add(cone);
+        });
+      })();
+
+      // Vedação de segurança com postes dos dois lados
+      (function fences() {
+        var postGeo = new THREE.BoxGeometry(0.28, 3.4, 0.28);
+        var postMat = new THREE.MeshStandardMaterial({ color: 0x9aa4ac, roughness: 0.5, metalness: 0.6 });
+        var count = Math.floor(NS / 6);
+        var inst = new THREE.InstancedMesh(postGeo, postMat, count * 2);
+        var m4 = new THREE.Matrix4(); var n = 0;
+        for (var i = 0; i < NS; i += 6) {
+          var s = samples[i];
+          for (var sgn = -1; sgn <= 1; sgn += 2) {
+            m4.makeTranslation(s.pos.x + s.nor.x * sgn * (ROAD_HALF + 5.4), 1.7, s.pos.z + s.nor.z * sgn * (ROAD_HALF + 5.4));
+            inst.setMatrixAt(n++, m4);
+          }
+        }
+        inst.count = n; world.add(inst);
+        // rede semi-transparente (fita vertical)
+        [-1, 1].forEach(function (sgn) {
+          var posArr = [], idxArr = [];
+          for (var i = 0; i <= NS; i++) {
+            var s = samples[i % NS];
+            var x = s.pos.x + s.nor.x * sgn * (ROAD_HALF + 5.4);
+            var z = s.pos.z + s.nor.z * sgn * (ROAD_HALF + 5.4);
+            posArr.push(x, 0.4, z, x, 3.3, z);
+          }
+          for (var k = 0; k < NS; k++) { var a = k * 2; idxArr.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+          var g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.Float32BufferAttribute(posArr, 3));
+          g.setIndex(idxArr); g.computeVertexNormals();
+          var mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+            color: 0xc8d2da, transparent: true, opacity: 0.16, side: THREE.DoubleSide, roughness: 0.4, metalness: 0.5
+          }));
+          world.add(mesh);
         });
       })();
 
@@ -886,7 +930,7 @@
           var side = i % 2 === 0 ? 1 : -1;
           var bx = s.pos.x + s.nor.x * side * (ROAD_HALF + 9);
           var bz = s.pos.z + s.nor.z * side * (ROAD_HALF + 9);
-          var board = new THREE.Mesh(new THREE.BoxGeometry(15, 3.6, 0.5), new THREE.MeshLambertMaterial({ map: tex }));
+          var board = new THREE.Mesh(new THREE.BoxGeometry(15, 3.6, 0.5), new THREE.MeshStandardMaterial({ map: tex }));
           board.position.set(bx, 3.4, bz);
           board.rotation.y = Math.atan2(s.tan.x, s.tan.z) + Math.PI / 2;
           board.castShadow = true; world.add(board);
@@ -904,7 +948,7 @@
             g.fillStyle = "#f5b921"; g.beginPath(); g.arc(24, 20, 8, 0, 7); g.fill();
           }, 1, 1);
           var flag = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.3),
-            new THREE.MeshLambertMaterial({ map: flagTex, side: THREE.DoubleSide }));
+            new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide }));
           flag.position.set(fx + 1.9, 9.6, fz); world.add(flag);
         }
       })();
@@ -913,8 +957,8 @@
       (function trees() {
         var trunkG = new THREE.BoxGeometry(0.9, 3.4, 0.9);
         var leafG = new THREE.BoxGeometry(3.6, 3.2, 3.6);
-        var trunkI = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x6b4a2b }), 130);
-        var leafI = new THREE.InstancedMesh(leafG, new THREE.MeshLambertMaterial({ color: 0x2e7d32 }), 130);
+        var trunkI = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x6b4a2b }), 130);
+        var leafI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0x2e7d32 }), 130);
         var m4 = new THREE.Matrix4(), col = new THREE.Color();
         var placed = 0, guard = 0;
         while (placed < 130 && guard++ < 3000) {
@@ -937,39 +981,50 @@
       /* ---------------- Carros voxel ---------------- */
       function makeCar(color, isPlayer) {
         var g = new THREE.Group();
-        var mat = new THREE.MeshLambertMaterial({ color: color });
-        var dark = new THREE.MeshLambertMaterial({ color: 0x181c20 });
-        var glass = new THREE.MeshLambertMaterial({ color: 0x9fd4e8 });
-        function part(geo, m, x, y, z) {
-          var p = new THREE.Mesh(geo, m); p.position.set(x, y, z); g.add(p); return p;
+        var mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.32, metalness: 0.35 });
+        var dark = new THREE.MeshStandardMaterial({ color: 0x14171a, roughness: 0.6, metalness: 0.2 });
+        var glass = new THREE.MeshStandardMaterial({ color: 0x1c2e3a, roughness: 0.12, metalness: 0.7 });
+        var chrome = new THREE.MeshStandardMaterial({ color: 0xd8dee4, roughness: 0.25, metalness: 0.85 });
+        function part(geo, m, x, y, z, rx) {
+          var p = new THREE.Mesh(geo, m); p.position.set(x, y, z);
+          if (rx) p.rotation.x = rx;
+          p.castShadow = true; g.add(p); return p;
         }
-        part(new THREE.BoxGeometry(2.0, 0.55, 4.3), mat, 0, 0.55, 0);          // corpo
-        part(new THREE.BoxGeometry(1.9, 0.4, 1.1), mat, 0, 0.72, -1.85);       // nariz
-        part(new THREE.BoxGeometry(1.5, 0.55, 1.9), glass, 0, 1.05, 0.25);     // habitáculo
-        part(new THREE.BoxGeometry(2.1, 0.14, 0.6), mat, 0, 1.12, 2.05);       // asa traseira
-        part(new THREE.BoxGeometry(0.16, 0.5, 0.16), dark, -0.8, 0.82, 2.0);
-        part(new THREE.BoxGeometry(0.16, 0.5, 0.16), dark, 0.8, 0.82, 2.0);
-        if (isPlayer) part(new THREE.BoxGeometry(2.02, 0.2, 4.32), new THREE.MeshLambertMaterial({ color: 0xf5b921 }), 0, 0.34, 0);
-        part(new THREE.BoxGeometry(0.55, 0.1, 4.34), new THREE.MeshLambertMaterial({ color: 0xf4f4f4 }), 0, 0.86, 0); // faixa central
-        part(new THREE.BoxGeometry(0.4, 0.18, 0.15), new THREE.MeshLambertMaterial({ color: 0xfff3c4 }), -0.62, 0.62, -2.32); // faróis
-        part(new THREE.BoxGeometry(0.4, 0.18, 0.15), new THREE.MeshLambertMaterial({ color: 0xfff3c4 }), 0.62, 0.62, -2.32);
-        part(new THREE.BoxGeometry(0.34, 0.16, 0.15), new THREE.MeshLambertMaterial({ color: 0xff2a1e }), -0.66, 0.66, 2.32); // luzes trás
-        part(new THREE.BoxGeometry(0.34, 0.16, 0.15), new THREE.MeshLambertMaterial({ color: 0xff2a1e }), 0.66, 0.66, 2.32);
-        g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
-        var wheelG = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 10);
+        part(new THREE.BoxGeometry(2.05, 0.42, 4.5), mat, 0, 0.52, 0);                    // corpo baixo
+        part(new THREE.BoxGeometry(1.86, 0.34, 1.5), mat, 0, 0.66, -1.72, 0.10);          // capô inclinado
+        part(new THREE.BoxGeometry(1.7, 0.3, 0.9), mat, 0, 0.5, -2.28, 0.22);             // nariz
+        part(new THREE.BoxGeometry(2.14, 0.22, 0.55), dark, 0, 0.34, -2.42);              // splitter
+        part(new THREE.BoxGeometry(1.52, 0.52, 1.95), glass, 0, 1.02, 0.32);              // habitáculo vidrado
+        part(new THREE.BoxGeometry(1.34, 0.16, 1.5), mat, 0, 1.32, 0.42);                 // tejadilho
+        part(new THREE.BoxGeometry(1.9, 0.34, 1.0), mat, 0, 0.78, 1.78);                  // traseira
+        part(new THREE.BoxGeometry(2.2, 0.13, 0.62), dark, 0, 1.28, 2.22, -0.14);         // asa
+        part(new THREE.BoxGeometry(0.14, 0.52, 0.4), dark, -0.82, 0.98, 2.18);
+        part(new THREE.BoxGeometry(0.14, 0.52, 0.4), dark, 0.82, 0.98, 2.18);
+        part(new THREE.BoxGeometry(0.5, 0.09, 4.52), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.4 }), 0, 0.78, -0.4); // faixa
+        part(new THREE.BoxGeometry(0.46, 0.17, 0.14), new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0x776622 }), -0.64, 0.6, -2.62);
+        part(new THREE.BoxGeometry(0.46, 0.17, 0.14), new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0x776622 }), 0.64, 0.6, -2.62);
+        part(new THREE.BoxGeometry(0.4, 0.16, 0.14), new THREE.MeshStandardMaterial({ color: 0xff2a1e, emissive: 0x771108 }), -0.68, 0.72, 2.3);
+        part(new THREE.BoxGeometry(0.4, 0.16, 0.14), new THREE.MeshStandardMaterial({ color: 0xff2a1e, emissive: 0x771108 }), 0.68, 0.72, 2.3);
+        part(new THREE.BoxGeometry(0.34, 0.3, 0.7), dark, -1.02, 0.72, -1.5);              // cavas
+        part(new THREE.BoxGeometry(0.34, 0.3, 0.7), dark, 1.02, 0.72, -1.5);
+        part(new THREE.BoxGeometry(0.34, 0.3, 0.7), dark, -1.02, 0.72, 1.55);
+        part(new THREE.BoxGeometry(0.34, 0.3, 0.7), dark, 1.02, 0.72, 1.55);
+        var helmet = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10),
+          new THREE.MeshStandardMaterial({ color: isPlayer ? 0xf5b921 : 0xf0f0f0, roughness: 0.3 }));
+        helmet.position.set(0, 1.18, 0.28); helmet.castShadow = true; g.add(helmet);
+        if (isPlayer) part(new THREE.BoxGeometry(2.08, 0.18, 4.54), new THREE.MeshStandardMaterial({ color: 0xf5b921, roughness: 0.4 }), 0, 0.3, 0);
+        var wheelG = new THREE.CylinderGeometry(0.46, 0.46, 0.4, 18);
+        var hubG = new THREE.CylinderGeometry(0.24, 0.24, 0.42, 10);
         var wheels = [];
-        [[-1.0, -1.45], [1.0, -1.45], [-1.0, 1.45], [1.0, 1.45]].forEach(function (w) {
-          var wh = new THREE.Mesh(wheelG, dark);
+        [[-1.02, -1.5], [1.02, -1.5], [-1.02, 1.55], [1.02, 1.55]].forEach(function (w) {
+          var wh = new THREE.Group();
+          var tyre = new THREE.Mesh(wheelG, dark); tyre.castShadow = true;
+          var hub = new THREE.Mesh(hubG, chrome);
+          wh.add(tyre); wh.add(hub);
           wh.rotation.z = Math.PI / 2;
-          wh.position.set(w[0], 0.42, w[1]);
+          wh.position.set(w[0], 0.46, w[1]);
           g.add(wh); wheels.push(wh);
         });
-        var shadow = new THREE.Mesh(
-          new THREE.PlaneGeometry(2.9, 5.1),
-          new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })
-        );
-        shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.32;
-        g.add(shadow);
         g.userData.wheels = wheels;
         scene.add(g);
         return g;
