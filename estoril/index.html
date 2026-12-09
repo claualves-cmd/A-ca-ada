@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Protótipo Estoril</title>
+    <style>
+      :root {
+        --ink: #f4f6f2;
+        --panel: rgba(12, 18, 14, 0.78);
+        --panel-solid: #10160f;
+        --line: rgba(255, 255, 255, 0.16);
+        --accent: #e33f2f;
+        --accent-2: #2fae5f;
+        --gold: #f5b921;
+        --bottom-pad: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      button { touch-action: none; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background: #79a8d8;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      /* ---------- Contentor do jogo ----------
+         Paisagem real: ocupa o viewport sem rotação.
+         Retrato: o próprio jogo roda 90° (width/height trocados,
+         origem 0 0 e left:100vw) — cabe exatamente no viewport,
+         sem depender da rotação automática do sistema. Ao virar
+         fisicamente o telemóvel, o jogo fica direito e jogável. */
+      #stage {
+        position: fixed; left: 0; top: 0;
+        width: 100vw; height: 100vh; width: 100dvw; height: 100dvh;
+        overflow: hidden; background: #79a8d8;
+      }
+      @media (orientation: portrait) {
+        #stage {
+          width: 100vh; height: 100vw; width: 100dvh; height: 100dvw;
+          left: 100vw; left: 100dvw; top: 0;
+          transform-origin: 0 0;
+          transform: rotate(90deg);
+        }
+      }
+      #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+      /* ---------- Camada de interface (#ui) ----------
+         Vive FORA do #stage rodado, em coordenadas reais do ecrã:
+         nenhum botão depende do hit-testing de um contentor com
+         transform. Em retrato, cada painel/botão roda sozinho
+         (ver a media query de retrato mais abaixo). */
+      #ui { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+
+      /* ---------- HUD ---------- */
+      #hud { position: absolute; inset: 0; pointer-events: none; display: none; }
+      #hud.on { display: block; }
+      .chip {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 8px 12px;
+        backdrop-filter: blur(4px);
+      }
+      #posBox {
+        position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px;
+        display: flex; align-items: baseline; gap: 10px;
+      }
+      #posBig { font-size: clamp(34px, 7vmax, 54px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+      #posBig small { font-size: 0.42em; font-weight: 600; opacity: 0.75; }
+      #lapBox { font-size: clamp(13px, 2.6vmax, 17px); font-weight: 700; line-height: 1.25; }
+      #lapBox span { display: block; font-size: 0.72em; font-weight: 600; opacity: 0.7; letter-spacing: 0.06em; }
+      #timeBox {
+        position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px;
+        text-align: right; font-variant-numeric: tabular-nums;
+      }
+      #speedNow { font-size: clamp(26px, 5.5vmax, 40px); font-weight: 800; line-height: 1; }
+      #speedNow small { font-size: 0.4em; font-weight: 600; opacity: 0.75; }
+      #times { margin-top: 4px; font-size: clamp(12px, 2.4vmax, 15px); font-weight: 600; line-height: 1.45; opacity: 0.95; }
+      #times b { font-weight: 800; }
+      #btnPause {
+        position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+        pointer-events: auto; min-height: 40px; padding: 8px 18px;
+        font: inherit; font-weight: 700; font-size: 15px; color: var(--ink);
+        background: var(--panel); border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+      }
+      #steerBox {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: calc(12px + var(--bottom-pad));
+        background: rgba(238, 242, 238, 0.9); color: #16211a;
+        border-radius: 16px; padding: 6px 14px 5px; text-align: center;
+        font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+      }
+      .wheelSvg { display: block; margin: 0 auto 2px; }
+      #hudWheel { width: 52px; height: 52px; }
+      #calibWheel { width: 116px; height: 116px; }
+      .wheelWrap {
+        background: rgba(238, 242, 238, 0.94); border-radius: 50%;
+        padding: 12px; width: fit-content; margin: 4px auto 14px;
+      }
+      .wheelWrap .wheelSvg { margin: 0; }
+      #cdHint {
+        position: absolute; left: 50%; top: 63%; transform: translateX(-50%);
+        font-size: clamp(16px, 3.4vmax, 25px); font-weight: 800; padding: 10px 20px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+        opacity: 0; transition: opacity 0.2s; white-space: nowrap;
+      }
+      #cdHint.show { opacity: 1; }
+      #cdHint b { color: var(--accent-2); }
+      #bigMsg {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        font-size: clamp(56px, 16vmax, 130px); font-weight: 900; letter-spacing: 0.02em;
+        text-shadow: 0 6px 30px rgba(0,0,0,0.55); opacity: 0; transition: opacity 0.15s;
+        text-align: center; padding: 0 16px;
+      }
+      #bigMsg.show { opacity: 1; }
+      #toast {
+        position: absolute; left: 50%; top: 22%; transform: translateX(-50%);
+        font-size: clamp(17px, 4vmax, 26px); font-weight: 800; padding: 10px 20px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+        opacity: 0; transition: opacity 0.2s; white-space: nowrap;
+      }
+      #toast.show { opacity: 1; }
+
+      /* ---------- Pedais (botões do mesmo lado) ----------
+         O contentor cobre o ecrã mas não apanha toques; cada pedal é
+         posicionado por si, com tamanho fixo conhecido. */
+      #pedals { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 5; }
+      #pedals.on { display: block; }
+      .pedal {
+        position: absolute; width: 118px;
+        pointer-events: auto; touch-action: none; border: 2px solid rgba(255,255,255,0.35); border-radius: 18px;
+        color: #fff; font: inherit; font-weight: 900; letter-spacing: 0.04em; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; text-align: center;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      }
+      #btnBrake { height: 74px; font-size: 17px; background: linear-gradient(180deg, #c22e22, #8f1d14); }
+      #btnGas { height: 108px; font-size: 19px; background: linear-gradient(180deg, #35b963, #1d7a3e); }
+      #pedals.right #btnGas { right: 14px; bottom: calc(14px + var(--bottom-pad)); }
+      #pedals.right #btnBrake { right: 14px; bottom: calc(134px + var(--bottom-pad)); }
+      #pedals.left #btnGas { left: 14px; bottom: calc(14px + var(--bottom-pad)); }
+      #pedals.left #btnBrake { left: 14px; bottom: calc(134px + var(--bottom-pad)); }
+      .pedal.pressed { filter: brightness(1.35); }
+      @media (max-height: 430px) {
+        #btnBrake { height: 64px; }
+        #btnGas { height: 96px; }
+        .pedal { width: 110px; }
+        #pedals.right #btnBrake, #pedals.left #btnBrake { bottom: calc(122px + var(--bottom-pad)); }
+      }
+
+      /* ---------- Ecrãs (início / pausa / fim) ---------- */
+      .screen {
+        position: absolute; inset: 0; z-index: 10; display: none; pointer-events: none;
+        align-items: center; justify-content: center; padding: 18px;
+        background: linear-gradient(180deg, rgba(6,12,8,0.55), rgba(6,12,8,0.82));
+        overflow-y: auto;
+      }
+      .screen.on { display: flex; pointer-events: auto; }
+      .card {
+        width: min(560px, 100%); background: var(--panel-solid); border: 1px solid var(--line);
+        border-radius: 22px; padding: clamp(18px, 4vw, 30px);
+        box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+        margin: auto;
+      }
+      .flag { display: flex; gap: 4px; margin-bottom: 14px; }
+      .flag i { width: 18px; height: 12px; background: #fff; }
+      .flag i:nth-child(even) { background: #141414; }
+      h1 { margin: 0 0 4px; font-size: clamp(26px, 6vmax, 38px); font-weight: 900; line-height: 1.05; }
+      h2 { margin: 0 0 10px; font-size: clamp(22px, 5vmax, 30px); font-weight: 900; }
+      .sub { margin: 0 0 16px; opacity: 0.8; font-size: 15px; line-height: 1.45; }
+      .rules { margin: 0 0 18px; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; }
+      .rules li { padding: 7px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+      .rules li:first-child { border-top: 0; }
+      .rules b { color: var(--gold); white-space: nowrap; }
+      .optLabel { font-size: 13px; font-weight: 800; letter-spacing: 0.07em; opacity: 0.75; margin: 14px 0 8px; }
+      .segRow { display: flex; gap: 10px; flex-wrap: wrap; }
+      .seg {
+        flex: 1 1 180px; min-height: 52px; padding: 10px 14px; border-radius: 14px; cursor: pointer;
+        background: rgba(255,255,255,0.06); color: var(--ink); border: 2px solid var(--line);
+        font: inherit; font-weight: 800; font-size: 16px;
+      }
+      .seg.sel { border-color: var(--gold); background: rgba(245,185,33,0.14); }
+      .bigBtn {
+        display: block; width: 100%; min-height: 60px; margin-top: 20px; border: 0; border-radius: 16px;
+        background: linear-gradient(180deg, #35b963, #1d7a3e); color: #fff; cursor: pointer;
+        font: inherit; font-size: 20px; font-weight: 900; letter-spacing: 0.03em;
+        box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+      }
+      .ghostBtn {
+        display: block; width: 100%; min-height: 50px; margin-top: 10px; border-radius: 14px; cursor: pointer;
+        background: rgba(255,255,255,0.07); color: var(--ink); border: 1px solid var(--line);
+        font: inherit; font-size: 16px; font-weight: 700;
+      }
+      #tiltState { font-size: 14px; margin-top: 10px; min-height: 20px; opacity: 0.9; }
+      table.results { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+      table.results td, table.results th { padding: 8px 6px; border-top: 1px solid var(--line); text-align: left; }
+      table.results th { border-top: 0; font-size: 12px; letter-spacing: 0.07em; opacity: 0.7; }
+      table.results td:last-child, table.results th:last-child { text-align: right; }
+      table.results tr.me td { background: rgba(245,185,33,0.13); font-weight: 800; }
+      .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+      #finalBest { margin-top: 12px; font-size: 15px; opacity: 0.9; }
+      /* Ecrã inicial encostado a um canto: o carro e a grelha ficam visíveis */
+      #scrStart {
+        align-items: flex-start; justify-content: flex-start; padding: 14px;
+        background: linear-gradient(90deg, rgba(6,12,8,0.6), rgba(6,12,8,0.04) 58%);
+      }
+      #scrStart .card { margin: 0; width: min(368px, 94%); padding: 16px 18px; }
+      #scrStart h1 { font-size: clamp(23px, 4.2vmax, 30px); }
+      #scrStart .sub { margin-bottom: 6px; }
+      #scrStart .bigBtn { margin-top: 16px; min-height: 64px; font-size: 23px; }
+      #scrCalib .card { text-align: center; }
+
+      /* ---------- Ecrã "roda o telemóvel" (retrato) ---------- */
+      #rotateScr {
+        position: fixed; inset: 0; z-index: 45; display: none;
+        align-items: center; justify-content: center; text-align: center;
+        background: #10160f; color: var(--ink); padding: 24px;
+      }
+      /* Só aparece por JS (retrato, antes da corrida, ainda não dispensado).
+         Nunca prende o jogador: tem sempre o botão "Jogar mesmo assim". */
+      #rotateScr.show { display: flex; }
+      #rotateScr .rotInner { width: min(430px, 100%); }
+      #rotateScr .bigBtn { margin-top: 22px; }
+      #rotateScr .rotTitle { font-size: clamp(26px, 8vw, 38px); font-weight: 900; line-height: 1.15; margin: 18px 0 10px; }
+      #rotateScr p { margin: 0; opacity: 0.8; font-size: 16px; line-height: 1.5; }
+      #rotateScr .rotIcon { width: 110px; height: 110px; animation: rotNudge 2.2s ease-in-out infinite; }
+      @keyframes rotNudge { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+      @media (prefers-reduced-motion: reduce) { #rotateScr .rotIcon { animation: none; } }
+
+      /* ---------- Retrato: UI fora do contentor rodado ----------
+         Em retrato só o canvas (dentro de #stage) é rodado pelo CSS.
+         O HUD, os cartões e os pedais vivem em #ui sem contentor
+         rodado: cada elemento roda sozinho (transform próprio, origem
+         num canto conhecido) e fica em coordenadas reais do ecrã —
+         o ponto visível de cada botão é o ponto que recebe o toque.
+         Mapeamento (vista paisagem -> viewport retrato PW×PH):
+         ponto (x, y) -> (PW - y, x). */
+      @media (orientation: portrait) {
+        #posBox { left: calc(100vw - 10px - env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); transform-origin: 0 0; transform: rotate(90deg); }
+        #timeBox { right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(100vh - 10px - env(safe-area-inset-bottom, 0px)); transform-origin: 100% 0; transform: rotate(90deg); }
+        #btnPause { width: 96px; text-align: center; left: calc(100vw - 10px - env(safe-area-inset-right, 0px)); top: calc(50vh - 48px); transform-origin: 0 0; transform: rotate(90deg); }
+        #steerBox { width: 96px; left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(50vh + 48px); transform-origin: 0 100%; transform: rotate(90deg); }
+        #toast { left: 78%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+        #cdHint { left: 37%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+        #bigMsg { inset: auto; left: 50%; top: 50%; width: 100vh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+        .screen { padding: 0; overflow: hidden; }
+        .screen.on { display: block; }
+        /* A altura do cartão (antes de rodar) é a largura visual depois
+           de rodado: fica limitada à largura do ecrã, com scroll interno
+           se o conteúdo for mais alto — nenhum botão fica fora do ecrã. */
+        .screen .card { position: absolute; left: 50%; top: 50%; margin: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vw - 16px); overflow-y: auto; transform: translate(-50%, -50%) rotate(90deg); }
+        #scrStart { background: linear-gradient(180deg, rgba(6,12,8,0.55), rgba(6,12,8,0.82)); }
+        #scrStart .card { width: min(368px, calc(100vw - 24px)); padding: 14px 16px; }
+        #scrStart .flag { margin-bottom: 8px; }
+        #scrStart h1 { font-size: 24px; }
+        #scrStart .sub { font-size: 14px; margin-bottom: 4px; }
+        #scrStart .optLabel { margin: 8px 0 6px; }
+        #scrStart .seg { min-height: 46px; }
+        #scrStart .bigBtn { margin-top: 12px; min-height: 56px; }
+        #scrCalib .card { padding: 14px 16px; }
+        #scrCalib h2 { font-size: 22px; margin-bottom: 6px; }
+        #scrCalib .wheelWrap { padding: 6px; margin: 0 auto 8px; }
+        #scrCalib #calibWheel { width: 60px; height: 60px; }
+        #scrCalib .sub { font-size: 13.5px; line-height: 1.35; margin-bottom: 8px; }
+        #scrCalib #tiltState { font-size: 13px; margin-top: 6px; min-height: 18px; }
+        #scrCalib .bigBtn { min-height: 50px; margin-top: 10px; font-size: 18px; }
+        #scrCalib .ghostBtn { min-height: 42px; margin-top: 8px; font-size: 14px; }
+        #scrEnd .card { padding: 12px 16px; }
+        #scrEnd .flag { display: none; }
+        #scrEnd h2 { font-size: 22px; margin-bottom: 6px; }
+        #scrEnd table.results { font-size: 13.5px; line-height: 1.3; }
+        #scrEnd table.results td, #scrEnd table.results th { padding: 3px 6px; }
+        #scrEnd #finalBest { margin-top: 6px; font-size: 14px; }
+        #scrEnd .bigBtn { min-height: 52px; margin-top: 8px; }
+        #pedals .pedal { transform-origin: 0 0; transform: rotate(90deg); }
+        #pedals.right .pedal { top: calc(100vh - 132px - env(safe-area-inset-bottom, 0px)); }
+        #pedals.left .pedal { top: calc(14px + env(safe-area-inset-top, 0px)); }
+        #pedals.left #btnGas, #pedals.right #btnGas { left: calc(122px + env(safe-area-inset-left, 0px)); right: auto; bottom: auto; }
+        #pedals.left #btnBrake, #pedals.right #btnBrake { left: calc(208px + env(safe-area-inset-left, 0px)); right: auto; bottom: auto; }
+      }
+      @media (orientation: portrait) and (max-width: 430px) {
+        #pedals.left #btnGas, #pedals.right #btnGas { height: 96px; left: calc(110px + env(safe-area-inset-left, 0px)); }
+        #pedals.left #btnBrake, #pedals.right #btnBrake { height: 64px; left: calc(186px + env(safe-area-inset-left, 0px)); }
+        #pedals.right .pedal { top: calc(100vh - 124px - env(safe-area-inset-bottom, 0px)); }
+      }
+
+      /* ---------- Ecrãs baixos (telemóvel deitado) ----------
+         Cartões compactos para os botões principais ficarem todos
+         visíveis sem scroll na altura de paisagem (~390px). */
+      @media (max-height: 430px) {
+        .screen { padding: 10px; }
+        .card { padding: 14px 18px; }
+        h2 { font-size: 22px; margin-bottom: 6px; }
+        .sub { font-size: 14px; margin-bottom: 10px; }
+        .optLabel { margin: 8px 0 6px; }
+        .seg { min-height: 46px; }
+        .bigBtn { min-height: 52px; margin-top: 12px; font-size: 18px; }
+        .ghostBtn { min-height: 44px; margin-top: 8px; }
+        #scrStart .card { padding: 12px 16px; }
+        #scrStart h1 { font-size: 24px; }
+        #scrStart .bigBtn { min-height: 56px; margin-top: 12px; }
+        #scrCalib .wheelWrap { padding: 6px; margin: 0 auto 8px; }
+        #scrCalib #calibWheel { width: 64px; height: 64px; }
+        #scrEnd .flag { display: none; }
+        #scrEnd .card { padding: 12px 16px; }
+        table.results { font-size: 13px; }
+        table.results td, table.results th { padding: 3px 6px; }
+        #finalBest { margin-top: 8px; font-size: 14px; }
+      }
+
+      #loadErr { display: none; position: fixed; inset: 0; z-index: 50; background: #10160f; color: #fff; padding: 40px 24px; font-size: 17px; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+    <canvas id="game"></canvas>
+    </div><!-- /#stage -->
+
+    <!-- Interface FORA do #stage rodado: HUD, pedais e ecrãs vivem aqui,
+         em coordenadas reais do ecrã, para os toques acertarem nos botões. -->
+    <div id="ui">
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="chip" id="posBox">
+        <div id="posBig">5º <small>/ 8</small></div>
+        <div id="lapBox"><span>VOLTA</span><span id="lapNow" style="font-size:1.35em;opacity:1;color:var(--ink)">1 / 3</span></div>
+      </div>
+      <button id="btnPause" type="button">Pausa</button>
+      <div class="chip" id="timeBox">
+        <div id="speedNow">0 <small>km/h</small></div>
+        <div id="times">
+          Volta atual <b id="lapTime">0:00.0</b><br />
+          Melhor volta <b id="bestTime">—</b>
+        </div>
+      </div>
+      <div id="steerBox">
+        <svg id="hudWheel" class="wheelSvg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="#20242a"/>
+          <circle cx="50" cy="50" r="33" fill="#e8ece8"/>
+          <line x1="50" y1="50" x2="50" y2="7" stroke="#20242a" stroke-width="10"/>
+          <line x1="50" y1="50" x2="87" y2="72" stroke="#20242a" stroke-width="10"/>
+          <line x1="50" y1="50" x2="13" y2="72" stroke="#20242a" stroke-width="10"/>
+          <circle cx="50" cy="50" r="12" fill="#e33f2f" stroke="#20242a" stroke-width="3"/>
+        </svg>
+        VOLANTE
+      </div>
+      <div id="cdHint">Prime <b>ACELERAR</b> quando disser VAI!</div>
+      <div id="toast"></div>
+      <div id="bigMsg"></div>
+    </div>
+
+    <!-- Pedais: os dois botões do mesmo lado -->
+    <div id="pedals" class="right">
+      <button class="pedal" id="btnBrake" type="button">TRAVAR</button>
+      <button class="pedal" id="btnGas" type="button">ACELERAR</button>
+    </div>
+
+    <!-- Ecrã inicial: painel compacto, o carro fica visível atrás -->
+    <div class="screen on" id="scrStart">
+      <div class="card">
+        <div class="flag"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h1>Autódromo do Estoril</h1>
+        <p class="sub">O teu carro é o <b style="color:#ff6a5e">vermelho</b>, já na grelha de partida. 8 carros, 3 voltas. Inclina o telemóvel como um volante para virar — os botões são só para acelerar e travar.</p>
+        <p class="optLabel">LADO DOS BOTÕES</p>
+        <div class="segRow">
+          <button class="seg" id="optRight" type="button">Botões à direita</button>
+          <button class="seg" id="optLeft" type="button">Botões à esquerda</button>
+        </div>
+        <button class="bigBtn" id="btnStart" type="button">CORRER</button>
+      </div>
+    </div>
+
+    <!-- Calibração do volante -->
+    <div class="screen" id="scrCalib">
+      <div class="card">
+        <h2>Segura o telemóvel direito</h2>
+        <div class="wheelWrap">
+          <svg id="calibWheel" class="wheelSvg" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" fill="#20242a"/>
+            <circle cx="50" cy="50" r="33" fill="#e8ece8"/>
+            <line x1="50" y1="50" x2="50" y2="7" stroke="#20242a" stroke-width="10"/>
+            <line x1="50" y1="50" x2="87" y2="72" stroke="#20242a" stroke-width="10"/>
+            <line x1="50" y1="50" x2="13" y2="72" stroke="#20242a" stroke-width="10"/>
+            <circle cx="50" cy="50" r="12" fill="#e33f2f" stroke="#20242a" stroke-width="3"/>
+          </svg>
+        </div>
+        <p class="sub">Segura o telemóvel deitado, direito à tua frente, como um volante. Essa posição fica o centro — depois é só inclinar para os lados para virar. O volante acima mexe quando inclinas.</p>
+        <div id="tiltState">A verificar o sensor de inclinação…</div>
+        <button class="bigBtn" id="btnCalib" type="button">Estou direito — começar</button>
+        <button class="ghostBtn" id="btnCalibSkip" type="button">Sem inclinação — virar com o dedo no ecrã</button>
+      </div>
+    </div>
+
+    <!-- Pausa -->
+    <div class="screen" id="scrPause">
+      <div class="card">
+        <h2>Corrida em pausa</h2>
+        <p class="optLabel">LADO DOS BOTÕES</p>
+        <div class="segRow">
+          <button class="seg" id="optRight2" type="button">Botões à direita</button>
+          <button class="seg" id="optLeft2" type="button">Botões à esquerda</button>
+        </div>
+        <button class="bigBtn" id="btnResume" type="button">Continuar corrida</button>
+        <button class="ghostBtn" id="btnRestart" type="button">Recomeçar corrida</button>
+      </div>
+    </div>
+
+    <!-- Fim -->
+    <div class="screen" id="scrEnd">
+      <div class="card">
+        <div class="flag"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 id="endTitle">Classificação final</h2>
+        <table class="results">
+          <thead><tr><th>Pos.</th><th>Piloto</th><th>Tempo</th></tr></thead>
+          <tbody id="endRows"></tbody>
+        </table>
+        <div id="finalBest"></div>
+        <button class="bigBtn" id="btnAgain" type="button">Correr outra vez</button>
+      </div>
+    </div>
+
+    </div><!-- /#ui -->
+
+    <!-- Retrato: aviso com saída de emergência (o jogo em si já está
+         rodado por CSS dentro de #stage; este ecrã nunca prende) -->
+    <div id="rotateScr">
+      <div class="rotInner">
+        <svg class="rotIcon" viewBox="0 0 120 120" aria-hidden="true">
+          <rect x="24" y="38" width="72" height="44" rx="9" fill="none" stroke="#f5b921" stroke-width="5"/>
+          <circle cx="86" cy="60" r="3.5" fill="#f5b921"/>
+          <path d="M60 12 a48 48 0 0 1 41 24" fill="none" stroke="#f4f6f2" stroke-width="5" stroke-linecap="round"/>
+          <path d="M105 20 l-3 17 l-15 -6 z" fill="#f4f6f2"/>
+        </svg>
+        <div class="rotTitle">Roda o telemóvel para a horizontal</div>
+        <p>Este jogo joga-se com o telemóvel deitado, como um volante. O jogo já rodou sozinho no ecrã — vira o telemóvel e ele fica direito, mesmo com a rotação automática desligada.</p>
+        <button class="bigBtn" id="btnPlayAnyway" type="button">Jogar mesmo assim</button>
+      </div>
+    </div>
+
+    <div id="loadErr">Não foi possível carregar o motor 3D (Three.js). Verifica a ligação à internet e recarrega a página.</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <script>
+    "use strict";
+    if (!window.THREE) { document.getElementById("loadErr").style.display = "block"; }
+    </script>
+    <script>
+    "use strict";
+    /* ============================================================
+       PROTÓTIPO ESTORIL — corrida voxel, câmara atrás do carro.
+       Volante = inclinar o telemóvel (gravidade via devicemotion,
+       com deviceorientation como recurso). Botões ACELERAR/TRAVAR
+       do mesmo lado, à escolha do jogador (guardado neste aparelho).
+       ============================================================ */
+    (function () {
+      if (!window.THREE) return;
+
+      var $ = function (id) { return document.getElementById(id); };
+      var clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+      var lerp = function (a, b, t) { return a + (b - a) * t; };
+      function fmtTime(s) {
+        if (s == null || !isFinite(s)) return "—";
+        var m = Math.floor(s / 60), sec = s - m * 60;
+        return m + ":" + (sec < 10 ? "0" : "") + sec.toFixed(1);
+      }
+      /* Toque robusto: responde logo no pointerdown e também no click,
+         sem disparar duas vezes (o click a seguir a um pointerdown é
+         ignorado). Nunca depende só de "click". */
+      function onTap(el, fn) {
+        if (!el) return;
+        var lastDown = 0;
+        el.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          lastDown = Date.now();
+          fn(e);
+        });
+        el.addEventListener("click", function (e) {
+          if (Date.now() - lastDown < 600) return;
+          fn(e);
+        });
+      }
+
+      /* ---------------- Preferência: lado dos botões ---------------- */
+      var side = "right";
+      try { side = localStorage.getItem("estoril_btn_side") || "right"; } catch (e) {}
+      if (side !== "left" && side !== "right") side = "right";
+      function applySide() {
+        var p = $("pedals");
+        p.classList.remove("left", "right");
+        p.classList.add(side);
+        ["optRight", "optRight2"].forEach(function (id) { $(id).classList.toggle("sel", side === "right"); });
+        ["optLeft", "optLeft2"].forEach(function (id) { $(id).classList.toggle("sel", side === "left"); });
+      }
+      function setSide(s) {
+        side = s;
+        try { localStorage.setItem("estoril_btn_side", s); } catch (e) {}
+        applySide();
+      }
+      onTap($("optRight"), function () { setSide("right"); });
+      onTap($("optLeft"), function () { setSide("left"); });
+      onTap($("optRight2"), function () { setSide("right"); });
+      onTap($("optLeft2"), function () { setSide("left"); });
+      applySide();
+      var rotateDismissed = false;
+      onTap($("btnPlayAnyway"), function () {
+        rotateDismissed = true;
+        var rs = $("rotateScr");
+        if (rs) rs.classList.remove("show");
+      });
+
+      /* ---------------- Cena base ---------------- */
+      var canvas = $("game");
+      var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x79a8d8);
+      scene.fog = new THREE.Fog(0x79a8d8, 260, 720);
+      var camera = new THREE.PerspectiveCamera(66, 1, 0.1, 1500);
+
+      var hemi = new THREE.HemisphereLight(0xcfe6ff, 0x3d6b35, 0.95);
+      scene.add(hemi);
+      var sun = new THREE.DirectionalLight(0xfff2d8, 1.15);
+      sun.position.set(120, 190, 60);
+      scene.add(sun);
+
+      function isPortrait() { return window.innerHeight > window.innerWidth; }
+      // Modo "retrato rodado por CSS": o viewport continua retrato, mas o
+      // #stage está rodado 90° — as dimensões lógicas do jogo trocam.
+      var stageEl = $("stage");
+      var cssRotated = false;
+      function logicalSize() {
+        var w = stageEl.clientWidth, h = stageEl.clientHeight;
+        if (w > 0 && h > 0) return { w: w, h: h };
+        return cssRotated
+          ? { w: window.innerHeight, h: window.innerWidth }
+          : { w: window.innerWidth, h: window.innerHeight };
+      }
+      function updateRotateScr() {
+        // Aviso de rotação: só antes da corrida e só até ser dispensado.
+        // Durante a corrida nunca aparece nem pausa — o #stage rodado
+        // mantém o jogo jogável em qualquer orientação do sistema.
+        var inRace = (typeof raceState !== "undefined") &&
+          (raceState === "racing" || raceState === "countdown" || raceState === "paused");
+        var show = isPortrait() && !rotateDismissed && !inRace;
+        $("rotateScr").classList.toggle("show", show);
+      }
+      function resize() {
+        cssRotated = isPortrait();
+        // Tamanho do palco em píxeis REAIS do viewport (innerWidth/
+        // innerHeight), nunca em dvw/dvh: com a chrome da app, dvw/dvh
+        // podem não bater com a área visível e deslocam o desenho.
+        var iw = window.innerWidth, ih = window.innerHeight;
+        if (cssRotated) {
+          stageEl.style.width = ih + "px";
+          stageEl.style.height = iw + "px";
+          stageEl.style.left = iw + "px";
+        } else {
+          stageEl.style.width = iw + "px";
+          stageEl.style.height = ih + "px";
+          stageEl.style.left = "0px";
+        }
+        stageEl.style.top = "0px";
+        var sz = logicalSize();
+        renderer.setSize(sz.w, sz.h, false);
+        camera.aspect = sz.w / sz.h;
+        camera.updateProjectionMatrix();
+        updateRotateScr();
+      }
+      window.addEventListener("resize", resize);
+      window.addEventListener("orientationchange", resize);
+      resize();
+
+      /* ---------------- Texturas em canvas (estilo voxel) ---------------- */
+      function canvasTex(w, h, draw, repX, repY) {
+        var c = document.createElement("canvas"); c.width = w; c.height = h;
+        draw(c.getContext("2d"), w, h);
+        var t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repX || 1, repY || 1);
+        t.magFilter = THREE.NearestFilter;
+        return t;
+      }
+      var grassTex = canvasTex(128, 128, function (g) {
+        g.fillStyle = "#4da34e"; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = "#459a47";
+        for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++)
+          if ((x + y) % 2 === 0) g.fillRect(x * 32, y * 32, 32, 32);
+        g.fillStyle = "rgba(0,0,0,0.06)";
+        for (var i = 0; i < 260; i++) g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
+      }, 90, 90);
+      var roadTex = canvasTex(256, 256, function (g) {
+        g.fillStyle = "#3c3f45"; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = "rgba(255,255,255,0.05)";
+        for (var i = 0; i < 500; i++) g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+        g.fillStyle = "#e8e8e8"; g.fillRect(6, 0, 7, 256); g.fillRect(243, 0, 7, 256);
+        g.fillStyle = "#d8d8d8"; g.fillRect(124, 18, 8, 96); // linha central tracejada
+      }, 1, 1);
+      var kerbTex = canvasTex(128, 64, function (g) {
+        g.fillStyle = "#d8352a"; g.fillRect(0, 0, 128, 64);
+        g.fillStyle = "#f2f2f2"; g.fillRect(0, 0, 64, 64);
+      }, 1, 1);
+      var seatsTex = canvasTex(128, 64, function (g) {
+        var cols = ["#c23b2e", "#e8e8e8", "#2e6fc2", "#e8e8e8", "#c23b2e", "#2e6fc2"];
+        for (var y = 0; y < 8; y++) for (var x = 0; x < 16; x++) {
+          g.fillStyle = cols[(x + y) % cols.length];
+          g.fillRect(x * 8, y * 8, 7, 7);
+        }
+      }, 6, 2);
+
+      /* ---------------- Traçado do Estoril (inspirado) ----------------
+         Reta da meta a sul, curva 1 à direita, miolo técnico,
+         Parabólica longa à direita de volta à reta.               */
+      var CTRL = [
+        [0, -190], [95, -188], [185, -172], [238, -128], [252, -70],
+        [218, -18], [238, 42], [205, 96], [140, 108], [96, 74],
+        [52, 104], [6, 148], [-58, 158], [-112, 128], [-128, 70],
+        [-96, 22], [-128, -34], [-168, -66], [-196, -118], [-168, -168], [-92, -188]
+      ];
+      var curvePts = CTRL.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); });
+      var curve = new THREE.CatmullRomCurve3(curvePts, true, "catmullrom", 0.55);
+
+      var NS = 900;                       // amostras ao longo da pista
+      var ROAD_HALF = 8;                  // meia-largura do asfalto
+      var samples = [];                   // {pos, tan, nor, curv, cornerSpeed}
+      (function buildSamples() {
+        var pts = curve.getSpacedPoints(NS);
+        for (var i = 0; i < NS; i++) {
+          var p = pts[i], pn = pts[(i + 1) % NS], pp = pts[(i - 1 + NS) % NS];
+          var tx = pn.x - pp.x, tz = pn.z - pp.z;
+          var tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+          samples.push({ pos: p, tan: { x: tx, z: tz }, nor: { x: -tz, z: tx }, curv: 0, cornerSpeed: 62 });
+        }
+        for (var j = 0; j < NS; j++) {
+          var a = samples[(j - 2 + NS) % NS].tan, b = samples[(j + 2) % NS].tan;
+          var dot = clamp(a.x * b.x + a.z * b.z, -1, 1);
+          var segLen = samples[j].pos.distanceTo(samples[(j + 1) % NS].pos);
+          samples[j].curv = Math.acos(dot) / Math.max(4 * segLen, 0.001);
+        }
+        // velocidade de curva a partir da curvatura, suavizada
+        var raw = samples.map(function (s) {
+          return s.curv < 0.0009 ? 62 : clamp(Math.sqrt(34 / s.curv), 15, 62);
+        });
+        for (var k = 0; k < NS; k++) {
+          var v = 1e9;
+          for (var d = -14; d <= 14; d++) v = Math.min(v, raw[(k + d + NS) % NS] + Math.abs(d) * 1.1);
+          samples[k].cornerSpeed = v;
+        }
+      })();
+      var TRACK_LEN = 0;
+      for (var li = 0; li < NS; li++) TRACK_LEN += samples[li].pos.distanceTo(samples[(li + 1) % NS].pos);
+      var SEG_LEN = TRACK_LEN / NS;
+
+      function nearestSample(x, z, around) {
+        var best = -1, bd = Infinity, i, ddx, ddz, d2;
+        if (around == null) {
+          for (i = 0; i < NS; i += 6) {
+            ddx = samples[i].pos.x - x; ddz = samples[i].pos.z - z; d2 = ddx * ddx + ddz * ddz;
+            if (d2 < bd) { bd = d2; best = i; }
+          }
+          var start = best;
+          for (i = start - 8; i <= start + 8; i++) {
+            var idx = ((i % NS) + NS) % NS;
+            ddx = samples[idx].pos.x - x; ddz = samples[idx].pos.z - z; d2 = ddx * ddx + ddz * ddz;
+            if (d2 < bd) { bd = d2; best = idx; }
+          }
+          return best;
+        }
+        for (i = -34; i <= 34; i++) {
+          var j = ((around + i) % NS + NS) % NS;
+          ddx = samples[j].pos.x - x; ddz = samples[j].pos.z - z; d2 = ddx * ddx + ddz * ddz;
+          if (d2 < bd) { bd = d2; best = j; }
+        }
+        return best;
+      }
+      function lateralOf(idx, x, z) {
+        var s = samples[idx];
+        return (x - s.pos.x) * s.nor.x + (z - s.pos.z) * s.nor.z;
+      }
+
+      /* ---------------- Construir o cenário ---------------- */
+      var world = new THREE.Group();
+      scene.add(world);
+
+      // Relva
+      var grass = new THREE.Mesh(
+        new THREE.PlaneGeometry(1500, 1500),
+        new THREE.MeshLambertMaterial({ map: grassTex })
+      );
+      grass.rotation.x = -Math.PI / 2; grass.position.y = -0.08;
+      world.add(grass);
+
+      // Fita de pista (asfalto + bermas) a partir das amostras
+      function ribbon(halfW, y, mat, vRepeat) {
+        var posArr = [], uvArr = [], idxArr = [];
+        for (var i = 0; i <= NS; i++) {
+          var s = samples[i % NS];
+          var lx = s.pos.x + s.nor.x * halfW, lz = s.pos.z + s.nor.z * halfW;
+          var rx = s.pos.x - s.nor.x * halfW, rz = s.pos.z - s.nor.z * halfW;
+          posArr.push(lx, y, lz, rx, y, rz);
+          uvArr.push(0, i * SEG_LEN / 14 * vRepeat, 1, i * SEG_LEN / 14 * vRepeat);
+        }
+        for (var k = 0; k < NS; k++) {
+          var a = k * 2, b = k * 2 + 1, c = k * 2 + 2, d = k * 2 + 3;
+          idxArr.push(a, b, c, b, d, c);
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(posArr, 3));
+        g.setAttribute("uv", new THREE.Float32BufferAttribute(uvArr, 2));
+        g.setIndex(idxArr);
+        g.computeVertexNormals();
+        return new THREE.Mesh(g, mat);
+      }
+      var kerbMat = new THREE.MeshLambertMaterial({ map: kerbTex });
+      kerbTex.repeat.set(1, 1);
+      world.add(ribbon(ROAD_HALF + 1.5, 0.0, kerbMat, 0.5));
+      world.add(ribbon(ROAD_HALF, 0.06, new THREE.MeshLambertMaterial({ map: roadTex }), 1));
+
+      // Linha de meta (xadrez) na amostra 0
+      var startTex = canvasTex(64, 64, function (g) {
+        for (var y = 0; y < 4; y++) for (var x = 0; x < 8; x++) {
+          g.fillStyle = (x + y) % 2 ? "#111" : "#f5f5f5";
+          g.fillRect(x * 8, y * 16, 8, 16);
+        }
+      }, 1, 1);
+      var s0 = samples[0];
+      var startLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(ROAD_HALF * 2, 4),
+        new THREE.MeshLambertMaterial({ map: startTex })
+      );
+      startLine.rotation.x = -Math.PI / 2;
+      startLine.rotation.z = -Math.atan2(s0.tan.x, s0.tan.z) + Math.PI / 2;
+      startLine.position.set(s0.pos.x, 0.1, s0.pos.z);
+      world.add(startLine);
+
+      // Barreiras de pneus/caixas ao longo das bermas
+      (function barriers() {
+        var geo = new THREE.BoxGeometry(3.4, 1.1, 0.8);
+        var mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+        var count = Math.floor(NS / 3);
+        var inst = new THREE.InstancedMesh(geo, mat, count * 2);
+        var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+        var sc = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
+        var col = new THREE.Color();
+        var n = 0;
+        for (var i = 0; i < NS; i += 3) {
+          var s = samples[i];
+          var ang = Math.atan2(s.tan.x, s.tan.z);
+          q.setFromAxisAngle(up, ang);
+          for (var sgn = -1; sgn <= 1; sgn += 2) {
+            pv.set(s.pos.x + s.nor.x * sgn * (ROAD_HALF + 2.6), 0.55, s.pos.z + s.nor.z * sgn * (ROAD_HALF + 2.6));
+            m4.compose(pv, q, sc);
+            inst.setMatrixAt(n, m4);
+            col.setHex(Math.floor(i / 3) % 2 === 0 ? 0xd8352a : 0xf0f0f0);
+            inst.setColorAt(n, col);
+            n++;
+          }
+        }
+        inst.count = n;
+        world.add(inst);
+      })();
+
+      function box(w, h, d, color, x, y, z, ry) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: color }));
+        m.position.set(x, y, z); if (ry) m.rotation.y = ry;
+        world.add(m); return m;
+      }
+      // Bancada principal + edifício das boxes junto à reta da meta
+      (function buildings() {
+        var gs = samples[Math.floor(NS * 0.97)];
+        var bx = gs.pos.x + gs.nor.x * 34, bz = gs.pos.z + gs.nor.z * 34;
+        var ang = Math.atan2(gs.tan.x, gs.tan.z);
+        var stand = new THREE.Mesh(new THREE.BoxGeometry(90, 13, 12), new THREE.MeshLambertMaterial({ map: seatsTex }));
+        stand.position.set(bx, 6.5, bz); stand.rotation.y = ang; world.add(stand);
+        box(96, 2.5, 16, 0xe8e8e8, bx, 14.2, bz, ang);
+        box(70, 7, 10, 0xd9d4c8, gs.pos.x - gs.nor.x * 30, 3.5, gs.pos.z - gs.nor.z * 30, ang);
+        box(70, 1.6, 12, 0x2e6fc2, gs.pos.x - gs.nor.x * 30, 7.6, gs.pos.z - gs.nor.z * 30, ang);
+        // Pórtico da meta
+        var p1x = s0.pos.x + s0.nor.x * (ROAD_HALF + 1), p1z = s0.pos.z + s0.nor.z * (ROAD_HALF + 1);
+        var p2x = s0.pos.x - s0.nor.x * (ROAD_HALF + 1), p2z = s0.pos.z - s0.nor.z * (ROAD_HALF + 1);
+        box(1.2, 8, 1.2, 0x333a40, p1x, 4, p1z);
+        box(1.2, 8, 1.2, 0x333a40, p2x, 4, p2z);
+        var beam = box(ROAD_HALF * 2 + 3, 1.6, 1.2, 0xe33f2f, s0.pos.x, 8.2, s0.pos.z);
+        beam.rotation.y = Math.atan2(s0.tan.x, s0.tan.z) + Math.PI / 2;
+        // Serras ao fundo
+        var hills = [[-420, -420, 190], [380, -460, 230], [60, 470, 200], [-460, 180, 170], [470, 260, 180]];
+        hills.forEach(function (h) {
+          var cone = new THREE.Mesh(new THREE.ConeGeometry(h[2], h[2] * 0.55, 5), new THREE.MeshLambertMaterial({ color: 0x6f8f6a }));
+          cone.position.set(h[0], h[2] * 0.22, h[1]);
+          world.add(cone);
+        });
+      })();
+
+      // Árvores voxel espalhadas fora da pista
+      (function trees() {
+        var trunkG = new THREE.BoxGeometry(0.9, 3.4, 0.9);
+        var leafG = new THREE.BoxGeometry(3.6, 3.2, 3.6);
+        var trunkI = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x6b4a2b }), 130);
+        var leafI = new THREE.InstancedMesh(leafG, new THREE.MeshLambertMaterial({ color: 0x2e7d32 }), 130);
+        var m4 = new THREE.Matrix4(), col = new THREE.Color();
+        var placed = 0, guard = 0;
+        while (placed < 130 && guard++ < 3000) {
+          var x = (Math.random() - 0.5) * 760, z = (Math.random() - 0.5) * 760;
+          var si = nearestSample(x, z, null);
+          if (Math.abs(lateralOf(si, x, z)) < ROAD_HALF + 9) continue;
+          var sc = 0.8 + Math.random() * 0.9;
+          m4.makeScale(sc, sc, sc); m4.setPosition(x, 1.7 * sc, z);
+          trunkI.setMatrixAt(placed, m4);
+          m4.makeScale(sc, sc, sc); m4.setPosition(x, (3.4 + 1.6) * sc, z);
+          leafI.setMatrixAt(placed, m4);
+          col.setHSL(0.29 + Math.random() * 0.06, 0.5, 0.3 + Math.random() * 0.12);
+          leafI.setColorAt(placed, col);
+          placed++;
+        }
+        trunkI.count = leafI.count = placed;
+        world.add(trunkI); world.add(leafI);
+      })();
+
+      /* ---------------- Carros voxel ---------------- */
+      function makeCar(color, isPlayer) {
+        var g = new THREE.Group();
+        var mat = new THREE.MeshLambertMaterial({ color: color });
+        var dark = new THREE.MeshLambertMaterial({ color: 0x181c20 });
+        var glass = new THREE.MeshLambertMaterial({ color: 0x9fd4e8 });
+        function part(geo, m, x, y, z) {
+          var p = new THREE.Mesh(geo, m); p.position.set(x, y, z); g.add(p); return p;
+        }
+        part(new THREE.BoxGeometry(2.0, 0.55, 4.3), mat, 0, 0.55, 0);          // corpo
+        part(new THREE.BoxGeometry(1.9, 0.4, 1.1), mat, 0, 0.72, -1.85);       // nariz
+        part(new THREE.BoxGeometry(1.5, 0.55, 1.9), glass, 0, 1.05, 0.25);     // habitáculo
+        part(new THREE.BoxGeometry(2.1, 0.14, 0.6), mat, 0, 1.12, 2.05);       // asa traseira
+        part(new THREE.BoxGeometry(0.16, 0.5, 0.16), dark, -0.8, 0.82, 2.0);
+        part(new THREE.BoxGeometry(0.16, 0.5, 0.16), dark, 0.8, 0.82, 2.0);
+        if (isPlayer) part(new THREE.BoxGeometry(2.02, 0.2, 4.32), new THREE.MeshLambertMaterial({ color: 0xf5b921 }), 0, 0.34, 0);
+        var wheelG = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 10);
+        var wheels = [];
+        [[-1.0, -1.45], [1.0, -1.45], [-1.0, 1.45], [1.0, 1.45]].forEach(function (w) {
+          var wh = new THREE.Mesh(wheelG, dark);
+          wh.rotation.z = Math.PI / 2;
+          wh.position.set(w[0], 0.42, w[1]);
+          g.add(wh); wheels.push(wh);
+        });
+        var shadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.9, 5.1),
+          new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })
+        );
+        shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.32;
+        g.add(shadow);
+        g.userData.wheels = wheels;
+        scene.add(g);
+        return g;
+      }
+
+      /* ---------------- Pilotos e estado ---------------- */
+      var TOTAL_LAPS = 3;
+      var AI_DEFS = [
+        { name: "M. Sousa",   color: 0x2e6fc2, top: 61.5, corner: 1.00, style: "certinho" },
+        { name: "R. Almeida", color: 0xf07d18, top: 62.5, corner: 0.97, style: "agressivo" },
+        { name: "J. Ferreira",color: 0x8e44ad, top: 60.5, corner: 1.02, style: "certinho" },
+        { name: "T. Costa",   color: 0x16a3a3, top: 62.0, corner: 0.94, style: "trava tarde" },
+        { name: "A. Ribeiro", color: 0xe8c832, top: 59.5, corner: 1.03, style: "certinho" },
+        { name: "D. Santos",  color: 0xd8d8d8, top: 61.0, corner: 0.96, style: "agressivo" },
+        { name: "L. Martins", color: 0x3f9e4d, top: 60.0, corner: 1.00, style: "trava tarde" }
+      ];
+      var cars = [];
+      function makeRacer(def, isPlayer, gridIdx) {
+        var mesh = makeCar(def.color, isPlayer);
+        if (isPlayer) mesh.scale.setScalar(1.18); // o carro do jogador lê-se maior no ecrã
+        return {
+          name: def.name, color: def.color, isPlayer: !!isPlayer, mesh: mesh,
+          def: def, x: 0, z: 0, heading: 0, speed: 0,
+          idx: 0, progress: 0, prevIdx: 0, lap: 1, finished: false, finishTime: null,
+          lapStart: 0, lastLap: null, bestLap: null,
+          latOffset: 0, latTarget: 0, latTimer: 0, wheelSpin: 0,
+          gridIdx: gridIdx, offTrack: false, seed: Math.random() * 100
+        };
+      }
+      var player = makeRacer({ name: "Tu (Cláudio)", color: 0xe33f2f, top: 62, corner: 1 }, true, 4);
+      cars.push(player);
+      AI_DEFS.forEach(function (d, i) { cars.push(makeRacer(d, false, i < 4 ? i : i + 1)); });
+
+      function placeOnGrid() {
+        cars.forEach(function (c) {
+          var row = Math.floor(c.gridIdx / 2), colSide = c.gridIdx % 2 === 0 ? -1 : 1;
+          var back = 6 + row * 7.5;
+          var idx = ((Math.round(-back / SEG_LEN) % NS) + NS) % NS;
+          var s = samples[idx];
+          var lat = colSide * 3.4;
+          c.x = s.pos.x + s.nor.x * lat;
+          c.z = s.pos.z + s.nor.z * lat;
+          c.heading = Math.atan2(s.tan.x, s.tan.z);
+          c.speed = 0; c.idx = idx; c.prevIdx = idx;
+          c.progress = -back; c.lap = 1; c.finished = false; c.finishTime = null;
+          c.lastLap = null; c.bestLap = null; c.latOffset = lat; c.latTarget = lat;
+          syncMesh(c, 0);
+        });
+      }
+      function syncMesh(c, dt) {
+        c.mesh.position.set(c.x, 0.36, c.z);
+        c.mesh.rotation.set(0, c.heading, 0);
+        // inclinação da carroçaria ao virar / acelerar
+        var roll = c.isPlayer ? -steerVis * clamp(c.speed / 40, 0, 1) * 0.07 : Math.sin(c.progress * 0.02 + c.seed) * 0.012;
+        c.mesh.rotation.z = roll;
+        c.wheelSpin += c.speed * dt * 2.2;
+        c.mesh.userData.wheels.forEach(function (w) { w.rotation.x = c.wheelSpin; });
+      }
+      function updateProgress(c) {
+        var idx = nearestSample(c.x, c.z, c.idx);
+        var d = idx - c.prevIdx;
+        if (d < -NS / 2) d += NS; else if (d > NS / 2) d -= NS;
+        c.progress += d * SEG_LEN;
+        c.prevIdx = idx; c.idx = idx;
+        var newLap = Math.floor(c.progress / TRACK_LEN) + 1;
+        if (newLap !== c.lap && c.progress > 0) {
+          if (newLap > c.lap && raceState === "racing") {
+            var lt = raceTime - c.lapStart;
+            if (c.lap >= 1 && lt > 20) {
+              c.lastLap = lt;
+              if (c.bestLap == null || lt < c.bestLap) c.bestLap = lt;
+            }
+            c.lapStart = raceTime;
+            if (c.isPlayer) onPlayerLap(newLap);
+          }
+          c.lap = newLap;
+        }
+        if (!c.finished && c.lap > TOTAL_LAPS) {
+          c.finished = true; c.finishTime = raceTime;
+          if (c.isPlayer) finishRace();
+        }
+      }
+
+      /* ---------------- Entradas: botões, teclado, arrastar, inclinar ---------------- */
+      var input = { gas: false, brake: false, keys: {}, dragSteer: 0, dragging: false, debugSteer: null };
+      var tilt = { active: false, gx: 0, base: 0, has: false, motion: false };
+      var steerVis = 0;
+
+      function bindPedal(el, key) {
+        function on(e) { e.preventDefault(); input[key] = true; el.classList.add("pressed"); try { el.setPointerCapture(e.pointerId); } catch (err) {} }
+        function off(e) { input[key] = false; el.classList.remove("pressed"); }
+        el.addEventListener("pointerdown", on);
+        el.addEventListener("pointerup", off);
+        el.addEventListener("pointercancel", off);
+        el.addEventListener("lostpointercapture", off);
+        el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      }
+      bindPedal($("btnGas"), "gas");
+      bindPedal($("btnBrake"), "brake");
+
+      window.addEventListener("keydown", function (e) {
+        input.keys[e.code] = true;
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].indexOf(e.code) >= 0) e.preventDefault();
+      });
+      window.addEventListener("keyup", function (e) { input.keys[e.code] = false; });
+
+      // Arrastar o dedo no ecrã = volante de recurso.
+      // No contentor rodado por CSS, a horizontal do jogo corresponde
+      // ao eixo vertical do viewport: usa-se clientY (jogo "direita"
+      // aponta para baixo no viewport com rotate(90deg)).
+      var dragStartX = null, dragStartY = null;
+      // Arrastar é ouvido na janela (não no canvas dentro do contentor
+      // rodado) e ignora toques que começam em botões ou ecrãs.
+      window.addEventListener("pointerdown", function (e) {
+        if (e.target && e.target.closest && e.target.closest("button, .screen, #rotateScr")) return;
+        dragStartX = e.clientX; dragStartY = e.clientY; input.dragging = true;
+      });
+      window.addEventListener("pointermove", function (e) {
+        if (input.dragging && dragStartX != null) {
+          var d = cssRotated ? (e.clientY - dragStartY) : (e.clientX - dragStartX);
+          input.dragSteer = clamp(d / 90, -1, 1);
+        }
+      });
+      window.addEventListener("pointerup", function () { input.dragging = false; input.dragSteer = 0; dragStartX = null; dragStartY = null; });
+      window.addEventListener("pointercancel", function () { input.dragging = false; input.dragSteer = 0; dragStartX = null; dragStartY = null; });
+
+      function screenAngle() {
+        if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
+        return typeof window.orientation === "number" ? window.orientation : 0;
+      }
+      function gravitySteerRaw(gx, gy) {
+        var a = screenAngle();
+        // Em retrato com o jogo rodado por CSS (90°), o telemóvel está
+        // fisicamente deitado: o eixo útil é o da paisagem (como se o
+        // ângulo do ecrã fosse 90), mesmo com a rotação automática OFF.
+        if (cssRotated) a = (((a + 90) % 360) + 360) % 360;
+        if (a === 90) return -gy;
+        if (a === 270 || a === -90) return gy;
+        return gx;
+      }
+      window.addEventListener("devicemotion", function (e) {
+        var g = e.accelerationIncludingGravity;
+        if (!g || g.x == null) return;
+        tilt.has = true;
+        tilt.motion = true;
+        tilt.gx = gravitySteerRaw(g.x, g.y);
+      });
+      window.addEventListener("deviceorientation", function (e) {
+        if (e.gamma == null) return;
+        tilt.has = true;
+        if (tilt.motion) return; // devicemotion é a fonte principal
+        var gr = e.gamma * Math.PI / 180, br = (e.beta || 0) * Math.PI / 180;
+        var gx = Math.sin(gr) * Math.cos(br) * 9.8;
+        var gy = Math.sin(br) * 9.8;
+        tilt.gx = gravitySteerRaw(gx, gy);
+      });
+      function calibrateTilt() { tilt.base = tilt.gx; }
+
+      /* ---- Fluxo de arranque: CORRER -> calibração -> contagem -> VAI ----
+         Nada bloqueia a partida: sem sensor ou sem permissão, o jogo
+         arranca na mesma e virar passa a ser arrastar o dedo no ecrã. */
+      var calibOn = false;
+      function tryLockLandscape() {
+        try {
+          var el = document.documentElement;
+          if (el.requestFullscreen) {
+            var p = el.requestFullscreen();
+            if (p && p.then) p.then(function () {
+              try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {}
+            }).catch(function () {});
+          } else if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock("landscape").catch(function () {});
+          }
+        } catch (e) {}
+      }
+      function requestMotionPermission() {
+        var reqs = [];
+        try {
+          if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") reqs.push(DeviceMotionEvent.requestPermission());
+          if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") reqs.push(DeviceOrientationEvent.requestPermission());
+        } catch (e) {}
+        if (!reqs.length) return Promise.resolve();
+        return Promise.all(reqs).catch(function () {});
+      }
+      function showCalib() {
+        $("scrStart").classList.remove("on");
+        $("scrEnd").classList.remove("on");
+        $("scrPause").classList.remove("on");
+        $("scrCalib").classList.add("on");
+        calibOn = true;
+        $("tiltState").textContent = "A verificar o sensor de inclinação…";
+        setTimeout(function () {
+          if (!calibOn) return;
+          if (tilt.has) $("tiltState").textContent = "Sensor a responder ✓ — o volante acima mexe quando inclinas o telemóvel.";
+          else $("tiltState").textContent = "Não detetei o sensor de inclinação. Sem problema: nesta corrida viras arrastando o dedo no ecrã (no computador, com as setas).";
+        }, 900);
+      }
+      function beginFlow() {
+        // Sem bloqueio em retrato: o #stage já está rodado por CSS e o
+        // fluxo CORRER -> calibração -> corrida funciona nesse modo.
+        rotateDismissed = true;
+        updateRotateScr();
+        tryLockLandscape();
+        requestMotionPermission().then(showCalib);
+      }
+      onTap($("btnCalib"), function () {
+        calibOn = false;
+        if (tilt.has) tilt.active = true;
+        calibrateTilt();
+        startRace();
+      });
+      onTap($("btnCalibSkip"), function () {
+        calibOn = false;
+        tilt.active = false;
+        startRace();
+      });
+
+      function currentSteer() {
+        if (input.debugSteer != null) return input.debugSteer;
+        var s = 0;
+        if (tilt.active) s = clamp((tilt.gx - tilt.base) / 4.6, -1, 1);
+        if (input.dragging && Math.abs(input.dragSteer) > Math.abs(s)) s = input.dragSteer;
+        if (input.keys["ArrowLeft"] || input.keys["KeyA"]) s = -1;
+        if (input.keys["ArrowRight"] || input.keys["KeyD"]) s = 1;
+        return s;
+      }
+      function throttleOn() { return input.gas || input.keys["ArrowUp"] || input.keys["KeyW"]; }
+      function brakeOn() { return input.brake || input.keys["ArrowDown"] || input.keys["KeyS"]; }
+
+      /* ---------------- Som do motor (WebAudio, simples) ---------------- */
+      var audio = { ctx: null, osc: null, gain: null, on: false };
+      function audioStart() {
+        try {
+          if (!audio.ctx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audio.ctx = new AC();
+            audio.osc = audio.ctx.createOscillator();
+            audio.osc.type = "sawtooth";
+            audio.gain = audio.ctx.createGain();
+            audio.gain.gain.value = 0;
+            var filt = audio.ctx.createBiquadFilter();
+            filt.type = "lowpass"; filt.frequency.value = 420;
+            audio.osc.connect(filt); filt.connect(audio.gain); audio.gain.connect(audio.ctx.destination);
+            audio.osc.start();
+          }
+          if (audio.ctx.state === "suspended") audio.ctx.resume();
+          audio.on = true;
+        } catch (e) {}
+      }
+      function audioUpdate(speedRatio, running) {
+        if (!audio.ctx || !audio.on) return;
+        var t = audio.ctx.currentTime;
+        audio.osc.frequency.setTargetAtTime(55 + speedRatio * 165, t, 0.06);
+        audio.gain.gain.setTargetAtTime(running ? 0.028 + speedRatio * 0.03 : 0, t, 0.09);
+      }
+
+      /* ---------------- Física do jogador ---------------- */
+      function updatePlayer(dt) {
+        var c = player;
+        var steer = currentSteer();
+        steerVis = lerp(steerVis, steer, 1 - Math.pow(0.0001, dt));
+        var lat = lateralOf(c.idx, c.x, c.z);
+        c.offTrack = Math.abs(lat) > ROAD_HALF + 0.6;
+        var maxF = c.offTrack ? 21 : 62;
+        if (throttleOn() && !c.finished) c.speed += 17 * dt * (1 - Math.max(c.speed, 0) / (maxF * 1.12));
+        if (brakeOn()) {
+          if (c.speed > 0.4) c.speed -= 30 * dt;
+          else c.speed = Math.max(c.speed - 9 * dt, -9); // marcha-atrás devagar, para desatascar
+        }
+        // resistência do ar (leve, para a velocidade máxima ser atingível) + relva (forte)
+        c.speed -= c.speed * (c.offTrack ? 0.55 : 0.03) * dt;
+        if (!throttleOn() && !brakeOn()) c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 2.2 * dt);
+        if (c.speed > maxF) c.speed = Math.max(maxF, c.speed - 26 * dt);
+        if (c.speed < 0.05 && !brakeOn() && !throttleOn()) c.speed = 0;
+
+        var sf = clamp(Math.abs(c.speed) / 9, 0, 1) * (c.speed < 0 ? -1 : 1);
+        c.heading += steer * 1.55 * sf * dt * (c.offTrack ? 0.8 : 1);
+        c.x += Math.sin(c.heading) * c.speed * dt;
+        c.z += Math.cos(c.heading) * c.speed * dt;
+
+        // barreira: empurra de volta e corta velocidade
+        var idx = nearestSample(c.x, c.z, c.idx);
+        var lat2 = lateralOf(idx, c.x, c.z);
+        if (Math.abs(lat2) > ROAD_HALF + 3.4) {
+          var s = samples[idx];
+          var over = Math.abs(lat2) - (ROAD_HALF + 3.4);
+          c.x -= s.nor.x * Math.sign(lat2) * over;
+          c.z -= s.nor.z * Math.sign(lat2) * over;
+          if (Math.abs(c.speed) > 6) showToast("Bateste na barreira!");
+          c.speed *= 0.45;
+        }
+        updateProgress(c);
+        syncMesh(c, dt);
+        audioUpdate(clamp(Math.abs(c.speed) / 62, 0, 1), raceState === "racing");
+      }
+
+      /* ---------------- IA ---------------- */
+      function updateAI(c, dt) {
+        var def = c.def;
+        // alvo: ponto à frente na linha, com desvio lateral próprio
+        c.latTimer -= dt;
+        if (c.latTimer <= 0) {
+          c.latTimer = 1.2 + Math.random() * 2.2;
+          var wob = def.style === "agressivo" ? 3.4 : (def.style === "trava tarde" ? 2.6 : 1.6);
+          c.latTarget = (Math.random() * 2 - 1) * wob;
+        }
+        // se um carro vai mesmo à frente na mesma faixa, abranda um pouco
+        var blocked = false;
+        for (var i = 0; i < cars.length; i++) {
+          var o = cars[i];
+          if (o === c) continue;
+          var dp = o.progress - c.progress;
+          if (dp > 0 && dp < 7) {
+            var dLat = Math.abs(lateralOf(c.idx, o.x, o.z) - lateralOf(c.idx, c.x, c.z));
+            if (dLat < 2.2) { blocked = true; break; }
+          }
+        }
+        var ahead = Math.round((10 + c.speed * 0.55) / SEG_LEN);
+        var tIdx = (c.idx + ahead) % NS;
+        var ts = samples[tIdx];
+        var txp = ts.pos.x + ts.nor.x * c.latTarget;
+        var tzp = ts.pos.z + ts.nor.z * c.latTarget;
+        var desired = Math.atan2(txp - c.x, tzp - c.z);
+        var dh = desired - c.heading;
+        while (dh > Math.PI) dh -= Math.PI * 2;
+        while (dh < -Math.PI) dh += Math.PI * 2;
+        c.heading += clamp(dh, -1.9 * dt, 1.9 * dt);
+        c.latOffset = lerp(c.latOffset, c.latTarget, dt * 1.4);
+
+        // velocidade alvo: curva à frente, personalidade, ligeiro "rubber band"
+        var cs = samples[tIdx].cornerSpeed * def.corner;
+        var gap = c.progress - player.progress;
+        var rubber = clamp(1 - gap * 0.00035, 0.94, 1.07);
+        var target = Math.min(def.top, cs + 5) * rubber;
+        if (blocked) target = Math.min(target, c.speed + 2);
+        if (c.speed < target) c.speed += 10.8 * dt * (1 - c.speed / (def.top * 1.15));
+        else c.speed -= 26 * dt;
+        if (c.finished) target = 26;
+        c.x += Math.sin(c.heading) * c.speed * dt;
+        c.z += Math.cos(c.heading) * c.speed * dt;
+        // manter dentro das barreiras
+        var idx = nearestSample(c.x, c.z, c.idx);
+        var lat = lateralOf(idx, c.x, c.z);
+        if (Math.abs(lat) > ROAD_HALF + 3.2) {
+          var s = samples[idx];
+          var over = Math.abs(lat) - (ROAD_HALF + 3.2);
+          c.x -= s.nor.x * Math.sign(lat) * over;
+          c.z -= s.nor.z * Math.sign(lat) * over;
+          c.speed *= 0.7;
+        }
+        updateProgress(c);
+        syncMesh(c, dt);
+      }
+
+      // Separação simples entre carros (empurrão lateral)
+      function separateCars() {
+        for (var i = 0; i < cars.length; i++) for (var j = i + 1; j < cars.length; j++) {
+          var a = cars[i], b = cars[j];
+          var dx = b.x - a.x, dz = b.z - a.z;
+          var d2 = dx * dx + dz * dz;
+          if (d2 < 6.8 && d2 > 0.0001) {
+            var d = Math.sqrt(d2), push = (2.6 - d) * 0.5;
+            var nx = dx / d, nz = dz / d;
+            a.x -= nx * push; a.z -= nz * push;
+            b.x += nx * push; b.z += nz * push;
+            var avg = (a.speed + b.speed) / 2;
+            if (!a.isPlayer) a.speed = lerp(a.speed, avg, 0.4);
+            if (!b.isPlayer) b.speed = lerp(b.speed, avg, 0.4);
+          }
+        }
+      }
+
+      /* ---------------- Corrida: estados, contagem, HUD ---------------- */
+      var raceState = "menu"; // menu | countdown | racing | paused | finished
+      var raceTime = 0, countdownT = 0, lastCount = 4;
+      var camPos = new THREE.Vector3(0, 6, -14);
+
+      var toastTimer = null;
+      function showToast(msg, ms) {
+        var t = $("toast");
+        t.textContent = msg; t.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, ms || 1600);
+      }
+      function showBig(msg, ms) {
+        var b = $("bigMsg");
+        b.textContent = msg; b.classList.add("show");
+        if (ms) setTimeout(function () { b.classList.remove("show"); }, ms);
+      }
+      function hideBig() { $("bigMsg").classList.remove("show"); }
+
+      function playerPosition() {
+        var sorted = cars.slice().sort(function (a, b) { return b.progress - a.progress; });
+        return sorted.indexOf(player) + 1;
+      }
+      function onPlayerLap(newLap) {
+        if (newLap === TOTAL_LAPS) { showToast("Última volta!", 2400); return; }
+        if (player.lastLap != null) showToast("Volta " + newLap + " · volta anterior em " + fmtTime(player.lastLap), 2000);
+        else if (newLap <= TOTAL_LAPS) showToast("Volta " + newLap + " de " + TOTAL_LAPS, 1500);
+      }
+      function updateHUD() {
+        $("posBig").innerHTML = playerPosition() + "º <small>/ 8</small>";
+        $("lapNow").textContent = clamp(player.lap, 1, TOTAL_LAPS) + " / " + TOTAL_LAPS;
+        $("speedNow").innerHTML = Math.round(Math.abs(player.speed) * 3.6) + " <small>km/h</small>";
+        $("lapTime").textContent = fmtTime(Math.max(raceTime - player.lapStart, 0));
+        $("bestTime").textContent = fmtTime(player.bestLap);
+        $("hudWheel").style.transform = "rotate(" + (steerVis * 105) + "deg)";
+        if (player.offTrack && raceState === "racing" && player.speed > 3) showToast("Fora de pista — relva abranda!", 900);
+      }
+
+      function resetRace() {
+        raceTime = 0; countdownT = 3.6; lastCount = 4;
+        cars.forEach(function (c) { c.lapStart = 0; });
+        placeOnGrid();
+        var p = player;
+        camPos.set(p.x - Math.sin(p.heading) * 11, 5.2, p.z - Math.cos(p.heading) * 11);
+      }
+      function startRace() {
+        rotateDismissed = true;
+        updateRotateScr();
+        resetRace();
+        if (tilt.active) calibrateTilt();
+        audioStart();
+        $("scrStart").classList.remove("on");
+        $("scrEnd").classList.remove("on");
+        $("scrPause").classList.remove("on");
+        $("scrCalib").classList.remove("on");
+        $("hud").classList.add("on");
+        $("pedals").classList.add("on");
+        raceState = "countdown";
+      }
+      function finishRace() {
+        raceState = "finished";
+        var sorted = cars.slice().sort(function (a, b) {
+          if (a.finished && b.finished) return a.finishTime - b.finishTime;
+          if (a.finished) return -1;
+          if (b.finished) return 1;
+          return b.progress - a.progress;
+        });
+        $("endTitle").textContent = "Terminou em " + (sorted.indexOf(player) + 1) + "º lugar";
+        var rows = "";
+        sorted.forEach(function (c, i) {
+          var t = c.finished ? fmtTime(c.finishTime) : (c.lap > 1 ? "Volta " + clamp(c.lap, 1, TOTAL_LAPS) + "/" + TOTAL_LAPS : "Em pista");
+          var hex = "#" + c.color.toString(16).padStart(6, "0");
+          rows += "<tr" + (c.isPlayer ? " class=\"me\"" : "") + "><td>" + (i + 1) + "º</td><td><span class=\"swatch\" style=\"background:" + hex + "\"></span>" + c.name + "</td><td>" + t + "</td></tr>";
+        });
+        $("endRows").innerHTML = rows;
+        $("finalBest").textContent = "A tua melhor volta: " + fmtTime(player.bestLap) + " · Tempo total: " + fmtTime(player.finishTime);
+        $("hud").classList.remove("on");
+        $("pedals").classList.remove("on");
+        $("scrEnd").classList.add("on");
+        audioUpdate(0, false);
+      }
+
+      onTap($("btnStart"), beginFlow);
+      onTap($("btnAgain"), startRace);
+      function pauseRace() {
+        if (raceState !== "racing" && raceState !== "countdown") return;
+        raceState = "paused";
+        $("scrPause").classList.add("on");
+        audioUpdate(0, false);
+      }
+      onTap($("btnPause"), pauseRace);
+      onTap($("btnResume"), function () {
+        $("scrPause").classList.remove("on");
+        if (raceState === "paused") raceState = "racing";
+      });
+      onTap($("btnRestart"), function () {
+        $("scrPause").classList.remove("on");
+        startRace();
+      });
+
+      /* ---------------- Câmara atrás do carro ---------------- */
+      function updateCamera(dt) {
+        var p = player;
+        var back = 8.6 + clamp(p.speed, 0, 62) * 0.05;
+        var tx = p.x - Math.sin(p.heading) * back;
+        var tz = p.z - Math.cos(p.heading) * back;
+        var ty = 4.1 + clamp(p.speed, 0, 62) * 0.01;
+        var k = 1 - Math.pow(0.0015, dt);
+        camPos.x = lerp(camPos.x, tx, k);
+        camPos.y = lerp(camPos.y, ty, k);
+        camPos.z = lerp(camPos.z, tz, k);
+        if (p.offTrack && p.speed > 8) { // tremida na relva
+          camPos.x += (Math.random() - 0.5) * 0.14;
+          camPos.y += (Math.random() - 0.5) * 0.1;
+        }
+        camera.position.copy(camPos);
+        camera.lookAt(p.x + Math.sin(p.heading) * 9, 1.1, p.z + Math.cos(p.heading) * 9);
+      }
+
+      /* ---------------- Loop principal ---------------- */
+      placeOnGrid();
+      camPos.set(player.x - Math.sin(player.heading) * 9, 4.4, player.z - Math.cos(player.heading) * 9);
+      var lastT = performance.now();
+      function frame(now) {
+        requestAnimationFrame(frame);
+        var dt = Math.min((now - lastT) / 1000, 0.05);
+        lastT = now;
+        if (raceState === "countdown") {
+          countdownT -= dt;
+          var n = Math.ceil(countdownT - 0.6);
+          if (n !== lastCount) {
+            lastCount = n;
+            if (n >= 1) showBig(String(n));
+            else if (n === 0) { showBig("VAI!", 700); }
+          }
+          if (countdownT <= 0) { raceState = "racing"; raceTime = 0; cars.forEach(function (c) { c.lapStart = 0; }); }
+          cars.forEach(function (c) { syncMesh(c, 0); });
+          updateCamera(dt);
+          updateHUD();
+        } else if (raceState === "racing") {
+          raceTime += dt;
+          updatePlayer(dt);
+          for (var i = 0; i < cars.length; i++) if (!cars[i].isPlayer) updateAI(cars[i], dt);
+          separateCars();
+          updateCamera(dt);
+          updateHUD();
+        } else if (raceState === "menu" || raceState === "finished") {
+          // mesma câmara da corrida: atrás e acima do carro, grelha à frente
+          cars.forEach(function (c) { syncMesh(c, 0); });
+          updateCamera(dt);
+        }
+        $("cdHint").classList.toggle("show", raceState === "countdown");
+        if (calibOn) {
+          $("calibWheel").style.transform = "rotate(" + (clamp(tilt.gx / 4.6, -1, 1) * 105) + "deg)";
+        }
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(frame);
+
+      // Gancho de teste (invisível): permite verificar o estado da corrida em testes automáticos.
+      window.__estoril = {
+        cars: cars, player: player, samples: samples, NS: NS, SEG_LEN: SEG_LEN,
+        TRACK_LEN: TRACK_LEN, ROAD_HALF: ROAD_HALF, camera: camera,
+        state: function () { return raceState; },
+        stageMode: function () {
+          var sz = logicalSize();
+          return {
+            cssRotated: cssRotated, portrait: isPortrait(),
+            logicalW: sz.w, logicalH: sz.h,
+            stageW: stageEl.clientWidth, stageH: stageEl.clientHeight,
+            rotateShown: $("rotateScr").classList.contains("show"),
+            rotateDismissed: rotateDismissed
+          };
+        },
+        // Teste de hit-testing: para cada botão, o elementFromPoint no
+        // centro VISÍVEL (getBoundingClientRect) tem de ser o próprio botão.
+        hitTests: function () {
+          var ids = ["btnStart", "optRight", "optLeft", "btnCalib", "btnCalibSkip", "btnPause", "btnResume", "btnRestart", "optRight2", "optLeft2", "btnAgain", "btnGas", "btnBrake", "btnPlayAnyway"];
+          return ids.map(function (id) {
+            var el = $(id);
+            if (!el) return { id: id, missing: true };
+            var r = el.getBoundingClientRect();
+            var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            var hit = (r.width > 0 && r.height > 0) ? document.elementFromPoint(cx, cy) : null;
+            return {
+              id: id, visible: r.width > 0 && r.height > 0,
+              cx: Math.round(cx), cy: Math.round(cy), w: Math.round(r.width), h: Math.round(r.height),
+              hitId: hit ? (hit.id || hit.tagName) : null,
+              pass: !!hit && (hit === el || el.contains(hit))
+            };
+          });
+        },
+        playAnyway: function () { $("btnPlayAnyway").click(); },
+        time: function () { return raceTime; },
+        begin: function () { beginFlow(); },
+        confirmCalib: function () { $("btnCalib").click(); },
+        drive: function (gas, steer) {
+          input.gas = !!gas;
+          input.debugSteer = (steer == null ? null : steer);
+        },
+        // Projeção do carro do jogador no ecrã (NDC): |x|<=1, |y|<=1, z<1 = dentro do frustum, à frente da câmara
+        carNDC: function () {
+          var v = new THREE.Vector3(player.x, 1.0, player.z);
+          v.project(camera);
+          return {
+            x: v.x, y: v.y, z: v.z,
+            camX: camera.position.x, camY: camera.position.y, camZ: camera.position.z,
+            carX: player.x, carZ: player.z, heading: player.heading, speed: player.speed
+          };
+        }
+      };
+    })();
+    </script>
+  </body>
+</html>
