@@ -760,7 +760,15 @@ function createInstancedFoliageBatch(targetGroup){
   });
  }
 
- return {addTree,addTuft,commit};
+ function addBush(x,z,scale=1,seed=1){
+  const matsB=['leafOak','leafOlive','leafPine'];
+  const m=matsB[seed%3];
+  pushBox(m,x,0.55*scale,z,1.7*scale,1.1*scale,1.5*scale,0xffffff);
+  pushBox(m,x+0.55*scale,0.95*scale,z-0.3*scale,1.15*scale,0.85*scale,1.05*scale,0xf2ffe8);
+  pushBox(m,x-0.6*scale,0.85*scale,z+0.35*scale,1.0*scale,0.75*scale,0.95*scale,0xe8f5dc);
+  if(seed%4===0)pushBox('flowerHeather',x+0.3*scale,1.35*scale,z+0.2*scale,0.5*scale,0.28*scale,0.5*scale,0xffffff,false);
+ }
+ return {addTree,addTuft,addBush,commit};
 }
 
 const worldTreino=new THREE.Group();
@@ -981,7 +989,7 @@ addVoxel(cabin,1.7,1.65,3.06,1.25,1.05,0.14,mats.windowGlow,false,false);
 worldPedra.add(cabin);
 
 const batchPedra=createInstancedFoliageBatch(worldPedra);
-for(let i=0;i<560;i++){
+for(let i=0;i<1050;i++){
  const ang=i*2.39996;
  const rad=58+((i*17)%164);
  const x=Math.cos(ang)*rad;
@@ -997,11 +1005,23 @@ for(let i=0;i<560;i++){
   batchPedra.addTree(x,z,0.86+((i%6)*0.16),i+1,sp);
  }
 }
-for(let i=0;i<330;i++){
+for(let i=0;i<750;i++){
  const x=-104+((i*31)%208);
  const z=-104+((i*37)%208);
  if(Math.hypot(x-LAKE_X,z-LAKE_Z)<52 || Math.hypot(x-SCAR_X,z-SCAR_Z)<38)continue;
  batchPedra.addTuft(x,z,i%4);
+}
+for(let i=0;i<680;i++){
+ const ang=i*2.39996+0.7;
+ const rad=24+((i*23)%190);
+ const x=Math.cos(ang)*rad, z=Math.sin(ang)*rad;
+ const nearPost=PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<9);
+ if(!nearPost && Math.hypot(x-LAKE_X,z-LAKE_Z)>46)batchPedra.addBush(x,z,0.9+((i%5)*0.22),i+3);
+}
+for(let i=0;i<140;i++){
+ const a=i/140*Math.PI*2;
+ const r=47+((i*13)%7);
+ batchPedra.addBush(LAKE_X+Math.cos(a)*r,LAKE_Z+Math.sin(a)*r,0.85+((i%4)*0.2),i+9);
 }
 batchPedra.commit();
 // Diversidade da Pedra Ferida grande: ilhas, caniçais, segunda lagoa, prado e rochas
