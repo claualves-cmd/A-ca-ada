@@ -764,25 +764,41 @@ function createInstancedFoliageBatch(targetGroup){
   // deslocada e blocos com jitter — nada de clones alinhados em fila.
   const rng=seededRng(hashSeed(x,z,seed*7+species*131));
   const rot=rng()*Math.PI*2;
-  const wS=scale*(0.78+rng()*0.55);        // largura da copa
-  const hS=scale*(0.82+rng()*0.5);         // altura (independente da largura)
-  const leanX=(rng()-0.5)*0.55*scale;      // copa descaida para um lado
-  const leanZ=(rng()-0.5)*0.55*scale;
+  const wS=scale*(0.98+rng()*0.5);         // copa larga (arvore madura)
+  const hS=scale*(0.76+rng()*0.42);        // altura contida: sem postes com chapeu
+  const leanX=(rng()-0.5)*0.34*scale;      // copa ligeiramente descaida
+  const leanZ=(rng()-0.5)*0.34*scale;
   const cosR=Math.cos(rot),sinR=Math.sin(rot);
   const tints=[0xffffff,0xf4ffe9,0xe9f7dc,0xfff6e0,0xe2f2d8,0xfdf3d8];
   const tint=tints[Math.floor(rng()*tints.length)];
-  // coloca um bloco da copa: roda o offset, aplica jitter de posicao/tamanho
+  // Blocos ja colocados (tronco + copa): nenhum bloco novo pode ficar solto.
+  const placed=[];
+  function touches(cx,cy,cz,hx,hy,hz){
+   return placed.some(q=>Math.abs(cx-q.x)<hx+q.hx&&Math.abs(cy-q.y)<hy+q.hy&&Math.abs(cz-q.z)<hz+q.hz);
+  }
+  // coloca um bloco da copa: roda o offset, jitter, e puxa-o para a copa
+  // ate intersectar o tronco ou outro bloco (zero cubos a flutuar).
   function blob(matKey,ox,oy,oz,sx,sy,sz,blobTint){
-   const jx=(rng()-0.5)*0.34*scale, jz=(rng()-0.5)*0.34*scale;
+   const jx=(rng()-0.5)*0.22*scale, jz=(rng()-0.5)*0.22*scale;
    const rx=ox*cosR-oz*sinR, rz=ox*sinR+oz*cosR;
-   const js=0.82+rng()*0.42;
-   pushBox(matKey,
-    x+leanX+(rx+jx)*wS, oy*hS+(rng()-0.5)*0.22*scale, z+leanZ+(rz+jz)*wS,
-    sx*wS*js, sy*hS*(0.85+rng()*0.35), sz*wS*(0.82+rng()*0.42),
+   const js=0.88+rng()*0.3;
+   let cx=x+leanX+(rx+jx)*wS, cy=oy*hS+(rng()-0.5)*0.14*scale, cz=z+leanZ+(rz+jz)*wS;
+   const bx=sx*wS*js, by=sy*hS*(0.9+rng()*0.28), bz=sz*wS*(0.88+rng()*0.3);
+   if(placed.length&&!touches(cx,cy,cz,bx/2,by/2,bz/2)){
+    // aproxima do bloco colocado mais proximo ate tocar (construcao)
+    let q=placed[0],best=1e9;
+    for(const c of placed){const d=(cx-c.x)**2+(cy-c.y)**2+(cz-c.z)**2;if(d<best){best=d;q=c;}}
+    for(let i=0;i<24&&!touches(cx,cy,cz,bx/2,by/2,bz/2);i++){
+     cx+=(q.x-cx)*0.22; cy+=(q.y-cy)*0.22; cz+=(q.z-cz)*0.22;
+    }
+   }
+   placed.push({x:cx,y:cy,z:cz,hx:bx/2,hy:by/2,hz:bz/2});
+   pushBox(matKey,cx,cy,cz,bx,by,bz,
     blobTint===undefined?tint:blobTint, true, rot+(rng()-0.5)*0.5);
   }
   function trunk(matKey,hT,w){
    pushBox(matKey,x,hT*hS*0.5,z,w*wS,hT*hS,w*wS,0xffffff,true,rot);
+   placed.push({x,y:hT*hS*0.5,z,hx:w*wS/2,hy:hT*hS/2,hz:w*wS/2});
    // ramo/galho lateral ocasional, para o tronco nao ser um poste
    if(rng()<0.55){
     const ba=rng()*Math.PI*2;
@@ -790,51 +806,53 @@ function createInstancedFoliageBatch(targetGroup){
      0.22*wS,0.9*hS,0.22*wS,0xf2e8dc,true,ba);
    }
   }
-  if(scale>=1.25)TREE_OCCLUDERS.push({x,z,r:1.7*wS,h:7.5*hS,group:targetGroup});
+  if(scale>=1.25)TREE_OCCLUDERS.push({x,z,r:1.9*wS,h:5.4*hS,group:targetGroup});
   if(species===0){
    // Pinheiro conico em camadas, topo nem sempre centrado
-   const hT=5.0+rng()*2.2;
-   trunk('barkPine',hT,0.48);
-   const tiers=3+Math.floor(rng()*3); // 3 a 5 patamares
+   const hT=2.5+rng()*1.0;
+   trunk('barkPine',hT,0.78);
+   const tiers=3+Math.floor(rng()*3); // 3 a 5 patamares sobrepostos
    for(let t=0;t<tiers;t++){
     const f=t/(tiers-1||1);
-    const wdt=3.4*(1-f*0.68)*(0.9+rng()*0.25);
-    blob('leafPine',(rng()-0.5)*0.5,hT*(0.5+f*0.82),(rng()-0.5)*0.5,wdt,1.15,wdt);
+    const wdt=4.3*(1-f*0.6)*(0.92+rng()*0.2);
+    blob('leafPine',(rng()-0.5)*0.35,hT*0.72+f*2.15,(rng()-0.5)*0.35,wdt,1.25,wdt);
    }
   }else if(species===1){
    // Carvalho / sobreiro: copa larga, redonda e irregular
-   const hT=3.5+rng()*1.5;
-   trunk('bark',hT,0.6);
+   const hT=1.9+rng()*0.85;
+   trunk('bark',hT,1.0);
+   blob('leafOak',0,hT+0.35,0,2.7,1.5,2.7); // nucleo ligado ao tronco
    const blobs=6+Math.floor(rng()*4);
    for(let b=0;b<blobs;b++){
-    const a=rng()*Math.PI*2, d=rng()*1.45;
-    blob(rng()<0.5?'leafOak':'leafOlive',Math.cos(a)*d,hT+0.15+rng()*1.5,Math.sin(a)*d,
-     1.5+rng()*1.1,1.0+rng()*0.45,1.5+rng()*1.1);
+    const a=rng()*Math.PI*2, d=0.5+rng()*1.05;
+    blob(rng()<0.5?'leafOak':'leafOlive',Math.cos(a)*d,hT+0.25+rng()*1.0,Math.sin(a)*d,
+     1.9+rng()*1.0,1.2+rng()*0.5,1.9+rng()*1.0);
    }
-   blob(rng()<0.5?'leafOak':'leafOlive',0,hT+1.9+rng()*0.7,0,1.15,0.95,1.15);
+   blob(rng()<0.5?'leafOak':'leafOlive',0,hT+1.35+rng()*0.45,0,1.7,1.1,1.7);
   }else if(species===2){
    // Betula / alamo alto e estreito, copa dourada alongada
-   const hT=4.3+rng()*1.8;
-   trunk('barkBirch',hT,0.42);
+   const hT=2.6+rng()*0.95;
+   trunk('barkBirch',hT,0.68);
    const blobs=4+Math.floor(rng()*3);
    for(let b=0;b<blobs;b++){
     const f=b/(blobs-1||1);
-    const wdt=1.9*(1-f*0.45)*(0.85+rng()*0.3);
-    blob('leafBirch',(rng()-0.5)*0.7,hT+0.4+f*2.6,(rng()-0.5)*0.7,wdt,1.3,wdt,
+    const wdt=2.5*(1-f*0.42)*(0.9+rng()*0.25);
+    blob('leafBirch',(rng()-0.5)*0.45,hT+0.3+f*1.85,(rng()-0.5)*0.45,wdt,1.45,wdt,
      [0xffffff,0xfff3c4,0xffe89e][Math.floor(rng()*3)]);
    }
   }else{
    // Castanheiro de outono: copa larga laranja/ambar
-   const hT=3.8+rng()*1.5;
-   trunk('bark',hT,0.56);
+   const hT=2.1+rng()*0.85;
+   trunk('bark',hT,0.95);
+   blob('leafAutumn',0,hT+0.35,0,2.8,1.5,2.8,[0xffffff,0xffcfa8][Math.floor(rng()*2)]);
    const blobs=6+Math.floor(rng()*4);
    for(let b=0;b<blobs;b++){
-    const a=rng()*Math.PI*2, d=rng()*1.4;
-    blob(rng()<0.68?'leafAutumn':'leafBirch',Math.cos(a)*d,hT+0.15+rng()*1.45,Math.sin(a)*d,
-     1.5+rng()*1.05,1.0+rng()*0.45,1.5+rng()*1.05,
+    const a=rng()*Math.PI*2, d=0.5+rng()*1.05;
+    blob(rng()<0.68?'leafAutumn':'leafBirch',Math.cos(a)*d,hT+0.25+rng()*0.95,Math.sin(a)*d,
+     1.9+rng()*1.0,1.2+rng()*0.5,1.9+rng()*1.0,
      [0xffffff,0xffcfa8,0xffb86c,0xffe0c2,0xffaa54][Math.floor(rng()*5)]);
    }
-   blob('leafAutumn',0,hT+1.95+rng()*0.6,0,1.15,0.95,1.15,0xffd5b0);
+   blob('leafAutumn',0,hT+1.4+rng()*0.4,0,1.7,1.1,1.7,0xffd5b0);
   }
  }
 
@@ -941,7 +959,7 @@ function pedraTerrainHeight(wx,wz){
  const distScar=Math.hypot(wx-SCAR_X,wz-SCAR_Z);
  const distLake=Math.hypot(wx-LAKE_X,wz-LAKE_Z);
  const distPond=Math.hypot(wx-POND2_X,wz-POND2_Z);
- if(distScar<52)h+=(1-distScar/52)*16;
+ if(distScar<52)h+=(1-distScar/52)*9.5; // monte da Pedra mais baixo (era 16)
  if(distLake<44)h=-1.8;else if(distLake<53)h=-0.3;
  if(distPond<17)h=-1.1;else if(distPond<22)h=Math.min(h,-0.2);
  return h;
@@ -1093,18 +1111,20 @@ for(let i=0;i<44;i++){
 }
 
 const pedraFerida=new THREE.Group();
-pedraFerida.position.set(SCAR_X,pedraTerrainHeight(SCAR_X,SCAR_Z)-1.2,SCAR_Z);pedraFerida.scale.set(1.7,1.5,1.7);
-// Formação natural: rochas inclinadas e irregulares, fenda ao meio
+pedraFerida.position.set(SCAR_X,pedraTerrainHeight(SCAR_X,SCAR_Z)-1.0,SCAR_Z);pedraFerida.scale.set(2.05,0.85,1.9);
+// Formacao baixa e larga: rochas inclinadas e irregulares, fenda ao meio,
+// sem tapar o horizonte dos postos. Topo ~5.5 acima da base (era ~15).
 const pedraRocks=[
- [-6.5,3.2,0.5,6,6.4,7,0.10],[-4.2,6.8,-0.8,4.6,5.2,5.6,-0.14],[-7.8,1.6,2.8,4.2,3.2,4.6,0.22],
- [6.8,3.8,-0.4,6.4,7.6,7.4,-0.08],[4.6,7.6,0.9,4.4,4.8,5.2,0.16],[8.4,1.8,-3,4.6,3.6,4.2,-0.2],
- [-2.6,1.4,4.2,3.4,2.8,3.2,0.3],[3.1,1.2,4.6,3,2.4,3,-0.26],[0.4,0.9,-5.2,4.8,1.8,3.4,0.12]
+ [-6.8,2.2,0.5,7,4.4,7.6,0.10],[-4.4,4.3,-0.8,5,3.4,5.8,-0.14],[-8.6,1.2,2.8,4.8,2.4,5,0.22],
+ [7.0,2.5,-0.4,7.4,5,8,-0.08],[4.8,4.8,0.9,4.8,3.2,5.4,0.16],[9.2,1.3,-3,5.2,2.6,4.6,-0.2],
+ [-2.8,1.0,4.4,3.8,2,3.6,0.3],[3.3,0.9,4.8,3.4,1.8,3.4,-0.26],[0.4,0.7,-5.4,5.4,1.4,3.8,0.12],
+ [-10.5,0.8,-2.5,4,1.6,4.4,0.18],[10.8,0.7,2.2,4.2,1.4,4,-0.15]
 ];
 pedraRocks.forEach(([rx,ry,rz,rw,rh,rd,tilt])=>{
  const rock=addVoxel(pedraFerida,rx,ry,rz,rw,rh,rd,mats.scarRock);
  if(rock){rock.rotation.z=tilt;rock.rotation.y=tilt*1.7;}
 });
-const vein=addVoxel(pedraFerida,0,4.6,0,1.5,8.6,5.4,mats.scarVein);
+const vein=addVoxel(pedraFerida,0,2.9,0,1.6,5.6,5.6,mats.scarVein);
 if(vein)vein.rotation.z=0.06;
 worldPedra.add(pedraFerida);
 
@@ -2340,7 +2360,7 @@ function selectPost(postId){
 
 function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:150;}
 const OCCLUDERS={
- pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:17,h:22},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12}],
+ pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12}],
  montebranco:[{x:0,z:-48,r:8,h:7},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
  penedofurado:[{x:-84,z:-88,r:13,h:14},{x:24,z:-36,r:5,h:5}]
 };
