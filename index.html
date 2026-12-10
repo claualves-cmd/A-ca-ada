@@ -620,6 +620,10 @@ const texBarkPine=makeVoxelNoiseTexture('#6e4126','#8a5332','#4a2916',10);
 const texLog=makeVoxelNoiseTexture('#8f5c31','#a86f3d','#694121',4);
 const texRoof=makeVoxelNoiseTexture('#473222','#5e432e','#2e1f14',5);
 const texBurrow=makeVoxelNoiseTexture('#573c26','#6e4d32','#3b2718',6);
+const texScarA=makeVoxelNoiseTexture('#5d5148','#7a6a58','#3d342d',21);
+const texScarB=makeVoxelNoiseTexture('#6b5540','#8c6f4e','#46362a',22);
+const texScarC=makeVoxelNoiseTexture('#4e4a44','#6d6a5e','#322f2b',23);
+const texScarVein=makeVoxelNoiseTexture('#96603c','#c07f4a','#6b3f24',24);
 
 const mats={
  grassA:new THREE.MeshStandardMaterial({color:0x4b8729,roughness:.9}),
@@ -644,8 +648,10 @@ const mats={
  leafAutumn:new THREE.MeshStandardMaterial({map:texLeafAutumn,roughness:.82}),
  rock:new THREE.MeshStandardMaterial({color:0x677078,roughness:.9}),
  whiteStone:new THREE.MeshStandardMaterial({color:0xd8d5cc,roughness:.86}),
- scarRock:new THREE.MeshStandardMaterial({color:0x52453e,roughness:.92}),
- scarVein:new THREE.MeshStandardMaterial({color:0x8c5e44,roughness:.85}),
+ scarRock:new THREE.MeshStandardMaterial({map:texScarA,roughness:.95}),
+ scarRockWarm:new THREE.MeshStandardMaterial({map:texScarB,roughness:.95}),
+ scarRockDark:new THREE.MeshStandardMaterial({map:texScarC,roughness:.97}),
+ scarVein:new THREE.MeshStandardMaterial({map:texScarVein,roughness:.88}),
  roof:new THREE.MeshStandardMaterial({map:texRoof,roughness:.88}),
  windowGlow:new THREE.MeshStandardMaterial({color:0xffcf66,emissive:0xff9d2e,emissiveIntensity:0.9,roughness:.4}),
  postWood:new THREE.MeshStandardMaterial({color:0x543822,roughness:.88}),
@@ -950,6 +956,14 @@ function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==
 const SCAR_X=-52, SCAR_Z=-104;
 const LAKE_X=36, LAKE_Z=-44;
 const POND2_X=-72, POND2_Z=58;
+// Elipses reais da agua: vegetacao terrestre fica fora, com margem.
+const LAKE_RX=47, LAKE_RZ=43, POND2_RX=17.5, POND2_RZ=13.5;
+function inPedraWater(x,z,margin=0){
+ const lx=(x-LAKE_X)/(LAKE_RX+margin), lz=(z-LAKE_Z)/(LAKE_RZ+margin);
+ if(lx*lx+lz*lz<=1)return true;
+ const px=(x-POND2_X)/(POND2_RX+margin), pz=(z-POND2_Z)/(POND2_RZ+margin);
+ return px*px+pz*pz<=1;
+}
 // Altura do terreno da Pedra Ferida (mesma fórmula da grelha) para assentar objetos
 function pedraTerrainHeight(wx,wz){
  const radial=Math.hypot(wx,wz);
@@ -1096,7 +1110,8 @@ batchTreino.commit();
 buildTerrainGrid(worldPedra,'pedra');
 addPostPlatforms(worldPedra,PEDRA_POSTS,pedraTerrainHeight);
 
-const lakeWater=new THREE.Mesh(new THREE.BoxGeometry(92,0.6,92),mats.water);
+const lakeWater=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.6,56),mats.water);
+lakeWater.scale.set(LAKE_RX,1,LAKE_RZ);
 lakeWater.position.set(LAKE_X,-0.9,LAKE_Z);
 lakeWater.receiveShadow=true;
 worldPedra.add(lakeWater);
@@ -1108,28 +1123,89 @@ addVoxel(waterfall,3.5,2.5,-1.5,5.5,11,6,mats.rock);
 addVoxel(waterfall,0,2.5,-0.4,3.4,10.5,1.2,mats.water,false,false);
 worldPedra.add(waterfall);
 
-for(let i=0;i<44;i++){
- const ang=(i/44)*Math.PI*2;
- const r=42.4+((i%3)*1.8);
- addVoxel(worldPedra,LAKE_X+Math.cos(ang)*r,0.35,LAKE_Z+Math.sin(ang)*r,0.22,1.15,0.22,mats.reed);
+for(let i=0;i<52;i++){
+ // juncos so na margem da elipse (fator 1,01-1,07), nunca no meio da agua
+ const ang=(i/52)*Math.PI*2+((i%5)*0.03);
+ const f=1.01+((i%3)*0.03);
+ const rx=LAKE_X+Math.cos(ang)*LAKE_RX*f, rz=LAKE_Z+Math.sin(ang)*LAKE_RZ*f;
+ addVoxel(worldPedra,rx,pedraTerrainHeight(rx,rz)+0.55,rz,0.22,1.15,0.22,mats.reed);
 }
 
 const pedraFerida=new THREE.Group();
-pedraFerida.position.set(SCAR_X,pedraTerrainHeight(SCAR_X,SCAR_Z)-1.0,SCAR_Z);pedraFerida.scale.set(2.05,0.85,1.9);
-// Formacao baixa e larga: rochas inclinadas e irregulares, fenda ao meio,
-// sem tapar o horizonte dos postos. Topo ~5.5 acima da base (era ~15).
-const pedraRocks=[
- [-6.8,2.2,0.5,7,4.4,7.6,0.10],[-4.4,4.3,-0.8,5,3.4,5.8,-0.14],[-8.6,1.2,2.8,4.8,2.4,5,0.22],
- [7.0,2.5,-0.4,7.4,5,8,-0.08],[4.8,4.8,0.9,4.8,3.2,5.4,0.16],[9.2,1.3,-3,5.2,2.6,4.6,-0.2],
- [-2.8,1.0,4.4,3.8,2,3.6,0.3],[3.3,0.9,4.8,3.4,1.8,3.4,-0.26],[0.4,0.7,-5.4,5.4,1.4,3.8,0.12],
- [-10.5,0.8,-2.5,4,1.6,4.4,0.18],[10.8,0.7,2.2,4.2,1.4,4,-0.15]
-];
-pedraRocks.forEach(([rx,ry,rz,rw,rh,rd,tilt])=>{
- const rock=addVoxel(pedraFerida,rx,ry,rz,rw,rh,rd,mats.scarRock);
- if(rock){rock.rotation.z=tilt;rock.rotation.y=tilt*1.7;}
-});
-const vein=addVoxel(pedraFerida,0,2.9,0,1.6,5.6,5.6,mats.scarVein);
-if(vein)vein.rotation.z=0.06;
+pedraFerida.position.set(SCAR_X,pedraTerrainHeight(SCAR_X,SCAR_Z)-1.6,SCAR_Z);
+// Pedra Ferida redesenhada (v31): nada de "torres gemeas".
+// Dezenas de blocos pequenos inclinados em patamares, dois lobos separados
+// por uma fenda diagonal com veio quente, base larga de talude a fundir
+// com o terreno e altura contida. Por construcao nenhuma face vertical
+// lisa passa de 4,0 x 2,4 = 9,6 u2 (antes: ~14 x 4 = 56 u2 por bloco).
+{
+ const rngR=seededRng(31031);
+ const rockMats=[mats.scarRock,mats.scarRock,mats.scarRockWarm,mats.scarRockDark,mats.scarRockWarm];
+ const pickMat=()=>rockMats[Math.floor(rngR()*rockMats.length)];
+ const scarBaseY=pedraTerrainHeight(SCAR_X,SCAR_Z);
+ function rockBlock(x,y,z,w,h,d,mat){
+  // cada bloco assenta na encosta do monte (nada a flutuar nas bordas)
+  const dy=pedraTerrainHeight(SCAR_X+x,SCAR_Z+z)-scarBaseY;
+  const b=addVoxel(pedraFerida,x,y+dy,z,w,h,d,mat||pickMat());
+  if(b){b.rotation.set((rngR()-0.5)*0.42,rngR()*Math.PI,(rngR()-0.5)*0.42);}
+  return b;
+ }
+ // Dois lobos desencontrados: a fenda corre na diagonal (NW-SE) e abre
+ // para sudeste, visivel dos postos 3 e 4.
+ const lobes=[{cx:-11.5,cz:-3.5,rx:14.5,rz:11},{cx:11.5,cz:3.5,rx:15,rz:11.5}];
+ lobes.forEach(lobe=>{
+  for(let layer=0;layer<5;layer++){
+   const f=layer/4;                       // patamares a estreitar para cima
+   const rx=lobe.rx*(1-f*0.52), rz=lobe.rz*(1-f*0.5);
+   const y=0.7+layer*1.12;
+   const step=3.1;
+   for(let gx=-rx;gx<=rx;gx+=step){
+    for(let gz=-rz;gz<=rz;gz+=step){
+     const nx=gx/rx, nz=gz/rz;
+     if(nx*nx+nz*nz>1)continue;
+     if(rngR()<0.16+layer*0.05)continue;  // falhas naturais na silhueta
+     const x=lobe.cx+gx+(rngR()-0.5)*1.5;
+     const z=lobe.cz+gz+(rngR()-0.5)*1.5;
+     // fenda diagonal: nenhum bloco invade o corredor central
+     const crackX=z*0.42;
+     if(Math.abs(x-crackX)<3.4-layer*0.25)continue;
+     rockBlock(x,y+(rngR()-0.5)*0.5,z,
+      2.3+rngR()*1.7,1.5+rngR()*0.9,2.1+rngR()*1.5);
+    }
+   }
+  }
+  // coroamento irregular: poucos blocos de topo, descentrados
+  for(let i=0;i<7;i++){
+   const a=rngR()*Math.PI*2, d=rngR()*0.45;
+   const x=lobe.cx+Math.cos(a)*lobe.rx*d, z=lobe.cz+Math.sin(a)*lobe.rz*d;
+   if(Math.abs(x-z*0.42)<3)continue;
+   rockBlock(x,5.2+rngR()*0.6,z,1.8+rngR()*1.4,1.2+rngR()*0.8,1.7+rngR()*1.2);
+  }
+ });
+ // Veio quente dentro da fenda diagonal, em degraus inclinados
+ for(let i=0;i<11;i++){
+  const z=-11+i*2.2;
+  const x=z*0.42+(rngR()-0.5)*0.5;
+  const hgt=4.6-Math.abs(i-5)*0.45;
+  const dy=pedraTerrainHeight(SCAR_X+x,SCAR_Z+z)-scarBaseY;
+  const v=addVoxel(pedraFerida,x,hgt*0.5+0.4+dy,z,0.85,hgt,1.9,mats.scarVein);
+  if(v){v.rotation.z=0.34;v.rotation.y=-0.4+(rngR()-0.5)*0.2;}
+ }
+ // Talude: anel de blocos baixos a fundir a base com o terreno
+ for(let i=0;i<44;i++){
+  const a=(i/44)*Math.PI*2+rngR()*0.12;
+  const rr=0.92+rngR()*0.3;
+  const x=Math.cos(a)*24*rr, z=Math.sin(a)*16.5*rr;
+  rockBlock(x,0.35+rngR()*0.8,z,1.6+rngR()*1.8,0.9+rngR()*1.1,1.5+rngR()*1.6,
+   rngR()<0.14?mats.postMoss:undefined);
+ }
+ // Blocos caidos dispersos a volta, como desmoronamento antigo
+ for(let i=0;i<16;i++){
+  const a=rngR()*Math.PI*2, rr=1.08+rngR()*0.32;
+  const x=Math.cos(a)*24*rr, z=Math.sin(a)*16.5*rr;
+  rockBlock(x,0.3+rngR()*0.5,z,1.2+rngR()*1.6,0.8+rngR()*0.9,1.1+rngR()*1.4);
+ }
+}
 worldPedra.add(pedraFerida);
 
 const cabin=new THREE.Group();
@@ -1157,10 +1233,10 @@ const batchPedra=createInstancedFoliageBatch(worldPedra);
  pedraPts.forEach((pt,i)=>{
   const {x,z}=pt;
   const nearPost=PEDRA_POSTS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<22);
-  const inLake=Math.hypot(x-LAKE_X,z-LAKE_Z)<50;
+  const inWater=inPedraWater(x,z,4); // copa nao entra na agua
   const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<36;
   const nearCabin=Math.hypot(x+56,z+48)<13.0;
-  if(nearPost||inLake||inScar||nearCabin)return;
+  if(nearPost||inWater||inScar||nearCabin)return;
   // Perto da lagoa: mais betulas douradas e carvalhos; nas encostas: pinheiros e outono
   const nearWater=Math.hypot(x-LAKE_X,z-LAKE_Z)<74;
   const rad=Math.hypot(x,z), roll=rngP();
@@ -1171,23 +1247,25 @@ const batchPedra=createInstancedFoliageBatch(worldPedra);
  });
  for(let i=0;i<750;i++){
   const x=-112+rngP()*224, z=-112+rngP()*224;
-  if(Math.hypot(x-LAKE_X,z-LAKE_Z)<52 || Math.hypot(x-SCAR_X,z-SCAR_Z)<38)continue;
+  if(inPedraWater(x,z,2.5) || Math.hypot(x-SCAR_X,z-SCAR_Z)<38)continue;
   if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<16))continue;
   batchPedra.setGroundY(pedraTerrainHeight(x,z));batchPedra.addTuft(x,z,Math.floor(rngP()*4));
  }
  naturalScatter(680,20,216,2204,0.82).forEach((pt,i)=>{
   const nearPost=PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-pt.x,pp.pos.z-pt.z)<18);
-  if(!nearPost && Math.hypot(pt.x-LAKE_X,pt.z-LAKE_Z)>46){
+  if(!nearPost && !inPedraWater(pt.x,pt.z,3.5)){
    batchPedra.setGroundY(pedraTerrainHeight(pt.x,pt.z));
    batchPedra.addBush(pt.x,pt.z,0.65+rngP()*1.05,i+3);
   }
  });
- // Margem da lagoa: tufos irregulares, nao um anel certinho
+ // Margem da lagoa: arbustos FORA da elipse da agua (fator 1,14-1,3),
+ // com falhas naturais; dentro da agua so juncos na margem.
  for(let i=0;i<140;i++){
   if(rngP()<0.22)continue; // falhas naturais na margem
   const a=rngP()*Math.PI*2;
-  const r=44+rngP()*11;
-  const bx=LAKE_X+Math.cos(a)*r,bz=LAKE_Z+Math.sin(a)*r;
+  const f=1.14+rngP()*0.16;
+  const bx=LAKE_X+Math.cos(a)*LAKE_RX*f,bz=LAKE_Z+Math.sin(a)*LAKE_RZ*f;
+  if(inPedraWater(bx,bz,3))continue;
   if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-bx,pp.pos.z-bz)<18))continue;
   batchPedra.setGroundY(pedraTerrainHeight(bx,bz));batchPedra.addBush(bx,bz,0.6+rngP()*0.85,i+9);
  }
@@ -1201,12 +1279,18 @@ pedraIslands.forEach(([ix,iz,ir])=>{
  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;addVoxel(worldPedra,ix+Math.cos(a)*ir*0.95,0.7,iz+Math.sin(a)*ir*0.75,0.22,1.5,0.22,mats.reed);}
 });
 for(let c=0;c<7;c++){
- const a=c/7*Math.PI*2+0.4, cx=LAKE_X+Math.cos(a)*38, cz=LAKE_Z+Math.sin(a)*38;
- for(let i=0;i<16;i++)addVoxel(worldPedra,cx+((i*37)%9)-4,0.65,cz+((i*53)%9)-4,0.24,1.7+((i%3)*0.35),0.24,mats.reed);
+ // canicais encostados a margem (elipse fator ~1,02), nao no meio da lagoa
+ const a=c/7*Math.PI*2+0.4;
+ const cx=LAKE_X+Math.cos(a)*LAKE_RX*1.02, cz=LAKE_Z+Math.sin(a)*LAKE_RZ*1.02;
+ for(let i=0;i<16;i++){
+  const jx=cx+((i*37)%7)-3, jz=cz+((i*53)%7)-3;
+  addVoxel(worldPedra,jx,pedraTerrainHeight(jx,jz)+0.8,jz,0.24,1.7+((i%3)*0.35),0.24,mats.reed);
+ }
 }
-const pond2=new THREE.Mesh(new THREE.BoxGeometry(34,0.6,26),mats.water);
+const pond2=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.6,44),mats.water);
+pond2.scale.set(POND2_RX,1,POND2_RZ);
 pond2.position.set(POND2_X,-0.85,POND2_Z);pond2.receiveShadow=true;worldPedra.add(pond2);
-for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const rx=POND2_X+Math.cos(a)*16,rz=POND2_Z+Math.sin(a)*12;addVoxel(worldPedra,rx,pedraTerrainHeight(rx,rz)+0.7,rz,0.22,1.4,0.22,mats.reed);}
+for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const f=1.03+((i%3)*0.03);const rx=POND2_X+Math.cos(a)*POND2_RX*f,rz=POND2_Z+Math.sin(a)*POND2_RZ*f;addVoxel(worldPedra,rx,pedraTerrainHeight(rx,rz)+0.7,rz,0.22,1.4,0.22,mats.reed);}
 [[88,74,5],[-96,-38,6],[64,-118,4.5],[-30,112,5.5],[118,-20,4]].forEach(([rx,rz,rs])=>{
  const gy=pedraTerrainHeight(rx,rz);
  addVoxel(worldPedra,rx,gy+rs*0.32,rz,rs*1.7,rs*0.65,rs*1.3,mats.rock);
