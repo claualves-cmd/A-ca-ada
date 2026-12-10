@@ -995,6 +995,26 @@ for(let i=0;i<190;i++){
  batchPedra.addTuft(x,z,i%4);
 }
 batchPedra.commit();
+// Diversidade da Pedra Ferida grande: ilhas, caniçais, segunda lagoa, prado e rochas
+const pedraIslands=[[LAKE_X-18,LAKE_Z+10,7],[LAKE_X+16,LAKE_Z-14,5.5],[LAKE_X+4,LAKE_Z+22,4.5]];
+pedraIslands.forEach(([ix,iz,ir])=>{
+ addVoxel(worldPedra,ix,-0.1,iz,ir*2,1.1,ir*1.6,mats.sand||mats.rock);
+ addVoxel(worldPedra,ix,0.55,iz,ir*1.5,0.5,ir*1.15,mats.grass||mats.reed);
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2;addVoxel(worldPedra,ix+Math.cos(a)*ir*0.95,0.7,iz+Math.sin(a)*ir*0.75,0.22,1.5,0.22,mats.reed);}
+});
+for(let c=0;c<7;c++){
+ const a=c/7*Math.PI*2+0.4, cx=LAKE_X+Math.cos(a)*38, cz=LAKE_Z+Math.sin(a)*38;
+ for(let i=0;i<16;i++)addVoxel(worldPedra,cx+((i*37)%9)-4,0.65,cz+((i*53)%9)-4,0.24,1.7+((i%3)*0.35),0.24,mats.reed);
+}
+const pond2=new THREE.Mesh(new THREE.BoxGeometry(34,0.6,26),mats.water);
+pond2.position.set(-72,-0.4,58);pond2.receiveShadow=true;worldPedra.add(pond2);
+for(let i=0;i<26;i++){const a=i/26*Math.PI*2;addVoxel(worldPedra,-72+Math.cos(a)*16,0.6,58+Math.sin(a)*12,0.22,1.4,0.22,mats.reed);}
+[[88,74,5],[-96,-38,6],[64,-118,4.5],[-30,112,5.5],[118,-20,4]].forEach(([rx,rz,rs])=>{
+ addVoxel(worldPedra,rx,rs*0.32,rz,rs*1.7,rs*0.65,rs*1.3,mats.rock);
+ addVoxel(worldPedra,rx+rs*0.5,rs*0.62,rz-rs*0.3,rs*0.9,rs*0.55,rs*0.8,mats.rock);
+});
+for(let i=0;i<40;i++)addVoxel(worldPedra,52+((i*41)%70),0.35,86+((i*29)%44),0.3,0.7,0.3,i%3?mats.reed:mats.targetGold);
+
 
 // --- MAPA 2: HERDADE DO MONTE BRANCO ---
 buildTerrainGrid(worldMonteBranco,'montebranco');
@@ -1507,7 +1527,8 @@ function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0){
  const spec=forcedSpec||pickWeighted(duckList);
  const b=buildBirdMesh(spec);
  const dir=Math.random()<0.5?1:-1;
- const angularSpeed=(0.085+Math.random()*0.045)*dir;
+ const zoneSpeed=sector.name==='Pedra Ferida'?1.25:sector.name==='Bosque Sul'?0.75:sector.name==='Mata Leste'?1.05:0.9;
+ const angularSpeed=(0.085+Math.random()*0.045)*zoneSpeed*dir;
  const angle=Math.random()*Math.PI*2+offsetAngle;
  const baseY=sector.yMin+Math.random()*(sector.yMax-sector.yMin)+offsetY;
 
