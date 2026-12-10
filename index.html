@@ -1980,6 +1980,7 @@ function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
   shotTimer:2.4+Math.random()*2.5,
   aimLine,reticleMesh,
   currentTarget:null,jammedUntil:0,
+  clipAmmo:5,reserveAmmo:35,shotsFired:0,reloading:false,reloadEnd:0,
   fallbackPoint:new THREE.Vector3(0,12,-20)
  };
  return g;
@@ -2018,7 +2019,7 @@ let reloadStart=0;
 let reloadTimer=null;
 let msgTimer=null;
 let flockTimer=null;
-let cdTimer=null,cdN=3,countdownPending=false,pendingFinishAt=0;
+let cdTimer=null,cdN=3,countdownPending=false;
 
 let playerAimBlockedUntil=0;
 let lastShotAt=0;
@@ -2110,8 +2111,8 @@ function saveMapRecord(mapId,pts){
 }
 
 function getStandings(){
- const rows=[{name:'Klaus Alves (Tu)',pts:playerScore,isMe:true}];
- activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false}));
+ const rows=[{name:'Klaus Alves (Tu)',pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo}];
+ activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false,ammoLeft:ai.userData.clipAmmo+ai.userData.reserveAmmo}));
  rows.sort((a,b)=>b.pts-a.pts);
  return rows;
 }
@@ -2128,7 +2129,7 @@ function renderRankingUI(){
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CLASSIFICAÇÃO DA RONDA</div>'+
    rows.map((r,i)=>{
     const badge=(podiumLabels[i]&&r.pts>0)?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'';
-    return '<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+r.name+badge+'</span><b>'+r.pts+' pts</b></div>';
+    return '<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+r.name+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
    }).join('');
  }
 
@@ -2168,6 +2169,7 @@ function updateRulesPane(){
    • <b>Pato Comum:</b> +10 pts · <b>Pato-Real:</b> +20 pts · <b>Pato Dourado:</b> +35 pts<br>
    • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
    • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15)<br>
+   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
    • <b>Pódio local:</b> ponderado pelo modo (1 vs 1 vale menos que 1 vs 4) e sem pontos garantidos — zero ou perder não pontua.
   `;
  }else if(currentMap==='penedofurado'){
@@ -2175,6 +2177,7 @@ function updateRulesPane(){
    <b>Reserva do Penedo Furado (Grande Caça na Serra · 120s):</b><br>
    • <b>Corça da Serra:</b> +20 pts · <b>Veado-Vermelho:</b> +35 pts · <b>Javali do Penedo:</b> +45 pts<br>
    • <b>Espécie Protegida:</b> <b>Lobo Ibérico (−35 pts)</b> — não abatas o lobo!<br>
+   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda vai até ao fim do tempo mesmo que fiques sem munições.<br>
    • Estás num posto alto da serra e a presa pasta longe no vale: usa a <b>MIRA 2.2X</b> (ou tecla <b>Z</b>).<br>• <b>Tiro vital</b> (cabeça/coração) mata logo e dá +15. Tiro ao corpo tira meia barra de vida e o animal foge ferido e rápido — acaba-o em corrida, a adiantar a mira!
   `;
  }else{
@@ -2182,6 +2185,7 @@ function updateRulesPane(){
    <b>Herdade do Monte Branco (População Finita de ${MONTE_TOTAL_RABBITS} Coelhos):</b><br>
    • Os <b>${MONTE_TOTAL_RABBITS} coelhos</b> entram e saem aleatoriamente das 9 tocas espalhadas pela herdade — não nascem infinitos!<br>
    • <b>Coelho Bravo:</b> +15 pts · <b>Coelho Ágil:</b> +25 pts · <b>Coelho Monte Branco:</b> +40 pts<br>
+   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
    • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — partilha as mesmas tocas dos coelhos; identifica bem antes de disparar!
   `;
  }
@@ -2290,6 +2294,16 @@ function stepAIHunters(dt,now){
   ai.userData.shotTimer-=dt;
 
   const aiJammed=now<(ai.userData.jammedUntil||0);
+  // Munições iguais às do jogador: 40 tiros/ronda, carregador de 5, recarga de 2,5s (tempo de jogo)
+  if(ai.userData.reloading && now>=ai.userData.reloadEnd){
+   const take=Math.min(CLIP_SIZE-ai.userData.clipAmmo,ai.userData.reserveAmmo);
+   ai.userData.clipAmmo+=take;ai.userData.reserveAmmo-=take;
+   ai.userData.reloading=false;
+  }
+  if(!ai.userData.reloading && ai.userData.clipAmmo<=0 && ai.userData.reserveAmmo>0){
+   ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
+  }
+  const aiOutOfAmmo=ai.userData.clipAmmo<=0&&ai.userData.reserveAmmo<=0;
   const validTargets=targets.filter(t=>
    t.visible &&
    t.userData.spec &&
@@ -2331,13 +2345,21 @@ function stepAIHunters(dt,now){
   const pulse=ai.userData.shotTimer<0.75?(1+Math.sin(now*0.03)*0.22):1;
   ai.userData.reticleMesh.scale.setScalar(pulse);
 
-  if(!aiJammed && ai.userData.shotTimer<=0){
+  if(!aiJammed && !ai.userData.reloading && !aiOutOfAmmo && ai.userData.shotTimer<=0){
    const ritmo=((ai.userData.profile&&ai.userData.profile.ritmo)||1)*(currentMap==='montebranco'?1.45:currentMap==='pedra'?1.3:1);
    ai.userData.shotTimer=(currentMap==='penedofurado'?6.5+Math.random()*5:3.5+Math.random()*3.0)*ritmo;
    const tgtDist=ai.userData.currentTarget?Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z):0;
    const distFactor=Math.max(0.35,1-(tgtDist/aiMaxRange())*0.55);
    const baseAcc=currentMap==='penedofurado'?0.24:currentMap==='montebranco'?0.44:0.42;
-   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<Math.min(0.85,baseAcc*distFactor*((ai.userData.profile&&ai.userData.profile.precisao)||1))){
+   const hasShot=ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget);
+   if(hasShot){
+    // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
+    ai.userData.clipAmmo--;ai.userData.shotsFired++;
+    if(ai.userData.clipAmmo<=0&&ai.userData.reserveAmmo>0){
+     ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
+    }
+   }
+   if(hasShot && Math.random()<Math.min(0.85,baseAcc*distFactor*((ai.userData.profile&&ai.userData.profile.precisao)||1))){
     const pick=ai.userData.currentTarget;
     if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50){
      pick.userData.hp=50;pick.userData.wounded=true;pick.userData.woundedBy=ai.userData.name;
@@ -2619,7 +2641,7 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
 
 function finishRound(reasonLabel='FIM DA RONDA'){
  if((!playing&&!roundPaused&&!countdownPending) || currentMap==='treino')return;
- playing=false;roundPaused=false;countdownPending=false;pendingFinishAt=0;
+ playing=false;roundPaused=false;countdownPending=false;
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
  document.getElementById('countdown').style.display='none';
  document.getElementById('endRound').style.display='none';
@@ -2674,7 +2696,7 @@ function shoot(){
  lastShotAt=nowMs;
  if(clipAmmo<=0){
   if(currentMap==='treino' || reserveAmmo>0)startReload();
-  else{tone(180,0.08,'square',0.06);say('SEM MUNIÇÕES · A FECHAR A RONDA',1100);pendingFinishAt=gameNow+900;}
+  else{tone(180,0.08,'square',0.06);say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);}
   return;
  }
  clipAmmo--;shotsFired++;
@@ -2724,7 +2746,6 @@ function shoot(){
     tone(330,0.16,'triangle',0.12);
     updateCombo();updateHUD();
     if(clipAmmo===0&&(currentMap==='treino'||reserveAmmo>0))startReload();
-    else if(clipAmmo===0&&reserveAmmo===0)pendingFinishAt=gameNow+1200;
     return;
    }
    const vitalBonus=vital?15:0;
@@ -2771,7 +2792,7 @@ function shoot(){
  if(clipAmmo===0 && (currentMap==='treino' || reserveAmmo>0)){
   startReload();
  }else if(clipAmmo===0&&reserveAmmo===0&&currentMap!=='treino'){
-  say('SEM MUNIÇÕES · A FECHAR A RONDA',1100);pendingFinishAt=gameNow+1200;
+  say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);
  }
 }
 
@@ -2842,7 +2863,7 @@ function resetRound(){
  reloadBar.style.width='0%';
  document.getElementById('jamBadge').style.display='none';
  document.getElementById('cross').classList.remove('jammed');
- clearTimeout(reloadTimer);gameTimers.length=0;pendingFinishAt=0;countdownPending=false;
+ clearTimeout(reloadTimer);gameTimers.length=0;countdownPending=false;
  document.getElementById('reloadBtn').textContent='↻ RECARREGAR';
 
  clearAllEntities();
@@ -2873,6 +2894,11 @@ function resetRound(){
   h.userData.shotTimer=2.4+Math.random()*2.5;
   h.userData.aimTimer=1+Math.random()*2;
   h.userData.jammedUntil=0;
+  h.userData.clipAmmo=CLIP_SIZE;
+  h.userData.reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
+  h.userData.shotsFired=0;
+  h.userData.reloading=false;
+  h.userData.reloadEnd=0;
  });
 
  for(const k of [1,2,3,4,5])postOccupants[k]=[];
@@ -2950,7 +2976,6 @@ function loop(now){
  const dt=Math.min((now-prev)/1000,0.05);
  prev=now;
  if(playing){gameNow+=dt*1000;stepGameTimers();
-  if(pendingFinishAt&&gameNow>=pendingFinishAt){pendingFinishAt=0;finishRound('SEM MUNIÇÕES · FIM DA RONDA');}
  }
  const gnow=gameNow;
 
