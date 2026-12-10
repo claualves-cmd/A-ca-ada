@@ -1813,7 +1813,7 @@ function stepPenedoEntities(dt,now){
 // --- CAÇADORES IA + LINHAS DE MIRA VISÍVEIS ---
 const AI_COLORS=[0x4fd1ff,0xff7a59,0xc77dff,0xffd166];
 
-function makeVoxelHunter(shirtHex,hatHex,label,aimHex){
+function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
  const g=new THREE.Group();
  const shirtMat=new THREE.MeshStandardMaterial({color:shirtHex,roughness:.85});
  const pantsMat=new THREE.MeshStandardMaterial({color:0x2e3a32,roughness:.9});
@@ -1841,7 +1841,7 @@ function makeVoxelHunter(shirtHex,hatHex,label,aimHex){
  scene.add(reticleMesh);
 
  g.userData={
-  name:label,score:0,postId:1,
+  name:label,score:0,postId:1,profile:profile||{},
   aimTimer:1+Math.random()*2,
   shotTimer:2.4+Math.random()*2.5,
   aimLine,reticleMesh,
@@ -1852,10 +1852,10 @@ function makeVoxelHunter(shirtHex,hatHex,label,aimHex){
 }
 
 const ALL_AI=[
- makeVoxelHunter(0x3a6b8c,0x274961,'IA 1',AI_COLORS[0]),
- makeVoxelHunter(0x8c4a3a,0x633226,'IA 2',AI_COLORS[1]),
- makeVoxelHunter(0x6b4c8c,0x493261,'IA 3',AI_COLORS[2]),
- makeVoxelHunter(0x8c733a,0x5e4c24,'IA 4',AI_COLORS[3])
+ makeVoxelHunter(0x3a6b8c,0x274961,'Tiago, o Novato',AI_COLORS[0],{nivel:'Novato',ritmo:0.75,precisao:0.55,descricao:'atira depressa e falha muito'}),
+ makeVoxelHunter(0x8c4a3a,0x633226,'Marta, a Paciente',AI_COLORS[1],{nivel:'Experiente',ritmo:1.6,precisao:1.35,descricao:'espera, espera… e raramente falha'}),
+ makeVoxelHunter(0x6b4c8c,0x493261,'Zé Relâmpago',AI_COLORS[2],{nivel:'Rápido',ritmo:0.55,precisao:0.85,descricao:'o primeiro a disparar, nem sempre a acertar'}),
+ makeVoxelHunter(0x8c733a,0x5e4c24,'Dona Lurdes, a Veterana',AI_COLORS[3],{nivel:'Veterana',ritmo:1.1,precisao:1.2,descricao:'40 anos de caça; escolhe sempre a presa que vale mais'})
 ];
 ALL_AI.forEach(h=>scene.add(h));
 
@@ -1912,15 +1912,19 @@ function loadGlobalLeague(){
   const raw=localStorage.getItem(LEAGUE_KEY);
   if(raw){
    const parsed=JSON.parse(raw);
-   if(parsed && typeof parsed==='object')return parsed;
+   if(parsed && typeof parsed==='object'){
+    const rename={'IA 1':'Tiago, o Novato','IA 2':'Marta, a Paciente','IA 3':'Zé Relâmpago','IA 4':'Dona Lurdes, a Veterana'};
+    Object.keys(rename).forEach(k=>{if(parsed[k]!=null){parsed[rename[k]]=(parsed[rename[k]]||0)+parsed[k];delete parsed[k];}});
+    return parsed;
+   }
   }
  }catch(_){}
  return {
   'Klaus Alves (Tu)':0,
-  'IA 1':0,
-  'IA 2':0,
-  'IA 3':0,
-  'IA 4':0
+  'Tiago, o Novato':0,
+  'Marta, a Paciente':0,
+  'Zé Relâmpago':0,
+  'Dona Lurdes, a Veterana':0
  };
 }
 
@@ -2114,9 +2118,13 @@ function stepAIHunters(dt,now){
   );
 
   if(!ai.userData.currentTarget || !validTargets.includes(ai.userData.currentTarget) || Math.random()<0.02){
-   ai.userData.currentTarget=validTargets.length
-    ? validTargets[Math.floor(Math.random()*validTargets.length)]
-    : null;
+   if(validTargets.length && ai.userData.name.indexOf('Lurdes')>=0){
+    ai.userData.currentTarget=validTargets.slice().sort((a,b)=>(b.userData.spec.pts||0)-(a.userData.spec.pts||0))[0];
+   }else{
+    ai.userData.currentTarget=validTargets.length
+     ? validTargets[Math.floor(Math.random()*validTargets.length)]
+     : null;
+   }
   }
 
   let aimPoint=ai.userData.fallbackPoint;
@@ -2143,8 +2151,9 @@ function stepAIHunters(dt,now){
   ai.userData.reticleMesh.scale.setScalar(pulse);
 
   if(!aiJammed && ai.userData.shotTimer<=0){
-   ai.userData.shotTimer=currentMap==='penedofurado'?8+Math.random()*7:3.5+Math.random()*3.0;
-   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<(currentMap==='penedofurado'?0.16:0.58)){
+   const ritmo=(ai.userData.profile&&ai.userData.profile.ritmo)||1;
+   ai.userData.shotTimer=(currentMap==='penedofurado'?8+Math.random()*7:3.5+Math.random()*3.0)*ritmo;
+   if(ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget) && Math.random()<Math.min(0.92,(currentMap==='penedofurado'?0.16:0.58)*((ai.userData.profile&&ai.userData.profile.precisao)||1))){
     const pick=ai.userData.currentTarget;
     ai.userData.score+=pick.userData.spec.pts;
     if(pick.userData.spec.jamsOthers){
