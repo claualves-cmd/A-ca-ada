@@ -2184,7 +2184,7 @@ function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
  g.userData={
   name:label,score:0,postId:1,profile:profile||{},
   aimTimer:1+Math.random()*2,
-  shotTimer:2.4+Math.random()*2.5,
+  shotTimer:1.2+Math.random()*1.5,
   aimLine,reticleMesh,
   currentTarget:null,jammedUntil:0,
   clipAmmo:5,reserveAmmo:35,shotsFired:0,reloading:false,reloadEnd:0,
@@ -2194,10 +2194,10 @@ function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
 }
 
 const ALL_AI=[
- makeVoxelHunter(0x3a6b8c,0x274961,'Tiago, o Novato',AI_COLORS[0],{nivel:'Novato',ritmo:0.8,precisao:0.5,descricao:'atira depressa e falha muito'}),
- makeVoxelHunter(0x8c4a3a,0x633226,'Marta, a Paciente',AI_COLORS[1],{nivel:'Experiente',ritmo:1.05,precisao:1.35,descricao:'espera pelo tiro certo e acerta mais do que os outros'}),
- makeVoxelHunter(0x6b4c8c,0x493261,'Zé Relâmpago',AI_COLORS[2],{nivel:'Rápido',ritmo:0.62,precisao:0.65,descricao:'o primeiro a disparar, nem sempre a acertar'}),
- makeVoxelHunter(0x8c733a,0x5e4c24,'Dona Lurdes, a Veterana',AI_COLORS[3],{nivel:'Veterana',ritmo:1.1,precisao:1.2,descricao:'40 anos de caça; escolhe a melhor presa perto do posto dela'})
+ makeVoxelHunter(0x3a6b8c,0x274961,'Tiago, o Novato',AI_COLORS[0],{nivel:'Novato',ritmo:0.85,precisao:0.55,descricao:'atira depressa e falha muito, mas esta presente'}),
+ makeVoxelHunter(0x8c4a3a,0x633226,'Marta, a Paciente',AI_COLORS[1],{nivel:'Experiente',ritmo:1.02,precisao:1.25,descricao:'espera pelo tiro certo e acerta mais do que os outros'}),
+ makeVoxelHunter(0x6b4c8c,0x493261,'Zé Relâmpago',AI_COLORS[2],{nivel:'Rápido',ritmo:0.62,precisao:0.72,descricao:'o primeiro a disparar, nem sempre a acertar'}),
+ makeVoxelHunter(0x8c733a,0x5e4c24,'Dona Lurdes, a Veterana',AI_COLORS[3],{nivel:'Veterana',ritmo:1.05,precisao:1.18,descricao:'40 anos de caça; escolhe a melhor presa perto do posto dela'})
 ];
 ALL_AI.forEach(h=>scene.add(h));
 
@@ -2519,7 +2519,11 @@ function stepAIHunters(dt,now){
   );
 
   if(!ai.userData.currentTarget || !validTargets.includes(ai.userData.currentTarget) || Math.random()<0.02){
-   if(validTargets.length && ai.userData.name.indexOf('Lurdes')>=0){
+   if(validTargets.length && ai.userData.name.indexOf('Marta')>=0){
+    ai.userData.currentTarget=validTargets.slice().sort((a,b)=>
+     Math.hypot(a.position.x-ai.position.x,a.position.z-ai.position.z)-
+     Math.hypot(b.position.x-ai.position.x,b.position.z-ai.position.z))[0];
+   }else if(validTargets.length && ai.userData.name.indexOf('Lurdes')>=0){
     // só presas perto do posto dela (validTargets já tem distância/vista)
     ai.userData.currentTarget=validTargets.slice().sort((a,b)=>(b.userData.spec.pts||0)-(a.userData.spec.pts||0))[0];
    }else{
@@ -2553,12 +2557,16 @@ function stepAIHunters(dt,now){
   ai.userData.reticleMesh.scale.setScalar(pulse);
 
   if(!aiJammed && !ai.userData.reloading && !aiOutOfAmmo && ai.userData.shotTimer<=0){
-   const ritmo=((ai.userData.profile&&ai.userData.profile.ritmo)||1)*(currentMap==='montebranco'?1.45:currentMap==='pedra'?1.3:1);
-   ai.userData.shotTimer=(currentMap==='penedofurado'?6.5+Math.random()*5:3.5+Math.random()*3.0)*ritmo;
-   const tgtDist=ai.userData.currentTarget?Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z):0;
-   const distFactor=Math.max(0.35,1-(tgtDist/aiMaxRange())*0.55);
-   const baseAcc=currentMap==='penedofurado'?0.24:currentMap==='montebranco'?0.44:0.42;
    const hasShot=ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget);
+   if(!hasShot){
+    // sem presa a vista nao desperdica o ciclo inteiro: volta a tentar ja
+    ai.userData.shotTimer=0.35;
+   }else{
+   const ritmo=((ai.userData.profile&&ai.userData.profile.ritmo)||1)*(currentMap==='montebranco'?1.5:currentMap==='pedra'?1.12:1);
+   ai.userData.shotTimer=(currentMap==='penedofurado'?3.4+Math.random()*2.4:2.3+Math.random()*1.8)*ritmo;
+   const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
+   const distFactor=Math.max(0.45,1-(tgtDist/aiMaxRange())*0.45);
+   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='montebranco'?0.48:0.50;
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
@@ -2566,7 +2574,7 @@ function stepAIHunters(dt,now){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
     }
    }
-   if(hasShot && Math.random()<Math.min(0.85,baseAcc*distFactor*((ai.userData.profile&&ai.userData.profile.precisao)||1))){
+   if(hasShot && Math.random()<Math.min(0.88,baseAcc*distFactor*((ai.userData.profile&&ai.userData.profile.precisao)||1))){
     const pick=ai.userData.currentTarget;
     if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50){
      pick.userData.hp=50;pick.userData.wounded=true;pick.userData.woundedBy=ai.userData.name;
@@ -2596,6 +2604,7 @@ function stepAIHunters(dt,now){
     ai.userData.currentTarget=null;
     updateHUD();
     checkMonteBrancoDepleted();
+   }
    }
   }
 
@@ -3098,7 +3107,7 @@ function resetRound(){
   h.userData.reticleMesh.visible=active;
   h.userData.score=0;
   h.userData.currentTarget=null;
-  h.userData.shotTimer=2.4+Math.random()*2.5;
+  h.userData.shotTimer=1.2+Math.random()*1.5;
   h.userData.aimTimer=1+Math.random()*2;
   h.userData.jammedUntil=0;
   h.userData.clipAmmo=CLIP_SIZE;
