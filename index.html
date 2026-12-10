@@ -532,9 +532,9 @@ const root=document.getElementById('game');
 const scene=new THREE.Scene();
 const skyFogColor=new THREE.Color(0xa6c6e0);
 scene.background=new THREE.Color(0xf2c894);
-scene.fog=new THREE.Fog(0xf0b183,130,440);
+scene.fog=new THREE.Fog(0xf0b183,190,680);
 
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.08,460);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.08,760);
 scene.add(camera);
 
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -789,14 +789,15 @@ const PENEDO_POSTS=[
  {id:4,pos:new THREE.Vector3(26,17,52)},
  {id:5,pos:new THREE.Vector3(52,16,48)}
 ];
-function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:POST_DEFS;}
+const PEDRA_POSTS=POST_DEFS.map(p=>({id:p.id,pos:new THREE.Vector3(p.pos.x*2,p.pos.y,p.pos.z*2)}));
+function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==='pedra'?PEDRA_POSTS:POST_DEFS;}
 
-const SCAR_X=-26, SCAR_Z=-52;
-const LAKE_X=18, LAKE_Z=-22;
+const SCAR_X=-52, SCAR_Z=-104;
+const LAKE_X=36, LAKE_Z=-44;
 
 function buildTerrainGrid(targetGroup,mode){
- const WORLD_HALF=132;
- const cellSize=5;
+ const WORLD_HALF=mode==='pedra'?264:132;
+ const cellSize=mode==='pedra'?10:5;
  const gridCount=Math.floor((WORLD_HALF*2)/cellSize);
  const terrainGeo=new THREE.BoxGeometry(cellSize,3.8,cellSize);
  const terrainInst=new THREE.InstancedMesh(terrainGeo,mats.grassA,gridCount*gridCount);
@@ -821,8 +822,9 @@ function buildTerrainGrid(targetGroup,mode){
    let h=Math.sin(wx*0.032)*Math.cos(wz*0.032)*0.85;
    let col=((gx+gz)&1)===0?cGrassB:cGrassA;
 
-   if(radial>70){
-    const t=Math.min(1,(radial-70)/62);
+   const ridgeStart=mode==='pedra'?140:70;
+   if(radial>ridgeStart){
+    const t=Math.min(1,(radial-ridgeStart)/(mode==='pedra'?124:62));
     const smoothCurve=t*t*(3-2*t);
     const ridgeHeight=(mode==='penedofurado'?(14+valleyWave*21):mode==='pedra'?(10+valleyWave*17):(7+valleyWave*11))+Math.sin(wx*0.055+wz*0.04)*2.8;
     h+=smoothCurve*ridgeHeight;
@@ -832,12 +834,12 @@ function buildTerrainGrid(targetGroup,mode){
    if(mode==='pedra'){
     const distScar=Math.hypot(wx-SCAR_X,wz-SCAR_Z);
     const distLake=Math.hypot(wx-LAKE_X,wz-LAKE_Z);
-    if(distScar<26){
-     h+=(1-distScar/26)*12;
-     col=distScar<16?cScar:cPeak;
+    if(distScar<52){
+     h+=(1-distScar/52)*16;
+     col=distScar<32?cScar:cPeak;
     }
-    if(distLake<22){h=-1.8;col=cSand;}
-    else if(distLake<26.5){h=-0.3;col=cSand;}
+    if(distLake<44){h=-1.8;col=cSand;}
+    else if(distLake<53){h=-0.3;col=cSand;}
    }else if(mode==='treino'){
     if(Math.abs(wx)<22 && wz>-55 && wz<45 && (Math.abs(wx%10)<1.4)){
      h=-0.12;
@@ -871,8 +873,8 @@ function buildTerrainGrid(targetGroup,mode){
  targetGroup.add(terrainInst);
 }
 
-function addPostPlatforms(targetGroup){
- POST_DEFS.forEach(p=>{
+function addPostPlatforms(targetGroup,defs=POST_DEFS){
+ defs.forEach(p=>{
   const g=new THREE.Group();
   g.position.set(p.pos.x,0,p.pos.z);
   addVoxel(g,0,0.12,0,3.2,0.24,3.2,mats.postWood);
@@ -925,15 +927,15 @@ batchTreino.commit();
 
 // --- MAPA 1: RESERVA DA PEDRA FERIDA ---
 buildTerrainGrid(worldPedra,'pedra');
-addPostPlatforms(worldPedra);
+addPostPlatforms(worldPedra,PEDRA_POSTS);
 
-const lakeWater=new THREE.Mesh(new THREE.BoxGeometry(46,0.6,46),mats.water);
+const lakeWater=new THREE.Mesh(new THREE.BoxGeometry(92,0.6,92),mats.water);
 lakeWater.position.set(LAKE_X,-0.45,LAKE_Z);
 lakeWater.receiveShadow=true;
 worldPedra.add(lakeWater);
 
 const waterfall=new THREE.Group();
-waterfall.position.set(LAKE_X+4,4.5,LAKE_Z-26);
+waterfall.position.set(LAKE_X+8,6,LAKE_Z-52);waterfall.scale.set(1.7,1.5,1.7);
 addVoxel(waterfall,-3.5,2.5,-1.5,5.5,11,6,mats.rock);
 addVoxel(waterfall,3.5,2.5,-1.5,5.5,11,6,mats.rock);
 addVoxel(waterfall,0,2.5,-0.4,3.4,10.5,1.2,mats.water,false,false);
@@ -941,19 +943,19 @@ worldPedra.add(waterfall);
 
 for(let i=0;i<44;i++){
  const ang=(i/44)*Math.PI*2;
- const r=21.2+((i%3)*0.9);
+ const r=42.4+((i%3)*1.8);
  addVoxel(worldPedra,LAKE_X+Math.cos(ang)*r,0.35,LAKE_Z+Math.sin(ang)*r,0.22,1.15,0.22,mats.reed);
 }
 
 const pedraFerida=new THREE.Group();
-pedraFerida.position.set(SCAR_X,0,SCAR_Z);
+pedraFerida.position.set(SCAR_X,0,SCAR_Z);pedraFerida.scale.set(1.7,1.5,1.7);
 addVoxel(pedraFerida,-5.2,5.5,0,7.5,11,9.5,mats.scarRock);
 addVoxel(pedraFerida,5.4,6.2,0.6,7.5,12.4,9.8,mats.scarRock);
 addVoxel(pedraFerida,0,5.2,0,2.8,9.8,7.2,mats.scarVein);
 worldPedra.add(pedraFerida);
 
 const cabin=new THREE.Group();
-cabin.position.set(-28,0,-24);
+cabin.position.set(-56,0,-48);cabin.scale.set(1.35,1.35,1.35);
 cabin.rotation.y=0.22;
 for(let row=0;row<6;row++){
  const y=0.32+row*0.58;
@@ -972,24 +974,24 @@ worldPedra.add(cabin);
 const batchPedra=createInstancedFoliageBatch(worldPedra);
 for(let i=0;i<245;i++){
  const ang=i*2.39996;
- const rad=30+((i*17)%82);
+ const rad=58+((i*17)%164);
  const x=Math.cos(ang)*rad;
  const z=Math.sin(ang)*rad;
- const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<13);
- const inLake=Math.hypot(x-LAKE_X,z-LAKE_Z)<25;
- const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<18;
- const nearCabin=Math.hypot(x+28,z+24)<9.0;
+ const nearPost=PEDRA_POSTS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<16);
+ const inLake=Math.hypot(x-LAKE_X,z-LAKE_Z)<50;
+ const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<36;
+ const nearCabin=Math.hypot(x+56,z+48)<13.0;
  if(!nearPost && !inLake && !inScar && !nearCabin){
   // Perto da lagoa: mais bétulas douradas e carvalhos; nas encostas: pinheiros e outono
-  const nearWater=Math.hypot(x-LAKE_X,z-LAKE_Z)<36;
-  const sp=nearWater ? (i%2===0?2:1) : (rad>54 ? (i%3===0?3:0) : [1,2,3,0][i%4]);
+  const nearWater=Math.hypot(x-LAKE_X,z-LAKE_Z)<74;
+  const sp=nearWater ? (i%2===0?2:1) : (rad>112 ? (i%3===0?3:0) : [1,2,3,0][i%4]);
   batchPedra.addTree(x,z,0.86+((i%6)*0.16),i+1,sp);
  }
 }
 for(let i=0;i<190;i++){
- const x=-52+((i*31)%104);
- const z=-52+((i*37)%104);
- if(Math.hypot(x-LAKE_X,z-LAKE_Z)<26 || Math.hypot(x-SCAR_X,z-SCAR_Z)<19)continue;
+ const x=-104+((i*31)%208);
+ const z=-104+((i*37)%208);
+ if(Math.hypot(x-LAKE_X,z-LAKE_Z)<52 || Math.hypot(x-SCAR_X,z-SCAR_Z)<38)continue;
  batchPedra.addTuft(x,z,i%4);
 }
 batchPedra.commit();
@@ -1493,10 +1495,10 @@ function stepTreinoTargets(dt,now){
 
 // --- MAPA 1 (PEDRA FERIDA - PATOS) ---
 const SECTORS=[
- {name:'Lagoa',cx:18,cz:-22,rx:28,rz:24,yMin:11,yMax:19},
- {name:'Pedra Ferida',cx:-26,cz:-52,rx:26,rz:22,yMin:15,yMax:24},
- {name:'Bosque Sul',cx:-18,cz:22,rx:30,rz:24,yMin:10,yMax:17},
- {name:'Mata Leste',cx:34,cz:16,rx:28,rz:26,yMin:11,yMax:20}
+ {name:'Lagoa',cx:36,cz:-44,rx:56,rz:48,yMin:13,yMax:23},
+ {name:'Pedra Ferida',cx:-52,cz:-104,rx:52,rz:44,yMin:18,yMax:29},
+ {name:'Bosque Sul',cx:-36,cz:44,rx:60,rz:48,yMin:12,yMax:21},
+ {name:'Mata Leste',cx:68,cz:32,rx:56,rz:52,yMin:13,yMax:24}
 ];
 const duckList=Object.values(DUCK_TYPES);
 const forbiddenList=Object.values(FORBIDDEN_TYPES);
@@ -1505,7 +1507,7 @@ function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0){
  const spec=forcedSpec||pickWeighted(duckList);
  const b=buildBirdMesh(spec);
  const dir=Math.random()<0.5?1:-1;
- const angularSpeed=(0.14+Math.random()*0.07)*dir;
+ const angularSpeed=(0.085+Math.random()*0.045)*dir;
  const angle=Math.random()*Math.PI*2+offsetAngle;
  const baseY=sector.yMin+Math.random()*(sector.yMax-sector.yMin)+offsetY;
 
@@ -1516,6 +1518,7 @@ function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0){
   bobAmp:0.65+Math.random()*0.5,
   phase:Math.random()*Math.PI*2
  });
+ b.scale.setScalar(1.35);
  b.position.set(sector.cx+Math.cos(angle)*sector.rx,baseY,sector.cz+Math.sin(angle)*sector.rz);
  scene.add(b);
  targets.push(b);
