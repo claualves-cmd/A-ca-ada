@@ -3099,6 +3099,16 @@ function seedPedraFlocks(){
 const MONTE_TOTAL_RABBITS=36;
 let remainingRabbitsPool=MONTE_TOTAL_RABBITS;
 
+// v49: tempo escondido na cova variado por coelho (pedido do Claudio:
+// uns 3s, outros 4s, outros 6s). Personalidade: agil esconde-se menos
+// tempo, branco mais; ocasionalmente um fica mais tempo la dentro.
+function monteHiddenTime(spec){
+ const r=Math.random();
+ if(spec.sub==='agil')return r<0.10?5.0+Math.random()*1.5:3.0+Math.random()*1.5;   // 3-4.5s, raro 5-6.5s
+ if(spec.sub==='branco')return r<0.15?7.0+Math.random()*2.0:4.5+Math.random()*2.0; // 4.5-6.5s, raro 7-9s
+ return r<0.12?6.5+Math.random()*2.0:3.5+Math.random()*2.5;                        // bravo 3.5-6s, raro 6.5-8.5s
+}
+
 function seedMonteBrancoPopulation(){
  remainingRabbitsPool=MONTE_TOTAL_RABBITS;
  // v46: limpar tambem reservedBy — sem isto as reservas de entidades
@@ -3112,9 +3122,14 @@ function seedMonteBrancoPopulation(){
 
   const mesh=buildRabbitMesh(spec);
   mesh.visible=false;
+  // v49: primeiros 7 entram escalonados; os restantes sao reserva e
+  // cedem a vez a quem se escondeu e esta a cumprir os seus 3-6s.
+  const firstTimer=i<7?0.4+i*0.55+Math.random()*0.8:10+Math.random()*25;
   Object.assign(mesh.userData,{
    state:'hidden',
-   timer:i<7?0.5+Math.random()*6:8+Math.random()*22,
+   timer:firstTimer,
+   hiddenDue:gameNow+firstTimer*1000,
+   appeared:false,
    burrow:null,
    targetPos:new THREE.Vector3(),
    speed:spec.sub==='agil'?4.8:3.3
@@ -3266,21 +3281,34 @@ function stepMonteBrancoEntities(dt,gnow){
    if(ud.timer<=0){
     const visibleRabbits=targets.filter(t=>t.visible&&t.userData.spec.kind==='rabbit').length;
     const visibleMoles=targets.filter(t=>t.visible&&t.userData.spec.kind==='mole').length;
-    if(ud.spec.kind==='rabbit'&&visibleRabbits>=7){ud.timer=2.5+Math.random()*4;return;}
+    if(ud.spec.kind==='rabbit'&&visibleRabbits>=7){ud.timer=0.25+Math.random()*0.6;return;} // v49: espera curta e escalonada pelo lugar livre
     if(ud.spec.kind==='mole'&&visibleMoles>=1){ud.timer=18+Math.random()*22;return;}
+    if(ud.spec.kind==='rabbit'){
+     // v49: quem se escondeu tem prioridade de regresso (pela ordem em
+     // que cumpriu o tempo); a reserva so entra se nenhum regresso
+     // estiver vencido ou a vencer nos proximos 2.5s — salvo campo
+     // quase vazio, para nunca ficar sem coelhos.
+     const returners=targets.filter(t=>t!==ent&&t.userData.spec.kind==='rabbit'&&t.userData.state==='hidden'&&t.userData.appeared);
+     if(ud.appeared){
+      if(returners.some(t=>t.userData.timer<=0&&(t.userData.hiddenDue||0)<(ud.hiddenDue||0))){ud.timer=0.2+Math.random()*0.4;return;}
+     }else if(visibleRabbits>3&&returners.some(t=>(t.userData.hiddenDue||Infinity)<=gnow+2500)){
+      ud.timer=0.6+Math.random()*0.9;return;
+     }
+    }
     const freeBurrows=BURROWS.filter(b=>gnow>b.busyUntil&&(!b.reservedBy||b.reservedBy===ent));
     if(freeBurrows.length){
      const b=freeBurrows[Math.floor(Math.random()*freeBurrows.length)];
      b.busyUntil=gnow+4200;b.reservedBy=ent;
      ud.burrow=b;
      ud.state='emerging';
+     ud.appeared=true;
      ud.timer=1.1;
      monteResetPose(ent);
      ent.position.set(b.x,-0.45,b.z);
      ent.rotation.y=Math.random()*Math.PI*2;
      ent.visible=true;
     }else{
-     ud.timer=1.2+Math.random()*2;
+     ud.timer=0.5+Math.random()*0.8;
     }
    }
   }else if(ud.state==='emerging'){
@@ -3367,7 +3395,10 @@ function stepMonteBrancoEntities(dt,gnow){
     if(ud.burrow)ud.burrow.reservedBy=null;
     if(ud.destBurrow)ud.destBurrow.reservedBy=null;
     ud.state='hidden';
-    ud.timer=ud.spec.kind==='mole'?38+Math.random()*34:9+Math.random()*10;
+    // v49: cada coelho fica escondido o seu tempo (3-6s conforme o
+    // tipo, ocasionalmente mais); a toupeira continua rara.
+    ud.timer=ud.spec.kind==='mole'?38+Math.random()*34:monteHiddenTime(ud.spec);
+    ud.hiddenDue=gnow+ud.timer*1000;
    }
   }
  });
