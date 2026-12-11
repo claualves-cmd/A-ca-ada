@@ -2662,6 +2662,177 @@ monteHouse.position.set(0,0,-48);
 }
 worldMonteBranco.add(monteHouse);
 
+// Trator parado no terreiro (v61, pedido do Claudio): elemento
+// decorativo low-poly a este da casa (x=11.8, z=-47.6), a norte de
+// todas as covas (z>=-20) e de todos os postos (z>=-40) — nenhuma
+// linha posto->cova o cruza, nao tapa mira nem covas. Escala real:
+// ~4,1 m de comprimento, rodas traseiras de 1,56 m de diametro.
+const MONTE_TRACTOR={x:11.8,z:-47.6,r:2.7};
+{
+ const tractor=new THREE.Group();
+ tractor.position.set(MONTE_TRACTOR.x,0,MONTE_TRACTOR.z);
+ tractor.rotation.y=-0.42; // frente para sudeste, vista de 3/4 dos postos
+ const tRed=new THREE.MeshStandardMaterial({color:0xa62b1f,roughness:.62,flatShading:true});
+ const tRedDark=new THREE.MeshStandardMaterial({color:0x7e1f16,roughness:.68,flatShading:true});
+ const tCream=new THREE.MeshStandardMaterial({color:0xe8dcc0,roughness:.7,flatShading:true});
+ const tTire=new THREE.MeshStandardMaterial({color:0x1d1d20,roughness:.98,flatShading:true});
+ const tSteel=new THREE.MeshStandardMaterial({color:0x5a5e63,roughness:.55,metalness:.35,flatShading:true});
+ const tDark=new THREE.MeshStandardMaterial({color:0x2b2b2e,roughness:.85,flatShading:true});
+ const tSeat=new THREE.MeshStandardMaterial({color:0x4a3220,roughness:.92,flatShading:true});
+ const tLamp=new THREE.MeshStandardMaterial({color:0xffe9b0,emissive:0xffc860,emissiveIntensity:.35,roughness:.4,flatShading:true});
+ function tBox(w,h,d,x,y,z,mat,rx=0,ry=0,rz=0){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);
+  m.castShadow=m.receiveShadow=true;tractor.add(m);return m;
+ }
+ function tCyl(r0,r1,len,x,y,z,mat,rx=0,ry=0,rz=0,seg=12){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,len,seg),mat);
+  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);
+  m.castShadow=m.receiveShadow=true;tractor.add(m);return m;
+ }
+ // sombra de contacto suave sob o trator (alem das sombras reais)
+ const blob=new THREE.Mesh(new THREE.CircleGeometry(2.35,20),
+  new THREE.MeshBasicMaterial({color:0x2e2416,transparent:true,opacity:.28,depthWrite:false}));
+ blob.rotation.x=-Math.PI/2;blob.position.y=0.02;blob.scale.set(1,0.62,1);
+ tractor.add(blob);
+ // rodas: pneu facetado, sulcos instanciados em chevron, jante e cubo
+ function tWheel(cx,cz,radius,width,lugs){
+  const wheel=new THREE.Group();wheel.position.set(cx,radius,cz);tractor.add(wheel);
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,width,16),tTire);
+  tire.rotation.x=Math.PI/2;tire.castShadow=tire.receiveShadow=true;wheel.add(tire);
+  [-1,1].forEach(s=>{
+   const wall=new THREE.Mesh(new THREE.TorusGeometry(radius*0.82,radius*0.13,6,16),tTire);
+   wall.position.z=s*(width/2-0.02);wall.castShadow=true;wheel.add(wall);
+  });
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(radius*0.52,radius*0.52,width+0.04,12),tCream);
+  rim.rotation.x=Math.PI/2;rim.castShadow=rim.receiveShadow=true;wheel.add(rim);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(radius*0.20,radius*0.20,width+0.14,10),tRedDark);
+  hub.rotation.x=Math.PI/2;hub.castShadow=true;wheel.add(hub);
+  for(let i=0;i<6;i++){
+   const a=i/6*Math.PI*2;
+   const bolt=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,width+0.18,6),tSteel);
+   bolt.rotation.x=Math.PI/2;
+   bolt.position.set(Math.cos(a)*radius*0.36,Math.sin(a)*radius*0.36,0);
+   wheel.add(bolt);
+  }
+  const lugInst=new THREE.InstancedMesh(
+   new THREE.BoxGeometry(radius*0.30,radius*0.16,width+0.10),tTire,lugs);
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<lugs;i++){
+   const a=i/lugs*Math.PI*2;
+   dummy.position.set(Math.cos(a)*radius*0.98,Math.sin(a)*radius*0.98,0);
+   dummy.rotation.set(0,(i%2?1:-1)*0.38,a+Math.PI/2);
+   dummy.updateMatrix();lugInst.setMatrixAt(i,dummy.matrix);
+  }
+  lugInst.castShadow=lugInst.receiveShadow=true;
+  lugInst.instanceMatrix.needsUpdate=true;wheel.add(lugInst);
+ }
+ tWheel(-1.05,-0.82,0.78,0.42,18);tWheel(-1.05,0.82,0.78,0.42,18); // tras grandes
+ tWheel(1.45,-0.68,0.44,0.30,14);tWheel(1.45,0.68,0.44,0.30,14);   // frente pequenas
+ // chassis, caixa e eixo traseiro
+ tBox(2.9,0.22,0.52,0.15,0.86,0,tDark);
+ tBox(0.78,0.66,1.08,-1.05,0.98,0,tRedDark);              // caixa do diferencial
+ tCyl(0.13,0.13,1.75,-1.05,0.78,0,tSteel,Math.PI/2);      // eixo traseiro
+ tCyl(0.09,0.09,1.45,1.45,0.44,0,tSteel,Math.PI/2);       // eixo dianteiro
+ tBox(0.55,0.34,0.44,1.45,0.62,0,tRedDark);               // suporte do eixo
+ [-1,1].forEach(s=>tBox(0.85,0.09,0.09,0.95,0.55,s*0.42,tSteel,0,s*0.5,0.28)); // tirantes
+ // capo do motor com topo inclinado, grelhas laterais e frente
+ tBox(1.55,0.60,0.80,1.08,1.26,0,tRed);
+ tBox(1.55,0.10,0.72,1.08,1.59,0,tRedDark,0,0,-0.045);
+ tBox(0.16,0.66,0.84,1.90,1.24,0,tCream);                 // grelha frontal
+ for(let i=0;i<5;i++)tBox(0.05,0.54,0.07,1.99,1.24,-0.28+i*0.14,tDark);
+ [-1,1].forEach(s=>{
+  for(let i=0;i<4;i++)tBox(0.72,0.055,0.04,1.22,1.08+i*0.13,s*0.415,tDark); // respiros
+  tBox(1.55,0.09,0.05,1.08,0.99,s*0.415,tCream);         // faixa lateral
+  // farois dianteiros em suportes
+  tCyl(0.035,0.035,0.34,1.78,1.52,s*0.52,tSteel,0,0,0.5);
+  tCyl(0.115,0.135,0.16,1.92,1.66,s*0.56,tDark,0,0,Math.PI/2);
+  tCyl(0.095,0.095,0.04,2.01,1.66,s*0.56,tLamp,0,0,Math.PI/2);
+ });
+ tBox(0.30,0.10,0.62,2.02,0.62,0,tDark);                  // para-choques/peso frontal
+ // deposito, painel e coluna de direcao com volante
+ tCyl(0.34,0.34,0.85,0.02,1.52,0,tRed,0,0,Math.PI/2,14);
+ tCyl(0.07,0.07,0.10,0.02,1.90,0,tDark);                  // tampao
+ tBox(0.34,0.42,0.72,-0.42,1.42,0,tRedDark);              // painel
+ tCyl(0.045,0.045,0.72,-0.58,1.72,0,tSteel,0,0,0.62);    // coluna
+ const steer=new THREE.Group();steer.position.set(-0.76,1.92,0);steer.rotation.z=0.62;
+ const steerRim=new THREE.Mesh(new THREE.TorusGeometry(0.27,0.032,7,18),tDark);
+ steerRim.rotation.y=Math.PI/2;steerRim.castShadow=true;steer.add(steerRim);
+ [0,Math.PI/2].forEach(a=>{
+  const spoke=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.50,0.035),tSteel);
+  spoke.rotation.x=a;steer.add(spoke);
+ });
+ const steerHub=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.10,8),tRedDark);
+ steerHub.rotation.z=Math.PI/2;steer.add(steerHub);tractor.add(steer);
+ // escape vertical com silenciador e admissao com chapeu
+ tCyl(0.055,0.055,0.95,0.78,2.05,-0.27,tSteel);
+ tCyl(0.105,0.105,0.52,0.78,2.28,-0.27,tDark,0,0,0,10);
+ tCyl(0.05,0.065,0.16,0.78,2.60,-0.27,tDark);
+ tCyl(0.045,0.045,0.62,0.48,1.95,0.30,tSteel);
+ tCyl(0.16,0.10,0.12,0.48,2.30,0.30,tRedDark,0,0,0,10);
+ // guarda-lamas traseiros em arco de placas sobre as rodas grandes
+ [-1,1].forEach(s=>{
+  for(let i=0;i<6;i++){
+   const a=Math.PI*(0.08+i*0.165);
+   tBox(0.42,0.06,0.54,-1.05+Math.cos(a)*0.94,0.78+Math.sin(a)*0.94,s*0.82,
+    tRed,0,0,a-Math.PI/2);
+  }
+  tBox(0.62,0.06,0.34,-0.28,0.48,s*0.72,tDark);          // estribo
+  tBox(0.10,0.42,0.08,-0.05,0.70,s*0.62,tSteel);         // suporte do estribo
+ });
+ // assento de mola, encosto, alavancas e pedais
+ tCyl(0.09,0.13,0.42,-1.02,1.28,0,tSteel);
+ const seatPan=tCyl(0.34,0.28,0.11,-1.02,1.55,0,tSeat,0,0,0,12);seatPan.scale.set(1.15,1,0.95);
+ tBox(0.10,0.38,0.56,-1.38,1.78,0,tSeat,0,0,0.16);
+ [-1,1].forEach(s=>{
+  tCyl(0.028,0.028,0.55,-0.62,1.28,s*0.34,tSteel,0,0,-0.35);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6),tDark);
+  knob.position.set(-0.52,1.54,s*0.34);knob.castShadow=true;tractor.add(knob);
+  tBox(0.26,0.05,0.16,-0.30,0.92,s*0.30,tDark,0,0,0.5); // pedais
+ });
+ // engate traseiro, tomada de forca e luz de trabalho
+ tBox(0.85,0.09,0.16,-1.85,0.58,0,tSteel);
+ tCyl(0.09,0.09,0.22,-1.48,0.92,0,tDark,0,0,Math.PI/2);
+ tCyl(0.03,0.03,0.40,-1.42,1.95,-0.45,tSteel);
+ tBox(0.14,0.14,0.14,-1.42,2.18,-0.45,tDark);
+ tBox(0.04,0.10,0.10,-1.50,2.18,-0.45,tLamp);
+ // Funde as ~120 pecas estaticas numa so malha com cores nos vertices
+ // (detalhe completo sem 120 draw calls no telemovel). Ficam de fora
+ // os sulcos instanciados, os farois emissivos e a sombra de contacto.
+ {
+  tractor.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(tractor.matrixWorld).invert();
+  const parts=[];
+  tractor.traverse(o=>{
+   if(o.isMesh&&!o.isInstancedMesh&&o.material!==tLamp&&o.material!==blob.material)parts.push(o);
+  });
+  const pos=[],nor=[],col=[],cTmp=new THREE.Color(),rel=new THREE.Matrix4();
+  for(const m of parts){
+   rel.multiplyMatrices(inv,m.matrixWorld);
+   const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
+   geo.applyMatrix4(rel);
+   const pa=geo.attributes.position,na=geo.attributes.normal;
+   cTmp.copy(m.material.color);
+   for(let i=0;i<pa.count;i++){
+    pos.push(pa.getX(i),pa.getY(i),pa.getZ(i));
+    nor.push(na.getX(i),na.getY(i),na.getZ(i));
+    col.push(cTmp.r,cTmp.g,cTmp.b);
+   }
+   geo.dispose();
+   m.parent.remove(m);
+  }
+  const mergedGeo=new THREE.BufferGeometry();
+  mergedGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  mergedGeo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  mergedGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const merged=new THREE.Mesh(mergedGeo,
+   new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,flatShading:true}));
+  merged.castShadow=merged.receiveShadow=true;merged.name='trator-monte';
+  tractor.add(merged);
+ }
+ worldMonteBranco.add(tractor);
+}
+
 // Muro caiado baixo do terreiro (v48): encostado a casa (z=-41.5,
 // atras do posto 3), altura ~0.9 com remate de telha e portao central
 // aberto. Antes ficava a z=-26 e atravessava a vista do posto 3 como
@@ -2783,13 +2954,15 @@ const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
   const nearHouse=Math.hypot(pt.x,pt.z+48)<13;
   const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<7.5);
   const nearHay=HAY_BALES.some(([hx,hz])=>Math.hypot(hx-pt.x,hz-pt.z)<5.5);
-  if(nearPost||nearHouse||nearBurrow||nearHay)return;
+  const nearTractor=Math.hypot(MONTE_TRACTOR.x-pt.x,MONTE_TRACTOR.z-pt.z)<6;
+  if(nearPost||nearHouse||nearBurrow||nearHay||nearTractor)return;
   batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
   batchMonte.addTree(pt.x,pt.z,0.95+rngM()*0.85,i+7,1); // sobreiro/oliveira
  });
  for(let i=0;i<460;i++){
   const x=-58+rngM()*116, z=-44+rngM()*92;
   if(BURROWS.some(b=>Math.hypot(b.x-x,b.z-z)<2.8))continue;
+  if(Math.hypot(MONTE_TRACTOR.x-x,MONTE_TRACTOR.z-z)<3.2)continue;
   if(MONTE_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<6))continue;
   batchMonte.setGroundY(monteTerrainHeight(x,z));
   batchMonte.addTuft(x,z,Math.floor(rngM()*4),true); // tufos agrupados naturais
@@ -2798,7 +2971,8 @@ const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
   const nearPost=MONTE_POSTS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<9);
   const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<4.5);
   const nearHouse=Math.hypot(pt.x,pt.z+48)<11;
-  if(nearPost||nearBurrow||nearHouse)return;
+  const nearTractor=Math.hypot(MONTE_TRACTOR.x-pt.x,MONTE_TRACTOR.z-pt.z)<4;
+  if(nearPost||nearBurrow||nearHouse||nearTractor)return;
   batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
   batchMonte.addBush(pt.x,pt.z,0.6+rngM()*0.95,i+3);
  });
@@ -5784,7 +5958,7 @@ function selectPost(postId){
 function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:242;} // Penedo v51: vale longe, mira telescopica
 const OCCLUDERS={
  pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12}],
- montebranco:[{x:0,z:-48,r:8,h:7},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
+ montebranco:[{x:0,z:-48,r:8,h:7},{x:11.8,z:-47.6,r:2.7,h:2.7},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
  penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-106,z:74,r:6,h:34}]
 };
 function segmentBlocked(ax,az,ay,bx,bz,by,o){
