@@ -276,7 +276,9 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 .onlineWide{width:100%;margin-top:8px;background:#2d7a52}
 #onlineLeaveBtn{background:#5c2e24}
 #onlineCodeBig{display:none;text-align:center;font-size:44px;font-weight:950;letter-spacing:10px;color:#ffe39e;margin:8px 0 2px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
-#onlineStatus{font-size:12px;line-height:1.5;color:#eafff3;margin-top:8px;min-height:18px}
+#onlineStatus{font-size:13px;font-weight:750;line-height:1.5;color:#eafff3;margin-top:8px;min-height:18px;padding:8px 10px;border-radius:9px;background:rgba(0,0,0,.28)}
+#onlineStatus:empty{display:none}
+#onlineStatus.onlineError{background:rgba(150,35,25,.55);color:#fff}
 .onlineJoinRow{display:none;gap:7px;margin-top:8px}
 #onlineCodeInput{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.42);color:#fff;font:inherit;font-size:18px;font-weight:900;letter-spacing:6px;text-align:center;text-transform:uppercase;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
 #onlineJoinBtn{padding:11px 18px;border:0;border-radius:10px;background:#2d7a52;color:#fff;font:inherit;font-size:12px;font-weight:900;cursor:pointer}
@@ -3121,12 +3123,23 @@ function loadSavedPlayerName(){
  try{return cleanPlayerName(localStorage.getItem(PLAYER_NAME_KEY))||null;}catch(_){return null;}
 }
 function hasExistingLeague(){
- // dispositivo onde ja se jogou (campeonato guardado): mantem o nome conhecido
  try{return !!localStorage.getItem(LEAGUE_KEY);}catch(_){return false;}
 }
+function leagueImpliesKlaus(){
+ // So assume Klaus Alves se o campeonato guardado tiver pontos dele.
+ // Um campeonato fresco (criado ao abrir/jogar uma vez noutro telemovel,
+ // com Klaus a zero) NAO prova que o dono do telemovel e o Klaus — era
+ // isso que fazia o nome dela nunca pegar no ecra inicial.
+ try{
+  const raw=localStorage.getItem(LEAGUE_KEY);
+  if(!raw)return false;
+  const parsed=JSON.parse(raw);
+  return !!(parsed&&Number(parsed[DEFAULT_PLAYER_NAME+' (Tu)'])>0);
+ }catch(_){return false;}
+}
 let playerNameSaved=loadSavedPlayerName();
-let playerName=playerNameSaved||DEFAULT_PLAYER_NAME;
-function playerDisplayName(){return playerName+' (Tu)';}
+let playerName=playerNameSaved||(leagueImpliesKlaus()?DEFAULT_PLAYER_NAME:'');
+function playerDisplayName(){return (playerName||'Jogador')+' (Tu)';}
 function escapeHtml(value){
  return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
@@ -3134,11 +3147,11 @@ function refreshPlayerProfileUI(message){
  const input=document.getElementById('playerNameInput');
  const feedback=document.getElementById('playerNameFeedback');
  const hud=document.getElementById('hudPlayerName');
- // dispositivo novo sem nome guardado: campo vazio com placeholder, nao
- // pre-preenche Klaus Alves (so onde ja existe campeonato dele)
- if(input)input.value=(playerNameSaved||hasExistingLeague())?playerName:'';
+ // Campo pre-preenchido com o nome guardado NESTE telemovel; sem nome
+ // guardado nasce vazio. Nunca sobrescreve enquanto a pessoa escreve.
+ if(input&&document.activeElement!==input)input.value=playerName||'';
  if(hud)hud.textContent=playerDisplayName();
- if(feedback)feedback.textContent=message||(playerNameSaved||hasExistingLeague()
+ if(feedback)feedback.textContent=message||(playerName
   ?('A jogar como '+playerName+' neste telemóvel. O campeonato é local, neste dispositivo.')
   :'Escreve o teu nome de jogador. Fica guardado neste telemóvel.');
 }
@@ -3147,21 +3160,23 @@ function savePlayerName(silent){
  const next=cleanPlayerName(input?input.value:'');
  if(!next){
   if(!silent){
-   refreshPlayerProfileUI('Escreve um nome antes de guardar. O nome atual continua a ser '+playerName+'.');
+   refreshPlayerProfileUI('Escreve o teu nome primeiro — ainda não tens nome guardado neste telemóvel.');
    if(input)input.focus();
   }
   return false;
  }
- if(next===playerName&&playerNameSaved)return true;
  const previousDisplay=playerDisplayName();
  playerName=next;playerNameSaved=next;
- try{localStorage.setItem(PLAYER_NAME_KEY,playerName);}catch(_){}
+ let persisted=false;
+ try{localStorage.setItem(PLAYER_NAME_KEY,playerName);persisted=localStorage.getItem(PLAYER_NAME_KEY)===playerName;}catch(_){}
  // Nome novo entra como jogador novo no campeonato deste dispositivo, sem apagar rivais nem pontos antigos.
  const league=loadGlobalLeague();
  if(league[playerDisplayName()]==null)league[playerDisplayName()]=0;
  if(previousDisplay!==playerDisplayName()&&previousDisplay===DEFAULT_PLAYER_NAME+' (Tu)'&&league[previousDisplay]===0)delete league[previousDisplay];
  try{localStorage.setItem(LEAGUE_KEY,JSON.stringify(league));}catch(_){}
- refreshPlayerProfileUI('Nome guardado: '+playerName+'. Já apareces assim na classificação e no campeonato deste telemóvel.');
+ refreshPlayerProfileUI(persisted
+  ?('Nome guardado: '+playerName+'. Já apareces assim no jogo, na classificação e no campeonato deste telemóvel.')
+  :('Nome aplicado: '+playerName+'. Atenção: este navegador não deixou guardar (modo privado?) — pode voltar a pedir da próxima vez.'));
  if(online.conn&&online.conn.open)sendOnline({type:'hello',name:playerName,role:online.role});
  renderRankingUI();
  return true;
@@ -3171,9 +3186,42 @@ function savePlayerName(silent){
 function autoSavePlayerName(){return savePlayerName(true);}
 
 // --- ONLINE 1v1: sala com codigo de 4 letras via PeerJS (broker publico) ---
-function onlineStatus(msg){
+function onlineStatus(msg,isError){
  const el=document.getElementById('onlineStatus');
- if(el)el.textContent=msg||'';
+ if(el){el.textContent=msg||'';el.classList.toggle('onlineError',!!isError);}
+}
+const ONLINE_ICE={iceServers:[
+ {urls:'stun:stun.l.google.com:19302'},
+ {urls:'stun:stun1.l.google.com:19302'},
+ {urls:'stun:stun.cloudflare.com:3478'},
+ // TURN publico de recurso: sem isto, muitos telemoveis em rede movel
+ // (NAT restrito) nunca completam a ligacao direta um-com-o-outro.
+ {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+ {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+ {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+]};
+let peerJsLoading=null;
+function ensurePeerJs(){
+ if(typeof Peer!=='undefined')return Promise.resolve(true);
+ if(peerJsLoading)return peerJsLoading;
+ const sources=[
+  'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js',
+  'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'
+ ];
+ peerJsLoading=new Promise(resolve=>{
+  let i=0;
+  const attempt=()=>{
+   if(typeof Peer!=='undefined'){resolve(true);return;}
+   if(i>=sources.length){peerJsLoading=null;resolve(false);return;}
+   const s=document.createElement('script');
+   s.src=sources[i++];
+   s.onload=()=>attempt();
+   s.onerror=()=>attempt();
+   document.head.appendChild(s);
+  };
+  attempt();
+ });
+ return peerJsLoading;
 }
 function onlineRefreshUI(){
  const codeEl=document.getElementById('onlineCodeBig');
@@ -3192,7 +3240,7 @@ function updateOnlineScoreboard(){
  if(!el)return;
  if(!online.active){el.style.display='none';return;}
  el.style.display='block';
- el.innerHTML=escapeHtml(playerName)+' <b>'+playerScore+'</b> — <b>'+online.opponentScore+'</b> '+escapeHtml(online.opponentName||'Adversário')+
+ el.innerHTML=escapeHtml(playerName||'Jogador')+' <b>'+playerScore+'</b> — <b>'+online.opponentScore+'</b> '+escapeHtml(online.opponentName||'Adversário')+
   ' <small style="opacity:.75">· tiros '+(clipAmmo+reserveAmmo)+'/'+online.opponentAmmo+' · sala '+escapeHtml(online.code)+'</small>';
 }
 function makeRoomCode(){
@@ -3207,6 +3255,8 @@ function sendOnline(msg){
 }
 function onlineTeardownPeer(){
  if(online.joinTimer){clearTimeout(online.joinTimer);online.joinTimer=null;}
+ if(online.brokerTimer){clearTimeout(online.brokerTimer);online.brokerTimer=null;}
+ if(online.helloTimer){clearInterval(online.helloTimer);online.helloTimer=null;}
  if(online.guestWaitTimer){clearTimeout(online.guestWaitTimer);online.guestWaitTimer=null;}
  try{if(online.conn)online.conn.close();}catch(_){}
  try{if(online.peer)online.peer.destroy();}catch(_){}
@@ -3254,13 +3304,33 @@ function onlineDisconnected(reason){
 }
 function setupOnlineConn(conn){
  online.conn=conn;
+ try{
+  const pc=conn.peerConnection;
+  if(pc)pc.addEventListener('iceconnectionstatechange',()=>{
+   if(online.conn!==conn||conn.open)return;
+   if(pc.iceConnectionState==='checking')onlineStatus('A negociar a ligação direta entre os telemóveis… pode demorar uns segundos.');
+   else if(pc.iceConnectionState==='failed')onlineStatus('A ligação direta falhou entre as redes dos dois telemóveis. Tentem com Wi-Fi nos dois, ou troquem quem cria a sala.',true);
+  });
+ }catch(_){}
  conn.on('open',()=>{
   online.connecting=false;
   if(online.joinTimer){clearTimeout(online.joinTimer);online.joinTimer=null;}
-  sendOnline({type:'hello',name:playerName,role:online.role});
+  if(online.brokerTimer){clearTimeout(online.brokerTimer);online.brokerTimer=null;}
+  sendOnline({type:'hello',name:playerName||'Jogador',role:online.role});
+  // Repetir a apresentacao ate o outro responder: uma unica mensagem
+  // perdida deixava os dois a olhar um para o outro sem comecar.
+  if(online.helloTimer)clearInterval(online.helloTimer);
+  let helloTries=0;
+  online.helloTimer=setInterval(()=>{
+   helloTries++;
+   if(online.opponentName||online.started||helloTries>10||!online.conn||!online.conn.open){
+    clearInterval(online.helloTimer);online.helloTimer=null;return;
+   }
+   sendOnline({type:'hello',name:playerName||'Jogador',role:online.role});
+  },1500);
   onlineStatus(online.role==='host'
-   ?'Ligação feita! A espera que o outro jogador se apresente…'
-   :'Ligação feita! A espera que o anfitrião comece a caçada…');
+   ?'Ligação feita! À espera que o outro jogador se apresente…'
+   :'Ligação feita! À espera que o anfitrião comece a caçada…');
   onlineRefreshUI();
  });
  conn.on('data',handleOnlineMessage);
@@ -3278,61 +3348,98 @@ function onlinePeerError(err){
   return;
  }
  if(type==='peer-unavailable'){
+  const code=online.code;
+  if(online.role==='guest'&&code&&!online.joinRetried){
+   // A sala pode ainda nao estar registada no servico: tentar outra vez.
+   online.joinRetried=true;
+   onlineStatus('Sala '+code+' ainda não respondeu. A tentar outra vez…');
+   onlineTeardownPeer();
+   setTimeout(()=>{if(online.role==='guest')joinOnlineRoom(code);},2500);
+   onlineRefreshUI();
+   return;
+  }
   onlineTeardownPeer();online.role=null;online.code='';
-  onlineStatus('Sala não encontrada. Confirma o código de 4 letras e se o outro já criou a sala.');
+  onlineStatus('Sala não encontrada. Confirma o código de 4 letras, se o outro já criou a sala e se ele mantém o jogo aberto nesse ecrã.',true);
  }else if(type==='network'||type==='server-error'||type==='socket-error'||type==='socket-closed'){
-  onlineStatus('O serviço de salas está indisponível agora. Espera um bocado e tenta outra vez.');
+  onlineStatus('O serviço de salas está indisponível agora. Espera um bocado e tenta outra vez.',true);
  }else if(type==='browser-incompatible'){
-  onlineStatus('Este navegador não suporta jogo online (WebRTC). Tenta no Chrome.');
+  onlineStatus('Este navegador não suporta jogo online (WebRTC). Tenta no Chrome.',true);
  }else{
-  onlineStatus('Erro de ligação online'+(type?' ('+type+')':'')+'. Tenta outra vez.');
+  onlineStatus('Erro de ligação online'+(type?' ('+type+')':'')+'. Tenta outra vez.',true);
  }
  onlineRefreshUI();
 }
-function createOnlineRoom(isRetry){
- if(!isRetry)autoSavePlayerName();
- if(typeof Peer==='undefined'){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.');return;}
+async function createOnlineRoom(isRetry){
+ if(!isRetry){autoSavePlayerName();online.joinRetried=false;}
+ onlineStatus('A preparar o módulo online…');
+ if(!(await ensurePeerJs())){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.',true);return;}
  if(!isRetry){leaveOnline(true);online.codeRetries=0;}
  online.role='host';online.code=makeRoomCode();online.opponentName='';
  online.myPost=1;online.oppPost=4;
- onlineStatus('A criar a sala…');
+ onlineStatus('A criar a sala no serviço de salas…');
  onlineRefreshUI();
- const peer=new Peer(onlinePeerId(online.code),{debug:0});
+ let peer;
+ try{peer=new Peer(onlinePeerId(online.code),{debug:0,config:ONLINE_ICE});}
+ catch(e){onlineStatus('Não consegui arrancar o online neste navegador. Tenta no Chrome.',true);return;}
  online.peer=peer;
+ if(online.brokerTimer)clearTimeout(online.brokerTimer);
+ online.brokerTimer=setTimeout(()=>{
+  if(online.peer===peer&&!peer.open){
+   onlineTeardownPeer();online.role=null;online.code='';
+   onlineStatus('O serviço de salas não respondeu. Verifica a internet e prime CRIAR SALA outra vez.',true);
+   onlineRefreshUI();
+  }
+ },15000);
  peer.on('open',()=>{
-  onlineStatus('Sala criada! Diz este código ao outro jogador: '+online.code+' — à espera que ele entre…');
+  if(online.brokerTimer){clearTimeout(online.brokerTimer);online.brokerTimer=null;}
+  onlineStatus('Sala criada! Diz este código ao outro jogador: '+online.code+' — à espera que ele entre. Mantém este ecrã aberto.');
   onlineRefreshUI();
  });
  peer.on('connection',conn=>{
   if(online.conn&&online.conn.open){try{conn.close();}catch(_){}return;} // sala cheia: 1 contra 1
+  onlineStatus('Alguém está a entrar na sala… a negociar a ligação…');
   setupOnlineConn(conn);
  });
- peer.on('disconnected',()=>{try{peer.reconnect();}catch(_){}});
+ peer.on('disconnected',()=>{onlineStatus('Ligação ao serviço de salas caiu. A tentar religar…');try{peer.reconnect();}catch(_){}});
  peer.on('error',onlinePeerError);
 }
-function joinOnlineRoom(){
+async function joinOnlineRoom(codeOverride){
  autoSavePlayerName();
- if(typeof Peer==='undefined'){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.');return;}
  const input=document.getElementById('onlineCodeInput');
- const code=String(input?input.value:'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
- if(code.length!==4){onlineStatus('Escreve o código de 4 letras da sala.');if(input)input.focus();return;}
+ const code=String(codeOverride||(input?input.value:'')).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+ if(code.length!==4){onlineStatus('Escreve o código de 4 letras da sala.',true);if(input)input.focus();return;}
+ if(!codeOverride)online.joinRetried=false;
+ onlineStatus('A preparar o módulo online…');
+ if(!(await ensurePeerJs())){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.',true);return;}
  leaveOnline(true);
  online.role='guest';online.code=code;online.opponentName='';
  online.myPost=4;online.oppPost=1;online.connecting=true;
- onlineStatus('A entrar na sala '+code+'…');
+ onlineStatus('A ligar ao serviço de salas para entrar na sala '+code+'…');
  onlineRefreshUI();
- const peer=new Peer({debug:0});
+ let peer;
+ try{peer=new Peer({debug:0,config:ONLINE_ICE});}
+ catch(e){onlineStatus('Não consegui arrancar o online neste navegador. Tenta no Chrome.',true);return;}
  online.peer=peer;
+ if(online.brokerTimer)clearTimeout(online.brokerTimer);
+ online.brokerTimer=setTimeout(()=>{
+  if(online.peer===peer&&!peer.open){
+   onlineTeardownPeer();online.role=null;online.code='';
+   onlineStatus('O serviço de salas não respondeu. Verifica a internet e tenta entrar outra vez.',true);
+   onlineRefreshUI();
+  }
+ },15000);
  peer.on('open',()=>{
+  if(online.brokerTimer){clearTimeout(online.brokerTimer);online.brokerTimer=null;}
+  onlineStatus('A procurar a sala '+code+'…');
   const conn=peer.connect(onlinePeerId(code),{reliable:true});
   setupOnlineConn(conn);
   online.joinTimer=setTimeout(()=>{
    if(online.connecting){
     onlineTeardownPeer();online.role=null;online.code='';
-    onlineStatus('Não consegui ligar à sala '+code+'. Confirma o código, se o outro tem a sala aberta e se os dois têm internet.');
+    onlineStatus('Não consegui ligar à sala '+code+'. Confirma o código, se o outro tem a sala aberta nesse ecrã e se os dois têm internet. Se continuar, tentem Wi-Fi nos dois ou troquem quem cria a sala.',true);
     onlineRefreshUI();
    }
-  },14000);
+  },25000);
  });
  peer.on('disconnected',()=>{try{peer.reconnect();}catch(_){}});
  peer.on('error',onlinePeerError);
@@ -3923,6 +4030,8 @@ function renderPostsUI(){
 }
 
 function updateHUD(){
+ const hudName=document.getElementById('hudPlayerName');
+ if(hudName)hudName.textContent=playerDisplayName();
  document.getElementById('zoomBtn').style.display=(currentMap==='penedofurado')?'inline-block':'none';
  if(currentMap==='treino'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · INICIAÇÃO";
@@ -4132,6 +4241,9 @@ document.getElementById('onlineJoinBtn').onclick=joinOnlineRoom;
 document.getElementById('onlineCodeInput').addEventListener('keydown',e=>{
  if(e.key==='Enter'){e.preventDefault();joinOnlineRoom();}
 });
+document.getElementById('onlineCodeInput').addEventListener('input',e=>{
+ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+});
 document.getElementById('onlineStartBtn').onclick=hostStartOnline;
 document.getElementById('onlineLeaveBtn').onclick=()=>{
  leaveOnline(false);
@@ -4140,6 +4252,16 @@ document.getElementById('onlineLeaveBtn').onclick=()=>{
 };
 document.getElementById('playerNameInput').addEventListener('keydown',e=>{
  if(e.key==='Enter'){e.preventDefault();savePlayerName();}
+});
+document.getElementById('playerNameInput').addEventListener('input',()=>{
+ // Guardar ao escrever: o nome pega logo, sem depender de GUARDAR/blur.
+ const v=cleanPlayerName(document.getElementById('playerNameInput').value);
+ if(v){playerName=v;playerNameSaved=v;
+  try{localStorage.setItem(PLAYER_NAME_KEY,v);}catch(_){}
+  const hud=document.getElementById('hudPlayerName');if(hud)hud.textContent=playerDisplayName();
+  const fb=document.getElementById('playerNameFeedback');
+  if(fb)fb.textContent='A jogar como '+v+' neste telemóvel. O campeonato é local, neste dispositivo.';
+ }
 });
 document.getElementById('playerNameInput').addEventListener('change',autoSavePlayerName);
 document.getElementById('playerNameInput').addEventListener('blur',autoSavePlayerName);
