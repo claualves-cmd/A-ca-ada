@@ -4374,7 +4374,7 @@ function seedPedraFlocks(){
 // --- MAPA 4 (OLIVAL - POMBOS-BRAVOS EM BANDO LA NO ALTO) ---
 // Bandos pequenos e rapidos a cruzar/virar juntos como uma nuvem,
 // mergulhos ocasionais; populacao finita; manso branco raro proibido.
-const OLIVAL_TOTAL=84; // 8 cacadores, 90s: nao esgota a meio
+const OLIVAL_TOTAL=96; // v66: 8 cacadores esgotavam os 84 e o ceu esvaziava no fim
 let olivalRemaining=OLIVAL_TOTAL;   // vivos + ainda por entrar
 let olivalUnspawned=OLIVAL_TOTAL;
 let olivalNextFlockAt=0;
@@ -4437,7 +4437,7 @@ function spawnPigeonFlock(initial=false){
   scene.add(b);targets.push(b);
  }
  // manso branco raro junto ao bando (proibido -25), nao conta na populacao
- if(onlineRand()<0.18&&!targets.some(t=>t.userData.spec.sub==='manso')){
+ if(onlineRand()<0.12&&!targets.some(t=>t.userData.spec.sub==='manso')){ // v66: manso raro a serio
   const b=buildBirdMesh(MANSO_SPEC);
   b.scale.setScalar(MANSO_SPEC.scale);
   Object.assign(b.userData,{spec:MANSO_SPEC,flock,t:initial?0.34:-0.02,
@@ -4458,7 +4458,7 @@ function seedOlivalFlocks(){
 function stepOlivalEntities(dt,gnow){
  if(playing&&olivalUnspawned>0&&gnow>=olivalNextFlockAt){
   spawnPigeonFlock(false);
-  olivalNextFlockAt=gnow+8500+onlineRand()*5000;
+  olivalNextFlockAt=gnow+7500+onlineRand()*4000; // v66: menos buracos sem bando
  }
  for(let bi=targets.length-1;bi>=0;bi--){
   const b=targets[bi],ud=b.userData,f=ud.flock;
@@ -6668,11 +6668,11 @@ function stepAIHunters(dt,now){
     ai.userData.shotTimer=0.25;
    }else{
    const cad=prof.cadencia||[2.4,3.4];
-   const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:1;
+   const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:currentMap==='olival'?1.12:1; // v66: alvo pequeno/rapido/alto
    ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad*levelCfg().cad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
    const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
-   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:currentMap==='olival'?0.34:0.52; // pombos pequenos/rapidos/alto: rivais menos certeiros, sem batota // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
+   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:currentMap==='olival'?0.24:0.52; // v66: 0.34 era certeiro demais p/ alvo 0.52 a 24u/s (melhor rival ~360 vs jogador ~220) // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
