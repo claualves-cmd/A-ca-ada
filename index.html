@@ -3948,43 +3948,315 @@ function stepPenedoEntities(dt,gnow){
 // --- CAÇADORES IA + LINHAS DE MIRA VISÍVEIS ---
 const AI_COLORS=[0x4fd1ff,0xff7a59,0xc77dff,0xffd166,0x7ee8c7,0xff5c8a,0xf2f0a0];
 
+
+// v56: cacadores low-poly a serio (antes: 2 paus sem olhos). Corpo completo,
+// olhos/nariz/barba/cabelo, bracos articulados a segurar a espingarda,
+// colete/cartucheira/mochila, chapeu proprio e personalidade visivel por
+// rival. Geometrias e materiais partilhados entre os 8 cacadores.
+const HUNTER_GEO={
+ box:boxGeo,
+ sphere:new THREE.SphereGeometry(0.5,8,6),
+ cyl:new THREE.CylinderGeometry(0.5,0.5,1,8),
+ taper:new THREE.CylinderGeometry(0.38,0.5,1,8),
+ cone:new THREE.ConeGeometry(0.5,1,8),
+ disc:new THREE.CylinderGeometry(0.5,0.5,1,12)
+};
+const _hunterMats={};
+function hunterMat(hex,rough=0.85,metal=0){
+ const k=hex+'/'+rough+'/'+metal;
+ if(!_hunterMats[k])_hunterMats[k]=new THREE.MeshStandardMaterial({color:hex,roughness:rough,metalness:metal,flatShading:true});
+ return _hunterMats[k];
+}
+const HUNTER_LOOKS={
+ 'Tiago, o Novato':{skin:0xe8b48c,hair:0x5a3a22,hat:'cap',pants:0x3a4a5c,vest:0x7a8a4a,build:0.92,height:0.97,lean:0.10,wobble:1.0,turn:2.2,idle:0.7,beard:0},
+ 'Marta, a Paciente':{skin:0xd9a077,hair:0x2e1c12,hat:'wide',pants:0x4a3a2c,vest:0x5c6b3a,build:1.0,height:1.0,lean:0.03,wobble:0.12,turn:1.1,idle:0.15,bun:true,beard:0},
+ 'Zé Relâmpago':{skin:0xc98a5e,hair:0x1c1410,hat:'capBack',pants:0x2c2c3a,vest:0x8a6a2a,build:0.96,height:1.02,lean:0.13,wobble:0.55,turn:4.2,idle:1.0,beard:0.45},
+ 'Dona Lurdes, a Veterana':{skin:0xe0aa7e,hair:0xb8b0a4,hat:'wide',pants:0x5c4a32,vest:0x6b4a2e,build:1.08,height:0.94,lean:0.05,wobble:0.2,turn:1.4,idle:0.3,bun:true,glasses:true,beard:0},
+ 'Inês, a Fria':{skin:0xf0c8a8,hair:0x14100e,hat:'beanie',pants:0x22282e,vest:0x2e3a42,build:0.9,height:1.03,lean:0.02,wobble:0.03,turn:0.9,idle:0.03,ponytail:true,sunglasses:true,beard:0},
+ 'Rui, o Nervoso':{skin:0xeab88e,hair:0x7a4a22,hat:'capSide',pants:0x3c3430,vest:0xd97a2e,build:0.88,height:0.95,lean:0.12,wobble:0.8,turn:4.8,idle:1.3,beard:0},
+ 'Vasco, o Troféu':{skin:0xd29a6e,hair:0x6e5a44,hat:'safari',pants:0x6b5c3e,vest:0x8a7a4e,build:1.05,height:1.04,lean:0.06,wobble:0.25,turn:1.6,idle:0.35,beard:0.8,binoculars:true},
+ 'ONLINE':{skin:0xc98a5e,hair:0x241812,hat:'wide',pants:0x3a3230,vest:0x2e6b7a,build:1.0,height:1.0,lean:0.08,wobble:0.35,turn:2.4,idle:0.5,beard:0.35},
+ 'PLAYER':{skin:0xd9a077,hair:0x3a2818,hat:'flat',pants:0x33402e,vest:0xe06a1e,build:1.02,height:1.01,lean:0.07,wobble:0.3,turn:2.6,idle:0.4,beard:0.6}
+};
+function hPart(parent,geo,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,name='',shadow=false){
+ const m=new THREE.Mesh(HUNTER_GEO[geo],mat);
+ m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);
+ m.castShadow=shadow;m.receiveShadow=true;
+ if(name)m.name=name;
+ parent.add(m);return m;
+}
+// segmento (braco/perna) entre dois pontos locais
+function hLimb(parent,ax,ay,az,bx,by,bz,r,mat,name=''){
+ const a=new THREE.Vector3(ax,ay,az),b=new THREE.Vector3(bx,by,bz);
+ const d=b.clone().sub(a),len=d.length();
+ const m=new THREE.Mesh(HUNTER_GEO.taper,mat);
+ m.position.copy(a).addScaledVector(d,0.5);
+ m.scale.set(r*2,len,r*2);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+ m.castShadow=true;m.receiveShadow=true;if(name)m.name=name;
+ parent.add(m);return m;
+}
+
+// Funde as pecas estaticas de um grupo numa so malha com cores nos vertices:
+// detalhe completo (~60 pecas) sem 60 draw calls por cacador.
+const HUNTER_MERGED_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,flatShading:true});
+function mergeHunterGroup(group,name,exclude){
+ const meshes=group.children.filter(c=>c.isMesh&&!(exclude&&exclude.has(c)));
+ if(meshes.length<2)return;
+ const pos=[],nor=[],col=[];
+ const cTmp=new THREE.Color();
+ for(const m of meshes){
+  m.updateMatrix();
+  let geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
+  geo.applyMatrix4(m.matrix);
+  const pa=geo.attributes.position,na=geo.attributes.normal;
+  cTmp.copy(m.material.color||cTmp.set(0xffffff));
+  for(let i=0;i<pa.count;i++){
+   pos.push(pa.getX(i),pa.getY(i),pa.getZ(i));
+   nor.push(na.getX(i),na.getY(i),na.getZ(i));
+   col.push(cTmp.r,cTmp.g,cTmp.b);
+  }
+  geo.dispose&&geo.dispose();
+  group.remove(m);
+ }
+ const merged=new THREE.BufferGeometry();
+ merged.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ merged.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+ merged.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ const mesh=new THREE.Mesh(merged,HUNTER_MERGED_MAT);
+ mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=name;
+ group.add(mesh);
+}
+
 function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
+ const look=HUNTER_LOOKS[label]||HUNTER_LOOKS['PLAYER'];
  const g=new THREE.Group();
- const shirtMat=new THREE.MeshStandardMaterial({color:shirtHex,roughness:.85});
- const pantsMat=new THREE.MeshStandardMaterial({color:0x2e3a32,roughness:.9});
- const skinMat=new THREE.MeshStandardMaterial({color:0xd9a077,roughness:.8});
- const hatMat=new THREE.MeshStandardMaterial({color:hatHex,roughness:.85});
- const gunMat=new THREE.MeshStandardMaterial({color:0x282b2e,roughness:.5,metalness:.4});
-
- addVoxel(g,-0.22,0.55,0,0.34,1.1,0.36,pantsMat);
- addVoxel(g,0.22,0.55,0,0.34,1.1,0.36,pantsMat);
- addVoxel(g,0,1.55,0,0.82,0.95,0.48,shirtMat);
- addVoxel(g,0,2.32,0,0.58,0.58,0.58,skinMat);
- addVoxel(g,0,2.68,0,0.78,0.2,0.78,hatMat);
- addVoxel(g,0,2.85,0,0.48,0.22,0.48,hatMat);
- addVoxel(g,0.42,1.55,0.35,0.14,0.16,1.05,gunMat);
-
+ const body=new THREE.Group();g.add(body); // tronco/cabeca/bracos (respira, recua, inclina)
+ const shirt=hunterMat(shirtHex),hatM=hunterMat(hatHex),skin=hunterMat(look.skin,0.75),
+  hairM=hunterMat(look.hair,0.95),pants=hunterMat(look.pants,0.92),vest=hunterMat(look.vest,0.9),
+  bootM=hunterMat(0x3a2a1c,0.9),gunM=hunterMat(0x24282c,0.45,0.55),woodM=hunterMat(0x6e4526,0.8),
+  darkM=hunterMat(0x14100c,0.6),whiteM=hunterMat(0xf6f2e8,0.5),accent=hunterMat(aimHex,0.6),
+  brassM=hunterMat(0xc9a227,0.4,0.6);
+ const B=look.build;
+ // --- pernas articuladas: coxa, canela, bota (pose muda por mapa) ---
+ const legs={};
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(0.17*B*side,0.98,0);g.add(hip);
+  hPart(hip,'taper',pants,0,-0.24,0,0.30*B,0.5,0.32*B,0,0,0,'thigh',true);
+  const knee=new THREE.Group();knee.position.set(0,-0.48,0);hip.add(knee);
+  hPart(knee,'taper',pants,0,-0.2,0,0.24*B,0.42,0.26*B,0,0,0,'shin',true);
+  hPart(knee,'cyl',bootM,0,-0.4,0,0.26*B,0.16,0.28*B,0,0,0,'bootTop');
+  hPart(knee,'box',bootM,0,-0.47,0.09,0.24*B,0.11,0.42,0,0,0,'boot',true);
+  legs[side<0?'L':'R']={hip,knee};
+ }
+ // --- tronco: bacia, casaco, colete, cinto, cartucheira, mochila ---
+ hPart(body,'sphere',pants,0,1.02,0,0.62*B,0.4,0.46*B,0,0,0,'pelvis',true);
+ const torso=hPart(body,'taper',shirt,0,1.36,0,0.78*B,0.72,0.56*B,0,0,0,'torso',true);
+ hPart(body,'box',vest,0,1.38,0.24*B,0.6*B,0.58,0.14,0,0,0,'vestFront',true);
+ hPart(body,'box',vest,0,1.4,-0.25*B,0.62*B,0.6,0.13,0,0,0,'vestBack');
+ hPart(body,'box',accent,0,1.56,0.32*B,0.62*B,0.09,0.04,0,0,0,'accentStripe'); // cor do rival, le-se longe
+ hPart(body,'box',vest,-0.18*B,1.22,0.33*B,0.2,0.18,0.07,0,0,0,'pocketL');
+ hPart(body,'box',vest,0.18*B,1.22,0.33*B,0.2,0.18,0.07,0,0,0,'pocketR');
+ hPart(body,'cyl',bootM,0,1.08,0,0.66*B,0.1,0.5*B,0,0,0,'belt');
+ for(let i=-2;i<=2;i++)hPart(body,'cyl',brassM,i*0.11*B,1.08,0.27*B,0.055,0.13,0.055,0,0,0,'shell');
+ const pack=hPart(body,'box',vest,0,1.42,-0.42*B,0.52*B,0.62,0.26,0,0,0,'backpack',true);
+ hPart(body,'box',accent,0,1.66,-0.56*B,0.4*B,0.1,0.04,0,0,0,'packStripe');
+ // bandoleira diagonal com cartuchos
+ hPart(body,'box',bootM,0,1.42,0.33*B,0.13,0.72,0.04,0,0,0.7,'bandolier');
+ // --- espingarda apontada (+Z = frente), grupo proprio p/ mira/recuo/recarga ---
+ const gun=new THREE.Group();gun.position.set(0.26*B,1.58,0.16);body.add(gun);
+ hPart(gun,'box',woodM,0,-0.03,-0.28,0.11,0.2,0.42,0.25,0,0,'gunStock',true);
+ hPart(gun,'box',gunM,0,0.02,0.02,0.1,0.13,0.34,0,0,0,'gunReceiver',true);
+ hPart(gun,'box',woodM,0,-0.045,0.34,0.1,0.1,0.42,0,0,0,'gunForeEnd');
+ const barrel=hPart(gun,'cyl',gunM,0,0.045,0.62,0.055,0.85,0.055,Math.PI/2,0,0,'gunBarrel',true);
+ hPart(gun,'box',gunM,0,0.13,0.1,0.07,0.09,0.3,0,0,0,'gunScope');
+ hPart(gun,'box',darkM,0,0.045,1.06,0.03,0.07,0.03,0,0,0,'gunSight');
+ const flash=hPart(gun,'cone',new THREE.MeshBasicMaterial({color:0xffc94d,transparent:true,opacity:0.95}),
+  0,0.045,1.22,0.34,0.5,0.34,Math.PI/2,0,0,'muzzleFlash');
+ flash.visible=false;
+ // --- bracos articulados a segurar a arma (ombro-cotovelo-mao) ---
+ const arms={};
+ { // esquerdo: mao no guarda-mao, cotovelo para fora/baixo
+  const sh=[-0.4*B,1.6,0.02],el=[-0.58*B,1.24,0.22],ha=[0.14,1.5,0.52];
+  hPart(body,'sphere',shirt,sh[0],sh[1],sh[2],0.3*B,0.3,0.3*B,0,0,0,'shoulderL',true);
+  hLimb(body,sh[0],sh[1],sh[2],el[0],el[1],el[2],0.115*B,shirt,'upperArmL');
+  const foreL=hLimb(body,el[0],el[1],el[2],ha[0],ha[1],ha[2],0.095*B,shirt,'forearmL');
+  hPart(body,'sphere',skin,ha[0],ha[1],ha[2],0.17,0.15,0.19,0,0,0,'handL');
+  arms.L={fore:foreL};
+ }
+ { // direito: mao no punho/gatilho, cotovelo recolhido
+  const sh=[0.4*B,1.6,0.02],el=[0.62*B,1.26,-0.1],ha=[0.27*B,1.5,0.1];
+  hPart(body,'sphere',shirt,sh[0],sh[1],sh[2],0.3*B,0.3,0.3*B,0,0,0,'shoulderR',true);
+  hLimb(body,sh[0],sh[1],sh[2],el[0],el[1],el[2],0.115*B,shirt,'upperArmR');
+  const foreR=hLimb(body,el[0],el[1],el[2],ha[0],ha[1],ha[2],0.095*B,shirt,'forearmR');
+  const handR=hPart(body,'sphere',skin,ha[0],ha[1],ha[2],0.17,0.15,0.19,0,0,0,'handR');
+  const reloadShell=hPart(body,'cyl',brassM,ha[0],ha[1]+0.1,ha[2]+0.12,0.05,0.16,0.05,0.6,0,0,'reloadShell');
+  reloadShell.visible=false;
+  arms.R={fore:foreR,hand:handR,shell:reloadShell};
+ }
+ // --- cabeca: pele, olhos, nariz, boca, barba/cabelo, chapeu proprio ---
+ const head=new THREE.Group();head.position.set(0,1.78,0.02);body.add(head);
+ hPart(head,'cyl',skin,0,-0.08,0,0.2,0.18,0.2,0,0,0,'neck');
+ hPart(head,'sphere',skin,0,0.14,0,0.52,0.62,0.54,0,0,0,'head',true);
+ hPart(head,'sphere',skin,-0.27,0.12,0,0.11,0.16,0.11,0,0,0,'earL');
+ hPart(head,'sphere',skin,0.27,0.12,0,0.11,0.16,0.11,0,0,0,'earR');
+ // olhos bem visiveis: branco + pupila escura, sobrancelhas
+ for(const side of [-1,1]){
+  hPart(head,'sphere',whiteM,0.115*side,0.2,0.245,0.13,0.13,0.08,0,0,0,side<0?'eyeWhiteL':'eyeWhiteR');
+  hPart(head,'sphere',darkM,0.115*side,0.2,0.29,0.065,0.075,0.05,0,0,0,side<0?'eyeL':'eyeR');
+  hPart(head,'box',hairM,0.12*side,0.3,0.26,0.16,0.045,0.05,0,0,-0.12*side,side<0?'browL':'browR');
+ }
+ hPart(head,'cone',skin,0,0.1,0.32,0.13,0.22,0.13,Math.PI/2.3,0,0,'nose');
+ hPart(head,'box',hunterMat(0x9a5a48,0.8),0,-0.045,0.255,0.17,0.04,0.05,0,0,0,'mouth');
+ if(look.beard>0){
+  const bl=look.beard;
+  hPart(head,'sphere',hairM,0,-0.1,0.13,0.46,0.34+0.3*bl,0.42,0.35,0,0,'beard',true);
+  hPart(head,'box',hairM,0,0.015,0.28,0.24,0.07,0.07,0,0,0,'moustache');
+ }
+ // cabelo por baixo do chapeu
+ hPart(head,'sphere',hairM,0,0.3,-0.07,0.56,0.42,0.56,0,0,0,'hair',true);
+ if(look.bun)hPart(head,'sphere',hairM,0,0.34,-0.34,0.26,0.26,0.26,0,0,0,'bun');
+ if(look.ponytail)hPart(head,'cyl',hairM,0,0.02,-0.36,0.16,0.62,0.16,0.35,0,0,'ponytail');
+ if(look.glasses||look.sunglasses){
+  const lensM=look.sunglasses?hunterMat(0x0c0e12,0.25,0.4):hunterMat(0x2a343c,0.3,0.3);
+  for(const side of [-1,1])hPart(head,'box',lensM,0.125*side,0.2,0.3,0.19,0.15,0.04,0,0,0,side<0?'glassesL':'glassesR');
+  hPart(head,'box',darkM,0,0.22,0.3,0.08,0.035,0.035,0,0,0,'glassesBridge');
+ }
+ // chapeu por personalidade
+ if(look.hat==='wide'||look.hat==='safari'){
+  hPart(head,'disc',hatM,0,0.42,0,1.06,0.07,1.06,0,0,0,'hatBrim',true);
+  hPart(head,'sphere',hatM,0,0.46,0,0.58,0.42,0.58,0,0,0,'hatDome',true);
+  hPart(head,'cyl',accent,0,0.44,0,0.6,0.09,0.6,0,0,0,'hatBand');
+ }else if(look.hat==='beanie'){
+  hPart(head,'sphere',hatM,0,0.34,0,0.58,0.46,0.58,0,0,0,'beanie',true);
+  hPart(head,'cyl',accent,0,0.3,0,0.58,0.12,0.58,0,0,0,'beanieBand');
+ }else{ // bone (frente / virado / de lado) ou boina do jogador
+  hPart(head,'sphere',hatM,0,0.36,-0.02,0.58,0.4,0.6,0,0,0,'capDome',true);
+  if(look.hat==='flat'){
+   hPart(head,'disc',hatM,0,0.42,0.06,0.72,0.09,0.8,0.08,0,0,'flatCap',true);
+  }else{
+   const back=look.hat==='capBack',side=look.hat==='capSide';
+   hPart(head,'box',hatM,side?0.42:0,0.34,back?-0.44:side?0:0.44,side?0.44:0.42,0.05,side?0.42:0.44,back?0.18:-0.12,0,side?0.1:0,'capBrim',true);
+  }
+ }
+ // binoculos do Vasco ao peito (sobe aos olhos quando nao tem alvo)
+ let binoc=null;
+ if(look.binoculars){
+  binoc=new THREE.Group();binoc.position.set(0,1.34,0.4*B);body.add(binoc);
+  for(const side of [-1,1])hPart(binoc,'cyl',darkM,0.11*side,0,0,0.17,0.3,0.17,Math.PI/2,0,0,side<0?'binocL':'binocR',true);
+  hPart(binoc,'box',darkM,0,0.02,0,0.12,0.08,0.2,0,0,0,'binocBridge');
+ }
+ const seat=new THREE.Group();
+ hPart(seat,'box',woodM,0,0.34,-0.08,0.62*B,0.1,0.55,0,0,0,'seatTop',true);
+ hPart(seat,'cyl',woodM,0,0.15,-0.08,0.16,0.3,0.16,0,0,0,'seatLeg');
+ seat.visible=false;g.add(seat);
+ const partNames=[];g.traverse(o=>{if(o.isMesh&&o.name)partNames.push(o.name);});
+ mergeHunterGroup(body,'mergedBody',new Set([arms.R.shell]));
+ mergeHunterGroup(head,'mergedHead');
+ mergeHunterGroup(gun,'mergedGun',new Set([flash]));
+ if(binoc)mergeHunterGroup(binoc,'mergedBinoc');
+ mergeHunterGroup(seat,'mergedSeat');
+ for(const k of ['L','R'])mergeHunterGroup(legs[k].knee,'mergedShin'+k);
+ g.scale.setScalar(look.height);
  const lineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,1.7,0),new THREE.Vector3(0,2.5,-8)]);
  const lineMat=new THREE.LineBasicMaterial({color:aimHex,transparent:true,opacity:0.52});
  const aimLine=new THREE.Line(lineGeo,lineMat);
  scene.add(aimLine);
-
  const reticleMesh=new THREE.Mesh(
   new THREE.RingGeometry(0.45,0.68,16),
   new THREE.MeshBasicMaterial({color:aimHex,side:THREE.DoubleSide,transparent:true,opacity:0.75})
  );
  scene.add(reticleMesh);
-
  g.userData={
-  name:label,score:0,postId:1,profile:profile||{},
+  name:label,score:0,postId:1,profile:profile||{},look,
   aimTimer:1+Math.random()*2,
   shotTimer:1.2+Math.random()*1.5,
   aimLine,reticleMesh,
   currentTarget:null,targetSince:0,recheckTimer:0,jammedUntil:0,
   clipAmmo:5,reserveAmmo:35,shotsFired:0,reloading:false,reloadEnd:0,
-  fallbackPoint:new THREE.Vector3(0,12,-20)
+  fallbackPoint:new THREE.Vector3(0,12,-20),
+  parts:{body,head,gun,flash,legs,arms,binoc,torso,seat},partNames,
+  aimPoint:null,recoilAt:-1e9,phase:Math.random()*10,pose:'stand',scanYaw:0
  };
  return g;
+}
+// Pose por mapa: Penedo sentado no posto de espera, Monte ligeiro agachado,
+// Pedra em pe. Pernas articuladas acompanham.
+function setHunterPose(h,pose){
+ const u=h.userData;if(!u.parts||u.pose===pose)return;u.pose=pose;
+ const {body,legs,seat}=u.parts;
+ if(seat)seat.visible=(pose==='sit');
+ legs.L.hip.position.y=legs.R.hip.position.y=pose==='sit'?0.6:pose==='crouch'?0.84:0.98;
+ if(pose==='sit'){
+  body.position.y=-0.42;body.rotation.x=0.06;
+  legs.L.hip.rotation.x=-1.32;legs.R.hip.rotation.x=-1.32;
+  legs.L.knee.rotation.x=1.28;legs.R.knee.rotation.x=1.28;
+  legs.L.hip.rotation.z=0.1;legs.R.hip.rotation.z=-0.1;
+ }else if(pose==='crouch'){
+  body.position.y=-0.16;body.rotation.x=0.1;
+  legs.L.hip.rotation.x=-0.42;legs.R.hip.rotation.x=0.3;
+  legs.L.knee.rotation.x=0.55;legs.R.knee.rotation.x=0.35;
+  legs.L.hip.rotation.z=0.08;legs.R.hip.rotation.z=-0.08;
+ }else{
+  body.position.y=0;body.rotation.x=0;
+  legs.L.hip.rotation.x=-0.06;legs.R.hip.rotation.x=0.1;
+  legs.L.knee.rotation.x=0.1;legs.R.knee.rotation.x=0.06;
+  legs.L.hip.rotation.z=0.07;legs.R.hip.rotation.z=-0.07;
+ }
+}
+// Animacao viva: respiracao/idle por personalidade, cabeca e arma seguem o
+// alvo, recuo do tiro, gesto de recarga, binoculos do Vasco a varrer o vale.
+function animateHunter(h,dt,now){
+ const u=h.userData;if(!u.parts||!h.visible)return;
+ const look=u.look||{},P=u.parts,t=now*0.001+u.phase;
+ const idle=look.idle??0.4,wob=look.wobble??0.3;
+ const seated=u.pose==='sit';
+ // respiracao + inquietacao (Rui/Ze mexem-se, Ines quase pedra)
+ const bob=Math.sin(t*(1.6+idle*2.2))*0.012*(0.4+idle)+Math.abs(Math.sin(t*7))*0.02*Math.max(0,idle-0.8);
+ P.body.position.y=(seated?-0.42:u.pose==='crouch'?-0.16:0)+bob;
+ P.body.rotation.z=Math.sin(t*(0.9+idle))*0.02*(0.3+idle*1.6);
+ P.body.rotation.x=(seated?0.06:u.pose==='crouch'?0.1:0)+(look.lean||0)*0.55+Math.sin(t*1.3)*0.008;
+ // pe a bater (nervosos)
+ if(idle>0.85&&!seated)P.legs.R.knee.rotation.x=0.06+Math.max(0,Math.sin(t*9))*0.22;
+ // mira: pitch da arma/cabeca para o alvo; sem alvo, varre o campo
+ let aimPitch=0.02,headYaw=Math.sin(t*0.55)*0.3*(0.4+idle);
+ if(u.aimPoint&&playing){
+  const dx=u.aimPoint.x-h.position.x,dz=u.aimPoint.z-h.position.z;
+  const dist=Math.max(1,Math.hypot(dx,dz));
+  aimPitch=Math.atan2(u.aimPoint.y-(h.position.y+(seated?1.25:1.6)),dist);
+  let dy=Math.atan2(dx,dz)-h.rotation.y;
+  while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;
+  headYaw=Math.max(-0.55,Math.min(0.55,dy));
+ }
+ const wobbleYaw=Math.sin(t*3.1)*0.02*wob+Math.sin(t*7.7)*0.012*wob;
+ const wobblePitch=Math.sin(t*2.6+1)*0.018*wob;
+ // recarga: arma baixa e inclina, cartucho na mao, cabeca para baixo
+ const reloading=!!u.reloading;
+ P.arms.R.shell.visible=reloading;
+ const gunPitch=reloading?0.55:-aimPitch+wobblePitch;
+ P.gun.rotation.x+=(gunPitch-P.gun.rotation.x)*Math.min(1,dt*7);
+ P.gun.rotation.z+=(((reloading?0.4:0)+Math.sin(t*2.2)*0.01*wob)-P.gun.rotation.z)*Math.min(1,dt*7);
+ P.gun.rotation.y=headYaw*0.55+wobbleYaw;
+ // recuo do tiro (arma e tronco para tras, cabeca levanta)
+ const sinceShot=(now-u.recoilAt)/1000;
+ const recoil=sinceShot<0.32?Math.sin(Math.min(1,sinceShot/0.32)*Math.PI)*(1-sinceShot/0.32):0;
+ P.gun.position.z=0.16-recoil*0.14;
+ P.gun.position.y=1.58+recoil*0.05;
+ P.flash.visible=sinceShot<0.07;
+ if(P.flash.visible)P.flash.scale.setScalar(0.8+Math.random()*0.7);
+ P.body.position.z=-recoil*0.05;
+ // cabeca segue o alvo (Tiago atrasado e desajeitado, Ines fixa)
+ const headSpeed=look.turn?Math.min(1,dt*(2+look.turn)):Math.min(1,dt*6);
+ P.head.rotation.y+=(headYaw-P.head.rotation.y)*headSpeed;
+ P.head.rotation.x+=(((reloading?0.42:-aimPitch*0.72-recoil*0.16))-P.head.rotation.x)*Math.min(1,dt*6);
+ P.head.rotation.z=Math.sin(t*(1.1+idle))*0.03*(0.3+idle);
+ // Vasco: sem alvo, binoculos nos olhos a procurar trofeu; com alvo, ao peito
+ if(P.binoc){
+  const scanning=!u.currentTarget;
+  const ty=scanning?1.86:1.34,tz=scanning?0.34:0.4*(look.build||1);
+  P.binoc.position.y+=(ty-P.binoc.position.y)*Math.min(1,dt*4);
+  P.binoc.position.z+=(tz-P.binoc.position.z)*Math.min(1,dt*4);
+ }
 }
 
 const ALL_AI=[
@@ -3997,6 +4269,14 @@ const ALL_AI=[
  makeVoxelHunter(0x54426e,0x382c4a,'Vasco, o Troféu',AI_COLORS[6],{nivel:'Caçador de troféus',reacao:0.65,cadencia:[2.8,3.8],precisao:1.25,valor:1.6,vital:0.25,trofeu:true,descricao:'ignora presa pequena; só quer o dourado, o branco e o javali'})
 ];
 ALL_AI.forEach(h=>scene.add(h));
+// Jogador e adversario online com o mesmo corpo completo, cores proprias.
+const PLAYER_HUNTER=makeVoxelHunter(0x3f5a34,0x5c4a2e,'PLAYER',0xff8c2e,{});
+PLAYER_HUNTER.userData.aimLine.visible=false;PLAYER_HUNTER.userData.reticleMesh.visible=false;
+scene.add(PLAYER_HUNTER);
+const ONLINE_HUNTER=makeVoxelHunter(0x7a2e4a,0x3a2a4a,'ONLINE',0xff5c8a,{});
+ONLINE_HUNTER.visible=false;
+ONLINE_HUNTER.userData.aimLine.visible=false;ONLINE_HUNTER.userData.reticleMesh.visible=false;
+scene.add(ONLINE_HUNTER);
 // Quem entra em cada modo: 1vs1=Marta, 1vs2=+Ze, 1vs3=+Tiago, 1vs4=+Lurdes
 const AI_ORDER=[ALL_AI[1],ALL_AI[2],ALL_AI[0],ALL_AI[3],ALL_AI[4],ALL_AI[5],ALL_AI[6]]; // Marta, Ze, Tiago, Lurdes, Ines, Rui, Vasco
 
@@ -4730,19 +5010,27 @@ function getPostCount(postId){return (postOccupants[postId]||[]).length;}
 
 function syncEntitiesToPosts(){
  const defs=postDefs();
+ const pose=currentMap==='penedofurado'?'sit':currentMap==='montebranco'?'crouch':'stand';
  if(online.active){
-  const av=ALL_AI[0];
+  const av=ONLINE_HUNTER;
   const pd=defs.find(pp=>pp.id===online.oppPost)||defs[0];
   av.visible=true;
-  av.position.set(pd.pos.x+0.85,pd.pos.y-2.2,pd.pos.z+0.5);
+  av.position.set(pd.pos.x+0.85,pd.pos.y-2.2+0.24,pd.pos.z+0.5);
   av.rotation.y=facingYaw(online.oppPost)+Math.PI;
-  av.userData.aimLine.visible=false;av.userData.reticleMesh.visible=false;
-  for(let i=1;i<ALL_AI.length;i++){ALL_AI[i].visible=false;ALL_AI[i].userData.aimLine.visible=false;ALL_AI[i].userData.reticleMesh.visible=false;}
+  setHunterPose(av,pose);
+  ALL_AI.forEach(h=>{h.visible=false;h.userData.aimLine.visible=false;h.userData.reticleMesh.visible=false;});
+ }else{
+  ONLINE_HUNTER.visible=false;
  }
  const pDef=defs.find(p=>p.id===activePostId)||defs[0];
  const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
  const offsetX=(mySlot<=0?-0.85:0.85);
  camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
+ // corpo do jogador ao lado da camara (distinto, sem tapar a mira central)
+ PLAYER_HUNTER.visible=currentMap!=='treino';
+ PLAYER_HUNTER.position.set(pDef.pos.x-offsetX*1.45,((currentMap==='penedofurado'||currentMap==='pedra')?pDef.pos.y-2.2:0)+0.24,pDef.pos.z+0.15);
+ PLAYER_HUNTER.rotation.y=facingYaw(activePostId)+Math.PI;
+ setHunterPose(PLAYER_HUNTER,pose);
 
  activeAI.forEach(ai=>{
   const label=ai.userData.name;
@@ -4753,13 +5041,13 @@ function syncEntitiesToPosts(){
   }
   const pd=defs.find(p=>p.id===foundPost)||defs[0];
   const sx=(slot<=0?-0.85:0.85);
-  ai.position.set(pd.pos.x+sx,(currentMap==='penedofurado'||currentMap==='pedra')?pd.pos.y-2.2:0,pd.pos.z+0.5);
+  ai.position.set(pd.pos.x+sx,((currentMap==='penedofurado'||currentMap==='pedra')?pd.pos.y-2.2:0)+0.24,pd.pos.z+0.5);
   ai.userData.postId=foundPost;
+  setHunterPose(ai,pose);
  });
 
  renderPostsUI();
 }
-
 function facingYaw(postId){
  const pd=postDefs().find(p=>p.id===postId)||postDefs()[0];
  const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-104]:[0,2];
@@ -4917,9 +5205,17 @@ function stepAIHunters(dt,now){
   }
 
   const targetAngle=Math.atan2(aimPoint.x-ai.position.x,aimPoint.z-ai.position.z);
-  ai.rotation.y=targetAngle;
+  let dAng=targetAngle-ai.rotation.y;
+  while(dAng>Math.PI)dAng-=Math.PI*2;while(dAng<-Math.PI)dAng+=Math.PI*2;
+  const turnRate=(ai.userData.look&&ai.userData.look.turn)||2.2; // Ze/Rui rapidos, Marta/Ines calmas
+  ai.rotation.y+=dAng*Math.min(1,dt*turnRate);
+  ai.userData.aimPoint=aimPoint;
 
-  const gunOrigin=new THREE.Vector3(ai.position.x+0.35,1.65,ai.position.z);
+  const gunH=ai.position.y+(ai.userData.pose==='sit'?1.22:1.58);
+  const gunOrigin=new THREE.Vector3(
+   ai.position.x+Math.sin(ai.rotation.y)*0.75+Math.cos(ai.rotation.y)*0.26,
+   gunH,
+   ai.position.z+Math.cos(ai.rotation.y)*0.75-Math.sin(ai.rotation.y)*0.26);
   ai.userData.aimLine.geometry.setFromPoints([gunOrigin,aimPoint]);
   ai.userData.aimLine.material.opacity=aiJammed?0.15:(ai.userData.shotTimer<0.75?0.85:0.45);
   ai.userData.reticleMesh.position.copy(aimPoint);
@@ -4948,6 +5244,7 @@ function stepAIHunters(dt,now){
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
+    ai.userData.recoilAt=now; // recuo/flash visiveis no corpo do cacador
     if(currentMap==='montebranco')spookMonteRabbits(ai.userData.currentTarget.position);
     if(ai.userData.clipAmmo<=0&&ai.userData.reserveAmmo>0){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
@@ -5952,6 +6249,9 @@ function loop(now){
  }
 
  if(playing)stepAIHunters(dt,gnow);
+ ALL_AI.forEach(h=>animateHunter(h,dt,gnow));
+ animateHunter(PLAYER_HUNTER,dt,gnow);
+ animateHunter(ONLINE_HUNTER,dt,gnow);
 
  if(introActive){
   gunView.visible=false;
