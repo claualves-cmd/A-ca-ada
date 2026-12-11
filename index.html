@@ -1137,8 +1137,56 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
   const rng=seededRng(hashSeed(x,z,seed*13+7));
   const rot=rng()*Math.PI*2, cosR=Math.cos(rot), sinR=Math.sin(rot);
   const wS=scale*(0.75+rng()*0.7), hS=scale*(0.7+rng()*0.65);
-  const matsB=rounded?['leafOak','leafOlive']:['leafOak','leafOlive','leafPine'];
-  const m=matsB[Math.floor(rng()*matsB.length)]; // era *3 com lista de 2: 1/3 dos arbustos sem material = brancos
+  if(rounded){
+   // Pedra Ferida: arbusto como planta real — tronco repartido em leque
+   // (4-7 ramos finos afunilados desde a base) e copa cheia por cima dos
+   // ramos. Nada de bolas facetadas pousadas no chao.
+   const tintsB=[0xffffff,0xf2ffe8,0xe8f5dc,0xdff0c8];
+   // colo curto na base, de onde os ramos repartem
+   pushBox('bark',x,0.14*hS,z,0.42*wS,0.3*hS,0.42*wS,0xf6ead8,true,rot,'cyl');
+   const branches=4+Math.floor(rng()*4); // 4-7 ramos
+   const tips=[];
+   for(let b=0;b<branches;b++){
+    const a=rot+b*(Math.PI*2/branches)+(rng()-0.5)*0.7;
+    const tilt=0.32+rng()*0.45;                    // abertura do leque
+    const len=(1.0+rng()*0.5)*hS;                 // altura variada por ramo
+    const dx=Math.cos(a)*Math.sin(tilt), dy=Math.cos(tilt), dz=Math.sin(a)*Math.sin(tilt);
+    const thick=(0.17+rng()*0.06)*wS;
+    pushBox('bark',x+dx*len*0.5,0.08*hS+dy*len*0.5,z+dz*len*0.5,
+     thick,len,thick,0xffffff,true,-a,'cyl',Math.sin(a)*tilt,Math.cos(a)*tilt);
+    tips.push({x:x+dx*len,y:0.08*hS+dy*len,z:z+dz*len});
+   }
+   // copa cheia: 3-5 formas facetadas sobrepostas assentes nas pontas
+   // dos ramos (nucleo central + anel), fundo da copa acima do chao
+   const blobs=3+Math.floor(rng()*3);
+   for(let b=0;b<blobs;b++){
+    let cx,cy,cz;
+    if(b===0){cx=x;cz=z;cy=(1.22+rng()*0.28)*hS;}
+    else{
+     const tip=tips[Math.floor(rng()*tips.length)];
+     cx=tip.x+(rng()-0.5)*0.35*wS; cz=tip.z+(rng()-0.5)*0.35*wS;
+     cy=Math.max(tip.y,(1.0+rng()*0.3)*hS);
+    }
+    const wdt=(1.2+rng()*0.55)*wS;
+    pushBox(rng()<0.55?'leafOak':'leafOlive',cx,cy,cz,
+     wdt,(0.78+rng()*0.35)*hS,wdt*(0.9+rng()*0.2),
+     tintsB[Math.floor(rng()*tintsB.length)],true,rot+(rng()-0.5)*0.6,
+     'ico',(rng()-0.5)*0.5,(rng()-0.5)*0.5);
+   }
+   // urze ocasional espetada na copa, nao uma bola roxa no chao
+   if(rng()<0.35){
+    const nH=1+Math.floor(rng()*2);
+    for(let i=0;i<nH;i++){
+     const tip=tips[Math.floor(rng()*tips.length)];
+     pushBox('flowerHeather',tip.x+(rng()-0.5)*0.4*wS,
+      Math.max(tip.y,1.12*hS)+0.3*hS,tip.z+(rng()-0.5)*0.4*wS,
+      0.42*wS,0.3*hS,0.42*wS,0xffffff,false,rot,'ico');
+    }
+   }
+   return;
+  }
+  const matsB=['leafOak','leafOlive','leafPine'];
+  const m=matsB[Math.floor(rng()*matsB.length)];
   const blobs=2+Math.floor(rng()*3);
   for(let b=0;b<blobs;b++){
    const a=rng()*Math.PI*2, d=b===0?0:rng()*0.85;
@@ -1146,7 +1194,7 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
    pushBox(m,x+(ox*cosR-oz*sinR)*wS,(0.5+rng()*0.55)*hS,z+(ox*sinR+oz*cosR)*wS,
     (1.25+rng()*0.8)*wS,(0.8+rng()*0.5)*hS,(1.15+rng()*0.8)*wS,
     [0xffffff,0xf2ffe8,0xe8f5dc][Math.floor(rng()*3)],true,rot+(rng()-0.5)*0.6,
-    rounded?'ico':'box',rounded?(rng()-0.5)*0.5:0,rounded?(rng()-0.5)*0.5:0);
+    'box',0,0);
   }
   if(rng()<0.25)pushBox('flowerHeather',x+(rng()-0.5)*wS,1.25*hS,z+(rng()-0.5)*wS,0.5*wS,0.28*hS,0.5*wS,0xffffff,false,rot);
  }
