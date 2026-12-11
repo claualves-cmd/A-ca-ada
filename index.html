@@ -258,6 +258,16 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 }
 #overlay h1{margin:0;font-size:21px;letter-spacing:1.4px;color:var(--gold)}
 #overlay .tag{font-size:10px;letter-spacing:2px;opacity:.78;margin-top:4px;margin-bottom:10px}
+#hudPlayerName{font-size:10px;font-weight:850;letter-spacing:.6px;color:#ffe39e;margin-top:3px;line-height:1.25;overflow-wrap:anywhere}
+.playerProfile{text-align:left;background:rgba(239,185,76,.08);border:1px solid rgba(239,185,76,.35);border-radius:13px;padding:11px 12px;margin:0 0 12px}
+.playerProfile label{display:block;color:var(--gold);font-size:11px;font-weight:900;letter-spacing:1.2px;margin-bottom:7px}
+.playerProfileRow{display:flex;gap:7px}
+#playerNameInput{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.42);color:#fff;font:inherit;font-size:15px;font-weight:750;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#playerNameInput:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(239,185,76,.25)}
+#savePlayerName{padding:11px 16px;border:0;border-radius:10px;background:#9c6b27;color:#fff;font:inherit;font-size:12px;font-weight:900;letter-spacing:.8px;cursor:pointer}
+#savePlayerName:active{transform:scale(.97);background:#b37c2f}
+#playerNameFeedback{font-size:11px;line-height:1.4;color:#cde0d1;margin-top:7px}
+@media(max-width:340px){.playerProfileRow{flex-direction:column}#savePlayerName{width:100%}}
 
 .reserveGrid{
  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px;text-align:left;
@@ -362,6 +372,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 <div id="top">
  <div class="panel">
   <div class="brand" id="hudReserveTitle">PATU'S · PEDRA FERIDA</div>
+  <div id="hudPlayerName">Klaus Alves (Tu)</div>
   <div class="sub" id="hudModeSub">MODO 1 VS 3 · RONDA 90S</div>
  </div>
  <div class="stats">
@@ -427,6 +438,15 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  <div class="card">
   <h1 id="ovTitle">PATU'S</h1>
   <div class="tag" id="ovTag">CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA</div>
+
+  <div class="playerProfile">
+   <label for="playerNameInput">O TEU NOME DE JOGADOR</label>
+   <div class="playerProfileRow">
+    <input id="playerNameInput" type="text" maxlength="24" autocomplete="name" placeholder="Escreve o teu nome">
+    <button id="savePlayerName" type="button">GUARDAR</button>
+   </div>
+   <div id="playerNameFeedback">Este nome fica guardado neste telemóvel e entra no campeonato local deste dispositivo.</div>
+  </div>
 
   <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">1. ESCOLHER MAPA / RESERVA</div>
   <div class="reserveGrid" id="reserveGrid">
@@ -3046,6 +3066,47 @@ function setZoomState(active){
  zBtn.textContent=zoomed?'🔭 MIRA 1.0X':'🔭 MIRA 2.2X';
 }
 
+const PLAYER_NAME_KEY='patus_player_name_v1';
+const DEFAULT_PLAYER_NAME='Klaus Alves';
+function cleanPlayerName(value){
+ return String(value||'').replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim().slice(0,24).trim();
+}
+function loadPlayerName(){
+ try{return cleanPlayerName(localStorage.getItem(PLAYER_NAME_KEY))||DEFAULT_PLAYER_NAME;}catch(_){return DEFAULT_PLAYER_NAME;}
+}
+let playerName=loadPlayerName();
+function playerDisplayName(){return playerName+' (Tu)';}
+function escapeHtml(value){
+ return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function refreshPlayerProfileUI(message){
+ const input=document.getElementById('playerNameInput');
+ const feedback=document.getElementById('playerNameFeedback');
+ const hud=document.getElementById('hudPlayerName');
+ if(input)input.value=playerName;
+ if(hud)hud.textContent=playerDisplayName();
+ if(feedback)feedback.textContent=message||('A jogar como '+playerName+' neste telemóvel. O campeonato é local, neste dispositivo.');
+}
+function savePlayerName(){
+ const input=document.getElementById('playerNameInput');
+ const next=cleanPlayerName(input?input.value:'');
+ if(!next){
+  refreshPlayerProfileUI('Escreve um nome antes de guardar. O nome atual continua a ser '+playerName+'.');
+  if(input)input.focus();
+  return;
+ }
+ const previousDisplay=playerDisplayName();
+ playerName=next;
+ try{localStorage.setItem(PLAYER_NAME_KEY,playerName);}catch(_){}
+ // Nome novo entra como jogador novo no campeonato deste dispositivo, sem apagar rivais nem pontos antigos.
+ const league=loadGlobalLeague();
+ if(league[playerDisplayName()]==null)league[playerDisplayName()]=0;
+ if(previousDisplay!==playerDisplayName()&&previousDisplay===DEFAULT_PLAYER_NAME+' (Tu)'&&league[previousDisplay]===0)delete league[previousDisplay];
+ try{localStorage.setItem(LEAGUE_KEY,JSON.stringify(league));}catch(_){}
+ refreshPlayerProfileUI('Nome guardado: '+playerName+'. Já apareces assim na classificação e no campeonato deste telemóvel.');
+ renderRankingUI();
+}
+
 function loadGlobalLeague(){
  try{
   const raw=localStorage.getItem(LEAGUE_KEY);
@@ -3058,13 +3119,14 @@ function loadGlobalLeague(){
    }
   }
  }catch(_){}
- return {
-  'Klaus Alves (Tu)':0,
+ const fresh={};
+ fresh[playerDisplayName()]=0;
+ return Object.assign(fresh,{
   'Tiago, o Novato':0,
   'Marta, a Paciente':0,
   'Zé Relâmpago':0,
   'Dona Lurdes, a Veterana':0
- };
+ });
 }
 
 function podiumPointsFor(rankIdx,pts){
@@ -3080,7 +3142,7 @@ function awardPodiumPoints(standings){
  standings.forEach((row,idx)=>{
   const pts=podiumPointsFor(idx,row.pts);
   if(pts>0){
-   const key=row.isMe?'Klaus Alves (Tu)':row.name;
+   const key=row.isMe?playerDisplayName():row.name;
    league[key]=(league[key]||0)+pts;
   }
  });
@@ -3104,7 +3166,7 @@ function saveMapRecord(mapId,pts){
  if(mapId==='treino')return [];
  const list=loadMapRecords(mapId);
  const weighted=Math.round(pts*(0.7+0.15*aiCount)); // recorde ponderado pelo modo
- list.push({name:'Klaus Alves (Tu)',pts,weighted,mode:'1 vs '+aiCount});
+ list.push({name:playerDisplayName(),pts,weighted,mode:'1 vs '+aiCount});
  list.forEach(r=>{if(r.weighted==null){const m=parseInt((r.mode||'').replace(/\D/g,''))||3;r.weighted=Math.round(r.pts*(0.7+0.15*m));}});
  list.sort((a,b)=>b.weighted-a.weighted);
  const top=list.slice(0,5);
@@ -3113,7 +3175,7 @@ function saveMapRecord(mapId,pts){
 }
 
 function getStandings(){
- const rows=[{name:'Klaus Alves (Tu)',pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo}];
+ const rows=[{name:playerDisplayName(),pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo}];
  activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false,ammoLeft:ai.userData.clipAmmo+ai.userData.reserveAmmo}));
  rows.sort((a,b)=>b.pts-a.pts);
  return rows;
@@ -3126,19 +3188,19 @@ function renderRankingUI(){
 
  if(currentMap==='treino'){
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:#98f5c4;font-weight:800">MODO DE INICIAÇÃO · SEM RANKING</div>'+
-   '<div class="rankRow me"><span>Pontos de Treino</span><b>'+playerScore+' pts</b></div>';
+   '<div class="rankRow me"><span>'+escapeHtml(playerDisplayName())+' · Pontos de Treino</span><b>'+playerScore+' pts</b></div>';
  }else{
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CLASSIFICAÇÃO DA RONDA</div>'+
    rows.map((r,i)=>{
     const badge=(podiumLabels[i]&&r.pts>0)?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'';
-    return '<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+r.name+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
+    return '<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(r.name)+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
    }).join('');
  }
 
  const league=loadGlobalLeague();
  const leagueArr=Object.entries(league).map(([name,pts])=>({name,pts})).sort((a,b)=>b.pts-a.pts);
  document.getElementById('globalLeagueList').innerHTML=leagueArr.map((item,i)=>
-  '<div class="rankRow '+(item.name==='Klaus Alves (Tu)'?'me':'')+'"><span><b>#'+(i+1)+'</b> '+item.name+'</span><b>'+item.pts+' pts</b></div>'
+  '<div class="rankRow '+(item.name===playerDisplayName()?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(item.name)+'</span><b>'+item.pts+' pts</b></div>'
  ).join('');
 
  const recMap=currentMap==='treino'?'pedra':currentMap;
@@ -3150,7 +3212,7 @@ function renderRankingUI(){
  document.getElementById('mapRecordTitle').textContent=mapTitle;
  const top=loadMapRecords(recMap);
  document.getElementById('highScoresList').innerHTML=top.length?top.map((item,i)=>
-  '<div class="rankRow"><span><b>#'+(i+1)+'</b> '+item.name+' <small style="opacity:.7">('+item.mode+')</small></span><b>'+item.pts+' pts</b></div>'
+  '<div class="rankRow '+(item.name===playerDisplayName()?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(item.name)+' <small style="opacity:.7">('+escapeHtml(item.mode)+')</small></span><b>'+item.pts+' pts</b></div>'
  ).join(''):'<div class="rankRow"><span>Ainda sem recordes neste dispositivo. Joga uma ronda para estrear a tabela.</span></div>';
 }
 
@@ -3650,6 +3712,12 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
   if(tab==='rank')renderRankingUI();
  };
 });
+
+document.getElementById('savePlayerName').onclick=savePlayerName;
+document.getElementById('playerNameInput').addEventListener('keydown',e=>{
+ if(e.key==='Enter'){e.preventDefault();savePlayerName();}
+});
+refreshPlayerProfileUI();
 
 function finishRound(reasonLabel='FIM DA RONDA'){
  if((!playing&&!roundPaused&&!countdownPending) || currentMap==='treino')return;
