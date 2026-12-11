@@ -2676,7 +2676,7 @@ PENEDO_POSTS.forEach(pd=>{
 // Floresta SO a frente: fundo do vale (z<-125) densa, manchas no vale
 // com clareiras de pastagem, encosta dos postos sem arvores (so arbustos
 // baixos e rochas de granito). Boca de fuga a nordeste sempre aberta.
-const PENEDO_CLEARINGS=[[-86,-92,30],[-46,-112,32],[-4,-88,30],[34,-108,32],[70,-86,28],[-16,-128,26]]; // v52: um pouco a oeste, posto 1 nao fica longe demais
+const PENEDO_CLEARINGS=[[-92,-76,26],[-58,-118,30],[-24,-64,24],[8,-104,30],[42,-78,26],[74,-122,28],[-10,-134,26],[96,-66,22]]; // v53: clareiras a varias profundidades (134-206m dos postos), nao na mesma linha
 const batchPenedo=createInstancedFoliageBatch(worldPenedoFurado,penedoMats,true);
 {
  const rngF=seededRng(5501);
@@ -2697,6 +2697,22 @@ const batchPenedo=createInstancedFoliageBatch(worldPenedoFurado,penedoMats,true)
   batchPenedo.setGroundY(penedoTerrainHeight(x,z)-0.25);
   batchPenedo.addTree(x,z,(deep?1.45:0.95)+rngF()*(deep?0.95:0.55),i+31,sp);
   planted++;
+ }
+ // v53: arvores mais proximas para dar profundidade — nos vaos entre
+ // postos (nunca no eixo de mira de nenhum posto) e nos flancos da
+ // encosta, a meia distancia. Tapam pedacos de vale, nao a frente toda.
+ const nearSpots=[[-82,34],[-48,26],[-16,40],[16,28],[48,42],[82,32],[-104,6],[104,2],[-96,-24],[98,-28],[-70,52],[70,54]];
+ nearSpots.forEach(([x,z],i)=>{
+  const jx=x+(rngF()-0.5)*7,jz=z+(rngF()-0.5)*7;
+  if(PENEDO_POSTS.some(pp=>Math.hypot(pp.pos.x-jx,pp.pos.z-jz)<17))return;
+  batchPenedo.setGroundY(penedoTerrainHeight(jx,jz)-0.25);
+  batchPenedo.addTree(jx,jz,0.95+rngF()*0.5,900+i,rngF()<0.6?0:1);
+ });
+ for(let i=0;i<46;i++){ // arbustos na encosta, fora do eixo dos postos
+  const x=-125+rngF()*250,z=-6+rngF()*58;
+  if(PENEDO_POSTS.some(pp=>Math.abs(pp.pos.x-x)<9&&z<pp.pos.z))continue;
+  batchPenedo.setGroundY(penedoTerrainHeight(x,z)-0.15);
+  batchPenedo.addBush(x,z,0.8+rngF()*0.9,950+i);
  }
  // arbustos: vale e pe da encosta, nunca atras dos postos
  for(let i=0;i<300;i++){
@@ -2785,10 +2801,10 @@ const RABBIT_TYPES={
 const MOLE_SPEC={kind:'mole',sub:'toupeira',label:'TOUPEIRA PROTEGIDA!',pts:-25,fur:0x2b2827,snout:0xe39696,paw:0xd9a79c};
 
 const PENEDO_SPECIES={
- corca:{kind:'deer',sub:'corca',label:'CORÇA DA SERRA',pts:20,coat:0xa86f3b,belly:0xeadcc6,accent:0x7a4b22,antlers:false,scale:0.95,speed:3.2},
- veado:{kind:'deer',sub:'veado',label:'VEADO-VERMELHO',pts:35,coat:0x8c5327,belly:0xe6d5b8,accent:0x5e3414,antlers:true,scale:1.25,speed:2.7},
- javali:{kind:'deer',sub:'javali',label:'JAVALI DO PENEDO',pts:45,coat:0x3a332e,belly:0x63574e,accent:0x211c19,antlers:false,boar:true,scale:1.12,speed:3.5},
- lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x686e75,belly:0xc8cfd4,accent:0xd94b2b,wolf:true,scale:1.08,speed:4.1}
+ corca:{kind:'deer',sub:'corca',label:'CORÇA DA SERRA',pts:20,coat:0xa86f3b,belly:0xeadcc6,accent:0x7a4b22,antlers:false,scale:0.95,speed:3.0,flee:13.0}, // v53: agil, entre veado e javali
+ veado:{kind:'deer',sub:'veado',label:'VEADO-VERMELHO',pts:35,coat:0x8c5327,belly:0xe6d5b8,accent:0x5e3414,antlers:true,scale:1.25,speed:2.3,flee:9.5}, // v53: galope lento e majestoso
+ javali:{kind:'deer',sub:'javali',label:'JAVALI DO PENEDO',pts:45,coat:0x3a332e,belly:0x63574e,accent:0x211c19,antlers:false,boar:true,scale:1.12,speed:3.6,flee:17.5}, // v53: o mais rapido, baixo e directo
+ lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x686e75,belly:0xc8cfd4,accent:0xd94b2b,wolf:true,scale:1.08,speed:3.8,flee:15.5}
 };
 
 // --- ONLINE 1v1 (PeerJS/WebRTC): estado partilhado ---
@@ -3657,7 +3673,8 @@ function stepMonteBrancoEntities(dt,gnow){
 // do fundo a noroeste (-128,-150), a caminhar para as clareiras.
 // Nenhum animal entra, foge ou volta pelo sul (encosta dos postos).
 const PENEDO_EXIT={x:175,z:-126};
-const PENEDO_TOTAL=42; // populacao finita da serra por ronda
+const PENEDO_TOTAL=34; // v53: populacao finita menor (vale menos cheio)
+const PENEDO_MAX_VISIBLE=9; // tecto de animais simultaneos no vale
 let penedoPoolLeft=PENEDO_TOTAL;
 const PENEDO_ENTRY={x:-60,z:-144};
 function penedoWaypoint(ent,far=false){
@@ -3666,16 +3683,18 @@ function penedoWaypoint(ent,far=false){
  // distancia (pasto local), so as vezes atravessa o vale entre clareiras.
  // Antes o destino era sempre outra clareira e o animal passava ~80%
  // do tempo a atravessar, quase nunca a pastar.
- if(!far&&Math.random()<0.75){
+ if(!far&&Math.random()<0.6){
+  // pasto local, mas com deriva de profundidade: sobe e desce o vale
   ud.waypoint.set(
-   THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*36,-108,108),0,
-   THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*24,-132,-66));
+   THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*44,-112,112),0,
+   THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*40,-140,-54));
   return;
  }
+ // atravessar em diagonal para outra clareira, a outra profundidade
  const c=PENEDO_CLEARINGS[Math.floor(Math.random()*PENEDO_CLEARINGS.length)];
  ud.waypoint.set(
-  THREE.MathUtils.clamp(c[0]+(Math.random()-0.5)*34,-108,108),0,
-  THREE.MathUtils.clamp(c[1]+(Math.random()-0.5)*26,-132,-66));
+  THREE.MathUtils.clamp(c[0]+(Math.random()-0.5)*36,-112,112),0,
+  THREE.MathUtils.clamp(c[1]+(Math.random()-0.5)*30,-140,-54));
 }
 function spawnPenedoAnimal(forcedSpec=null,atEntry=false){
  if(penedoPoolLeft<=0)return;
@@ -3723,32 +3742,51 @@ function spawnPenedoAnimal(forcedSpec=null,atEntry=false){
 
 function seedPenedoPopulation(){
  penedoPoolLeft=PENEDO_TOTAL;
- for(let i=0;i<5;i++)spawnPenedoAnimal(PENEDO_SPECIES.corca);
- for(let i=0;i<4;i++)spawnPenedoAnimal(PENEDO_SPECIES.veado);
- for(let i=0;i<3;i++)spawnPenedoAnimal(PENEDO_SPECIES.javali);
- spawnPenedoAnimal(PENEDO_SPECIES.lobo);
+ // v53: menos animais de cada vez (7-8 no arranque, tecto 9)
+ for(let i=0;i<3;i++)spawnPenedoAnimal(PENEDO_SPECIES.corca);
+ for(let i=0;i<2;i++)spawnPenedoAnimal(PENEDO_SPECIES.veado);
+ for(let i=0;i<2;i++)spawnPenedoAnimal(PENEDO_SPECIES.javali);
+ if(Math.random()<0.65)spawnPenedoAnimal(PENEDO_SPECIES.lobo);
 }
 
+function penedoExitRoute(ent){
+ // v53: destinos de fuga variados — floresta do fundo (desaparece entre
+ // arvores), para tras pelos flancos (sul lateral, longe dos postos),
+ // lateral este/oeste, ou boca do vale. Nunca pelos postos/camara.
+ const r=Math.random();
+ const side=ent.position.x>=0?1:-1;
+ if(r<0.42)return{route:'forest',x:THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*56,-120,44),z:-182};
+ if(r<0.64)return{route:'back',x:side*(148+Math.random()*22),z:-16-Math.random()*22};
+ if(r<0.84)return{route:'side',x:side*(162+Math.random()*20),z:THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*36,-140,-58)};
+ return{route:'mouth',x:PENEDO_EXIT.x,z:PENEDO_EXIT.z+(Math.random()-0.5)*36};
+}
 function penedoFleeToCover(ent,now,long=false){
  const ud=ent.userData;
  ud.entering=false;
- if(long==='exit'){
-  // debandada: sai ja pela boca do vale a nordeste e desaparece
+ const fleeSpd=ud.spec.flee||ud.spec.speed*4.3;
+ if(long==='exit'||long===true){
+  // ferido ou debandada: corre logo e desaparece (floresta/tras/lado/boca)
+  const dest=penedoExitRoute(ent);
   ud.exiting=true;ud.exitAfterCover=false;
-  ud.fleeUntil=now+60000;
+  ud.exitRoute=dest.route;ud.exitX=dest.x;ud.exitZ=dest.z;
+  const dist=Math.hypot(dest.x-ent.position.x,dest.z-ent.position.z);
+  ud.fleeUntil=now+(dist/Math.max(1,fleeSpd))*1000+9000;
   return;
  }
- // v52: ferido (long) galopa para a orla a este e, se ninguem o acabar,
- // continua e desaparece pela boca do vale — nunca acalma nem volta a
- // pastar (antes exiting nunca era ligado e a fuga nunca saia do mapa).
- ud.exiting=false;
- ud.exitAfterCover=Boolean(long);
- ud.fleeTx=Math.min(132,ent.position.x+(long?78:46)+Math.random()*22);
- ud.fleeTz=THREE.MathUtils.clamp(ent.position.z-16-Math.random()*16,-142,-96);
- // tempo de fuga chega para alcancar a orla (antes expirava a meio do
- // galope e o animal virava de volta para o vale)
+ // espantado: parte corre logo para a floresta/tras e desaparece,
+ // os outros galopam para cobertura (orla norte ou lateral) e acalmam
+ if(Math.random()<0.35){penedoFleeToCover(ent,now,'exit');return;}
+ ud.exiting=false;ud.exitAfterCover=false;
+ if(Math.random()<0.55){
+  ud.fleeTx=THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*60,-118,60);
+  ud.fleeTz=-138-Math.random()*14; // orla da floresta do fundo
+ }else{
+  const side=ent.position.x>=0?1:-1;
+  ud.fleeTx=side*(112+Math.random()*22);
+  ud.fleeTz=THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*40,-136,-60);
+ }
  const dist=Math.hypot(ud.fleeTx-ent.position.x,ud.fleeTz-ent.position.z);
- ud.fleeUntil=now+(dist/Math.max(1,ud.spec.speed*4.3))*1000+1800;
+ ud.fleeUntil=now+(dist/Math.max(1,fleeSpd))*1000+1800;
 }
 function spookPenedoHerd(fromPos,impactPos){
  const now=gameNow;
@@ -3765,7 +3803,7 @@ function spookPenedoHerd(fromPos,impactPos){
   // para a orla da floresta a este e acalmam a frente — nunca fogem
   // para tras dos postos nem batem e voltam.
   if(ud.wounded)penedoFleeToCover(ent,now,true);
-  else if(dImp<11&&Math.random()<0.15)penedoFleeToCover(ent,now,'exit');
+  else if(dImp<11&&Math.random()<0.3)penedoFleeToCover(ent,now,'exit');
   else penedoFleeToCover(ent,now,false);
  });
 }
@@ -3780,23 +3818,28 @@ function stepPenedoEntities(dt,gnow){
   let dx,dz,spd;
   if(fleeing){
    // rumo a boca de fuga; desaparece ao sair, nunca bate e volta
-   const tx=ud.exiting?PENEDO_EXIT.x:(ud.fleeTx??PENEDO_EXIT.x);
-   const tz=ud.exiting?PENEDO_EXIT.z+ud.fleeLane:(ud.fleeTz??PENEDO_EXIT.z);
+   const tx=ud.exiting?(ud.exitX??PENEDO_EXIT.x):(ud.fleeTx??PENEDO_EXIT.x);
+   const tz=ud.exiting?(ud.exitZ??PENEDO_EXIT.z):(ud.fleeTz??PENEDO_EXIT.z);
    dx=tx-ent.position.x;dz=tz-ent.position.z;
    const dist=Math.hypot(dx,dz);
    if(!ud.exiting&&dist<8){
     if(ud.exitAfterCover){ud.exiting=true;ud.exitAfterCover=false;ud.fleeUntil=gnow+60000;continue;}
     ud.fleeUntil=0;penedoWaypoint(ent);ud.pauseTimer=1.5+Math.random()*2.5;continue;
    }
-   if((ud.exiting&&dist<9)||ent.position.x>162){
+   const gone=ud.exiting&&(dist<10
+    ||(ud.exitRoute==='forest'&&ent.position.z<-160)
+    ||(ud.exitRoute==='back'&&Math.abs(ent.position.x)>138)
+    ||(ud.exitRoute==='side'&&Math.abs(ent.position.x)>150)
+    ||(ud.exitRoute==='mouth'&&ent.position.x>162));
+   if(gone){
     scene.remove(ent);targets.splice(i,1);
-    if(playing&&targets.length<12)scheduleGame(()=>{
-     if(currentMap==='penedofurado'&&playing&&targets.length<12)spawnPenedoAnimal(null,true);
-    },2200+Math.random()*2600);
+    if(playing&&targets.length<PENEDO_MAX_VISIBLE-1)scheduleGame(()=>{
+     if(currentMap==='penedofurado'&&playing&&targets.length<PENEDO_MAX_VISIBLE)spawnPenedoAnimal(null,true);
+    },5000+Math.random()*4000);
     continue;
    }
    dx/=dist;dz/=dist;
-   spd=spec.speed*4.3*(ud.wounded?1.12:1);
+   spd=(spec.flee||spec.speed*4.3)*(ud.wounded?1.08:1); // v53: galope por especie
   }else{
    dx=ud.waypoint.x-ent.position.x;
    dz=ud.waypoint.z-ent.position.z;
@@ -3816,7 +3859,7 @@ function stepPenedoEntities(dt,gnow){
   }
   ent.position.x+=dx*spd*dt;
   ent.position.z+=dz*spd*dt;
-  const stride=gnow*(fleeing?0.0135:0.006)+ud.phase;
+  const stride=gnow*(fleeing?0.0075+spd*0.00042:0.006)+ud.phase; // patas ao ritmo da especie
   const gallop=Math.sin(stride);
   ent.position.y=penedoTerrainHeight(ent.position.x,ent.position.z)
     +Math.abs(gallop)*(fleeing?0.2:0.05);
@@ -4831,7 +4874,7 @@ function stepAIHunters(dt,now){
      remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
     }
     triggerHitReaction(pick);
-    if(currentMap==='penedofurado'){spookPenedoHerd(ai.position,pick.position);if(targets.length<11)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing)spawnPenedoAnimal(null,true);},4200);}
+    if(currentMap==='penedofurado'){spookPenedoHerd(ai.position,pick.position);if(targets.length<PENEDO_MAX_VISIBLE)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing&&targets.length<PENEDO_MAX_VISIBLE)spawnPenedoAnimal(null,true);},6500);}
     ai.userData.currentTarget=null;
     updateHUD();
     checkMonteBrancoDepleted();
@@ -5305,7 +5348,7 @@ function shoot(){
    triggerHitReaction(obj);
 
    if(currentMap==='pedra' && !online.active && targets.length<8)spawnFlock(4);
-   if(currentMap==='penedofurado' && targets.length<11)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing)spawnPenedoAnimal(null,true);},4200);
+   if(currentMap==='penedofurado' && targets.length<PENEDO_MAX_VISIBLE)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing&&targets.length<PENEDO_MAX_VISIBLE)spawnPenedoAnimal(null,true);},6500);
    checkMonteBrancoDepleted();
   }
  }
@@ -5497,7 +5540,7 @@ setInterval(()=>{
 flockTimer=setInterval(()=>{
  if(!playing||online.active)return;
  if(currentMap==='pedra')spawnFlock(4);
- else if(currentMap==='penedofurado' && targets.length<10)spawnPenedoAnimal(null,true);
+ else if(currentMap==='penedofurado' && targets.length<PENEDO_MAX_VISIBLE-2)spawnPenedoAnimal(null,true); // reposicao lenta, vale nao enche
 },6500);
 
 let prev=performance.now();
