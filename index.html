@@ -3544,7 +3544,7 @@ function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
   aimTimer:1+Math.random()*2,
   shotTimer:1.2+Math.random()*1.5,
   aimLine,reticleMesh,
-  currentTarget:null,jammedUntil:0,
+  currentTarget:null,targetSince:0,recheckTimer:0,jammedUntil:0,
   clipAmmo:5,reserveAmmo:35,shotsFired:0,reloading:false,reloadEnd:0,
   fallbackPoint:new THREE.Vector3(0,12,-20)
  };
@@ -3552,12 +3552,14 @@ function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
 }
 
 const ALL_AI=[
- makeVoxelHunter(0x3a6b8c,0x274961,'Tiago, o Novato',AI_COLORS[0],{nivel:'Novato',ritmo:0.85,precisao:0.55,descricao:'atira depressa e falha muito, mas esta presente'}),
- makeVoxelHunter(0x8c4a3a,0x633226,'Marta, a Paciente',AI_COLORS[1],{nivel:'Experiente',ritmo:1.02,precisao:1.25,descricao:'espera pelo tiro certo e acerta mais do que os outros'}),
- makeVoxelHunter(0x6b4c8c,0x493261,'Zé Relâmpago',AI_COLORS[2],{nivel:'Rápido',ritmo:0.62,precisao:0.72,descricao:'o primeiro a disparar, nem sempre a acertar'}),
- makeVoxelHunter(0x8c733a,0x5e4c24,'Dona Lurdes, a Veterana',AI_COLORS[3],{nivel:'Veterana',ritmo:1.05,precisao:1.18,descricao:'40 anos de caça; escolhe a melhor presa perto do posto dela'})
+ makeVoxelHunter(0x3a6b8c,0x274961,'Tiago, o Novato',AI_COLORS[0],{nivel:'Novato',reacao:0.75,cadencia:[2.5,3.6],precisao:0.86,valor:0.35,vital:0.08,descricao:'reage devagar e falha mais, mas ja nao e decoracao'}),
+ makeVoxelHunter(0x8c4a3a,0x633226,'Marta, a Paciente',AI_COLORS[1],{nivel:'Experiente',reacao:0.55,cadencia:[2.4,3.4],precisao:1.5,valor:1.0,vital:0.3,descricao:'escolhe a presa que vale a pena e acerta como gente grande'}),
+ makeVoxelHunter(0x6b4c8c,0x493261,'Zé Relâmpago',AI_COLORS[2],{nivel:'Rápido',reacao:0.35,cadencia:[1.8,2.7],precisao:1.02,valor:0.55,vital:0.15,descricao:'o primeiro a disparar, e agora acerta o suficiente para assustar'}),
+ makeVoxelHunter(0x8c733a,0x5e4c24,'Dona Lurdes, a Veterana',AI_COLORS[3],{nivel:'Veterana',reacao:0.6,cadencia:[2.5,3.5],precisao:1.42,valor:0.95,vital:0.28,descricao:'40 anos de caça; le o campo e fica com a melhor presa'})
 ];
 ALL_AI.forEach(h=>scene.add(h));
+// Quem entra em cada modo: 1vs1=Marta, 1vs2=+Ze, 1vs3=+Tiago, 1vs4=+Lurdes
+const AI_ORDER=[ALL_AI[1],ALL_AI[2],ALL_AI[0],ALL_AI[3]];
 
 // --- ESTADO LOCAL DO JOGO PATU'S & RANKING 5 / 3 / 1 ---
 const TOTAL_AMMO_LIMIT=40;
@@ -4351,8 +4353,8 @@ function stepAIHunters(dt,now){
 
  const isCompetitive=(currentMap!=='treino');
 
- ALL_AI.forEach((ai,idx)=>{
-  const active=isCompetitive && idx<aiCount && playing;
+ ALL_AI.forEach((ai)=>{
+  const active=isCompetitive && activeAI.includes(ai) && playing;
   ai.userData.aimLine.visible=active;
   ai.userData.reticleMesh.visible=active;
  });
@@ -4364,14 +4366,12 @@ function stepAIHunters(dt,now){
   ai.userData.shotTimer-=dt;
 
   const aiJammed=now<(ai.userData.jammedUntil||0);
+  const prof=ai.userData.profile||{};
   // Munições iguais às do jogador: 40 tiros/ronda, carregador de 5, recarga de 2,5s (tempo de jogo)
   if(ai.userData.reloading && now>=ai.userData.reloadEnd){
    const take=Math.min(CLIP_SIZE-ai.userData.clipAmmo,ai.userData.reserveAmmo);
    ai.userData.clipAmmo+=take;ai.userData.reserveAmmo-=take;
    ai.userData.reloading=false;
-  }
-  if(!ai.userData.reloading && ai.userData.clipAmmo<=0 && ai.userData.reserveAmmo>0){
-   ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
   }
   const aiOutOfAmmo=ai.userData.clipAmmo<=0&&ai.userData.reserveAmmo<=0;
   const validTargets=targets.filter(t=>
@@ -4380,19 +4380,44 @@ function stepAIHunters(dt,now){
    (t.userData.spec.kind==='duck' || t.userData.spec.kind==='rabbit' || t.userData.spec.kind==='deer') &&
    aiCanSee(ai,t)
   );
+  // Recarga inteligente: vazia recarrega ja; com 1-2 tiros e sem presa a vista,
+  // aproveita a pausa em vez de ficar a seco quando a presa aparecer.
+  if(!ai.userData.reloading && ai.userData.reserveAmmo>0 &&
+     (ai.userData.clipAmmo<=0 || (ai.userData.clipAmmo<=2 && validTargets.length===0))){
+   ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
+  }
 
-  if(!ai.userData.currentTarget || !validTargets.includes(ai.userData.currentTarget) || Math.random()<0.02){
-   if(validTargets.length && ai.userData.name.indexOf('Marta')>=0){
-    ai.userData.currentTarget=validTargets.slice().sort((a,b)=>
-     Math.hypot(a.position.x-ai.position.x,a.position.z-ai.position.z)-
-     Math.hypot(b.position.x-ai.position.x,b.position.z-ai.position.z))[0];
-   }else if(validTargets.length && ai.userData.name.indexOf('Lurdes')>=0){
-    // só presas perto do posto dela (validTargets já tem distância/vista)
-    ai.userData.currentTarget=validTargets.slice().sort((a,b)=>(b.userData.spec.pts||0)-(a.userData.spec.pts||0))[0];
-   }else{
-    ai.userData.currentTarget=validTargets.length
-     ? validTargets[Math.floor(Math.random()*validTargets.length)]
-     : null;
+  // Escolha de alvo pelo valor esperado: pontos (peso do perfil) x probabilidade
+  // de acerto a essa distancia e nesse estado, sem se amontoarem todos na mesma
+  // presa. Sem batota: so presas visiveis, dentro do alcance e sem oclusao.
+  const moveFactor=t=>{
+   const st=t.userData.state;
+   if(st==='grazing'||st==='vigilant')return 1.06;
+   if(st==='emerging')return 0.88;
+   if(st==='returning')return t.userData.dash?0.62:0.78;
+   if(st==='roaming')return 0.9;
+   if(t.userData.fleeUntil&&now<t.userData.fleeUntil)return 0.72;
+   return 1;
+  };
+  const targetValue=t=>{
+   const d=Math.hypot(t.position.x-ai.position.x,t.position.z-ai.position.z);
+   const distF=Math.max(0.5,1-(d/aiMaxRange())*0.42);
+   let v=Math.pow(Math.max(1,t.userData.spec.pts||1),0.55+0.45*(prof.valor??0.6))*distF*moveFactor(t);
+   if(currentMap==='penedofurado'&&(t.userData.hp??100)<=50)v*=1.8; // acabar a ferida
+   if(activeAI.some(o=>o!==ai&&o.userData.currentTarget===t))v*=0.55; // nao duplicar mira
+   return v;
+  };
+  ai.userData.recheckTimer-=dt;
+  const curValid=ai.userData.currentTarget&&validTargets.includes(ai.userData.currentTarget);
+  if(!curValid||ai.userData.recheckTimer<=0){
+   ai.userData.recheckTimer=0.7+Math.random()*0.5;
+   let best=null,bestV=-1;
+   for(const t of validTargets){const v=targetValue(t)*(0.92+Math.random()*0.16);if(v>bestV){bestV=v;best=t;}}
+   // so troca de alvo se o novo valer claramente mais (histerese humana)
+   if(best&&(!curValid||best===ai.userData.currentTarget||bestV>targetValue(ai.userData.currentTarget)*1.3)){
+    if(best!==ai.userData.currentTarget){ai.userData.currentTarget=best;ai.userData.targetSince=now;}
+   }else if(!curValid){
+    ai.userData.currentTarget=null;
    }
   }
 
@@ -4419,17 +4444,20 @@ function stepAIHunters(dt,now){
   const pulse=ai.userData.shotTimer<0.75?(1+Math.sin(now*0.03)*0.22):1;
   ai.userData.reticleMesh.scale.setScalar(pulse);
 
-  if(!aiJammed && !ai.userData.reloading && !aiOutOfAmmo && ai.userData.shotTimer<=0){
+  // Reacao humana: alvo novo so pode ser abatido apos o tempo de reacao do perfil
+  const reacted=!ai.userData.currentTarget||now-(ai.userData.targetSince||0)>=(prof.reacao??0.6)*1000;
+  if(!aiJammed && !ai.userData.reloading && !aiOutOfAmmo && ai.userData.shotTimer<=0 && reacted){
    const hasShot=ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget);
    if(!hasShot){
     // sem presa a vista nao desperdica o ciclo inteiro: volta a tentar ja
-    ai.userData.shotTimer=0.35;
+    ai.userData.shotTimer=0.25;
    }else{
-   const ritmo=((ai.userData.profile&&ai.userData.profile.ritmo)||1)*(currentMap==='montebranco'?1.5:currentMap==='pedra'?1.12:1);
-   ai.userData.shotTimer=(currentMap==='penedofurado'?3.4+Math.random()*2.4:2.3+Math.random()*1.8)*ritmo;
+   const cad=prof.cadencia||[2.4,3.4];
+   const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:1;
+   ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
-   const distFactor=Math.max(0.45,1-(tgtDist/aiMaxRange())*0.45);
-   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='montebranco'?0.48:0.50;
+   const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
+   const baseAcc=currentMap==='penedofurado'?0.53:currentMap==='pedra'?0.45:0.52;
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
@@ -4438,9 +4466,9 @@ function stepAIHunters(dt,now){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
     }
    }
-   if(hasShot && Math.random()<Math.min(0.88,baseAcc*distFactor*((ai.userData.profile&&ai.userData.profile.precisao)||1))){
+   if(hasShot && Math.random()<Math.min(0.9,baseAcc*distFactor*moveFactor(ai.userData.currentTarget)*(prof.precisao||1))){
     const pick=ai.userData.currentTarget;
-    if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50){
+    if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50&&Math.random()>=(prof.vital??0.15)){
      pick.userData.hp=50;pick.userData.wounded=true;pick.userData.woundedBy=ai.userData.name;
      pick.userData.fleeUntil=gameNow+5200;
      if(pick.userData.hpFill){pick.userData.hpFill.scale.x=(1.45/pick.userData.baseScale)*0.5;pick.userData.hpFill.material.color.set(0xe8a838);}
@@ -4449,7 +4477,7 @@ function stepAIHunters(dt,now){
      ai.userData.currentTarget=null;updateHUD();
      return;
     }
-    let aiPts=pick.userData.spec.pts;
+    let aiPts=pick.userData.spec.pts+((currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50)?15:0);
     if(currentMap==='penedofurado'&&pick.userData.woundedBy==='PLAYER'){
      aiPts=Math.ceil(aiPts/2);playerScore+=Math.floor(pick.userData.spec.pts/2);
      say('PRESA PARTILHADA CONTIGO!',1100);
@@ -5039,15 +5067,16 @@ function resetRound(){
  }
 
  const isCompetitive=(currentMap!=='treino');
- activeAI=(isCompetitive&&!online.active)?ALL_AI.slice(0,aiCount):[];
- ALL_AI.forEach((h,idx)=>{
-  const active=isCompetitive && !online.active && idx<aiCount;
+ activeAI=(isCompetitive&&!online.active)?AI_ORDER.slice(0,aiCount):[];
+ ALL_AI.forEach((h)=>{
+  const active=isCompetitive && !online.active && activeAI.includes(h);
   h.visible=active;
   h.userData.aimLine.visible=active;
   h.userData.reticleMesh.visible=active;
   h.userData.score=0;
   h.userData.currentTarget=null;
-  h.userData.shotTimer=1.2+Math.random()*1.5;
+  h.userData.shotTimer=((h.userData.profile&&h.userData.profile.reacao)||0.6)+0.4+Math.random()*0.9;
+  h.userData.targetSince=0;h.userData.recheckTimer=0;
   h.userData.aimTimer=1+Math.random()*2;
   h.userData.jammedUntil=0;
   h.userData.clipAmmo=CLIP_SIZE;
