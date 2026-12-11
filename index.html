@@ -102,6 +102,11 @@ button.ctrl{
  backdrop-filter:blur(8px);cursor:pointer;
 }
 button.ctrl:active{transform:scale(.96);background:#7c5a26}
+/* Fase 1 low-poly (Pedra Ferida): HUD leve, sem backdrop blur sobre o WebGL */
+body.pedra-lowpoly .panel,body.pedra-lowpoly button.ctrl{
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+ background:linear-gradient(160deg,rgba(18,36,28,.94),rgba(7,16,13,.92));
+}
 button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 #install{background:#24543b;border-color:#68b888;display:none}
 #cross{
@@ -567,15 +572,18 @@ root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffd9ae,0x3f6030,1.35));
 const fillLight=new THREE.DirectionalLight(0xffc9a3,0.5);
 fillLight.position.set(80,55,-90);scene.add(fillLight);
+// Atmosfera legacy (Treino/Monte/Penedo): ceu, nuvens-caixa e cones.
+// Na Pedra Ferida fica oculta e entra a atmosfera low-poly (Fase 1).
+const legacyAtmo=new THREE.Group();scene.add(legacyAtmo);
 // Céu em gradiente + sol + nuvens voxel à deriva + serras distantes
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(420,24,14),new THREE.ShaderMaterial({
  side:THREE.BackSide,depthWrite:false,fog:false,
  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
  fragmentShader:'varying vec3 vP;void main(){float h=normalize(vP).y;vec3 top=vec3(.16,.38,.72);vec3 mid=vec3(.98,.62,.42);vec3 hor=vec3(1.0,.55,.28);vec3 c=h>0.22?mix(mid,top,smoothstep(.22,.75,h)):mix(hor,mid,smoothstep(-.05,.22,h));gl_FragColor=vec4(c,1.0);}'
 }));
-scene.add(skyDome);
+legacyAtmo.add(skyDome);
 const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(17,32),new THREE.MeshBasicMaterial({color:0xffd98a,fog:false,transparent:true,opacity:.95}));
-sunDisc.position.set(-190,88,-270);sunDisc.lookAt(0,0,0);scene.add(sunDisc);
+sunDisc.position.set(-190,88,-270);sunDisc.lookAt(0,0,0);legacyAtmo.add(sunDisc);
 const cloudMat=new THREE.MeshBasicMaterial({color:0xfff3e2,transparent:true,opacity:.95,fog:false});
 const clouds=[];
 for(let i=0;i<14;i++){
@@ -588,16 +596,16 @@ for(let i=0;i<14;i++){
   cl.add(m);
  }
  cl.position.set(Math.random()*360-180,46+Math.random()*26,Math.random()*300-210);
- scene.add(cl);clouds.push(cl);
+ legacyAtmo.add(cl);clouds.push(cl);
 }
 const mountainMat=new THREE.MeshStandardMaterial({color:0x5f7d8c,roughness:1});
 const snowMat=new THREE.MeshStandardMaterial({color:0xeef4f6,roughness:.9});
 for(let i=0;i<16;i++){
  const a=i/16*Math.PI*2+0.18,dist=185+((i*53)%45),h=48+((i*37)%52);
  const mt=new THREE.Mesh(new THREE.ConeGeometry(46+((i*29)%34),h,5),mountainMat);
- mt.position.set(Math.cos(a)*dist,h/2-4,Math.sin(a)*dist);mt.rotation.y=a;scene.add(mt);
+ mt.position.set(Math.cos(a)*dist,h/2-4,Math.sin(a)*dist);mt.rotation.y=a;legacyAtmo.add(mt);
  const cap=new THREE.Mesh(new THREE.ConeGeometry(15,h*0.3,5),snowMat);
- cap.position.set(Math.cos(a)*dist,h-h*0.15-4,Math.sin(a)*dist);cap.rotation.y=a;scene.add(cap);
+ cap.position.set(Math.cos(a)*dist,h-h*0.15-4,Math.sin(a)*dist);cap.rotation.y=a;legacyAtmo.add(cap);
 }
 const sun=new THREE.DirectionalLight(0xffa64d,2.9);
 sun.position.set(-130,72,40);
@@ -608,6 +616,141 @@ sun.shadow.camera.top=135;sun.shadow.camera.bottom=-135;
 sun.shadow.camera.far=340;
 sun.shadow.bias=-0.0005;
 scene.add(sun);
+
+// ===== FASE 1 LOW-POLY — só Pedra Ferida (cena-piloto, reversível) =====
+// Cor chapada flat, paleta dourada húmida, nuvens facetadas instanciadas,
+// serras em cristas irregulares de 2 camadas fora do terreno jogável,
+// céu com brilho do sol e fog a trabalhar no fundo. 4 draw calls no total
+// (antes: céu+sol+~77 caixas de nuvem+32 cones).
+const pedraAtmo=new THREE.Group();
+const pedraSky=new THREE.Mesh(new THREE.SphereGeometry(430,28,16),new THREE.ShaderMaterial({
+ side:THREE.BackSide,depthWrite:false,fog:false,
+ uniforms:{sunDir:{value:new THREE.Vector3(-0.52,0.24,-0.74).normalize()}},
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:[
+  'varying vec3 vP;uniform vec3 sunDir;',
+  'void main(){vec3 d=normalize(vP);float h=d.y;',
+  ' vec3 top=vec3(.14,.34,.55);vec3 mid=vec3(.62,.55,.52);vec3 hor=vec3(1.0,.62,.34);',
+  ' vec3 c=h>0.20?mix(mid,top,smoothstep(.20,.72,h)):mix(hor,mid,smoothstep(-.04,.20,h));',
+  ' float s=max(dot(d,sunDir),0.0);',
+  ' c+=vec3(1.0,.55,.22)*pow(s,18.0)*0.55;',   // halo quente
+  ' c+=vec3(1.0,.78,.45)*pow(s,220.0)*1.15;',  // disco/brilho do sol
+  ' gl_FragColor=vec4(c,1.0);}'
+ ].join('')
+}));
+pedraAtmo.add(pedraSky);
+// Nuvens: aglomerados facetados (icosaedros achatados) num só InstancedMesh
+const pedraClouds=(()=>{
+ const rng=seededRng(33033);
+ const puffs=[];
+ for(let c=0;c<15;c++){
+  const cx=rng()*560-280, cy=58+rng()*42, cz=rng()*440-300;
+  const n=5+Math.floor(rng()*3), base=7+rng()*7;
+  for(let k=0;k<n;k++){
+   puffs.push({x:cx+(k-(n-1)/2)*base*0.95+(rng()-0.5)*4,
+    y:cy+(rng()-0.5)*3.2-(Math.abs(k-(n-1)/2))*0.7,
+    z:cz+(rng()-0.5)*7,
+    sx:base*(0.85+rng()*0.7), sy:base*(0.34+rng()*0.2), sz:base*(0.62+rng()*0.5),
+    rot:rng()*Math.PI, warm:rng()});
+  }
+ }
+ const geo=new THREE.IcosahedronGeometry(1,0);
+ const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,
+  transparent:true,opacity:.94,emissive:0xffd9b0,emissiveIntensity:.18});
+ const inst=new THREE.InstancedMesh(geo,mat,puffs.length);
+ const dummy=new THREE.Object3D(), col=new THREE.Color();
+ puffs.forEach((pf,i)=>{
+  dummy.position.set(pf.x,pf.y,pf.z);
+  dummy.rotation.set(0,pf.rot,0);
+  dummy.scale.set(pf.sx,pf.sy,pf.sz);
+  dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
+  col.setHex(pf.warm<0.5?0xfff6e8:0xffe3c2);inst.setColorAt(i,col);
+ });
+ inst.instanceMatrix.needsUpdate=true;
+ if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
+ pedraAtmo.add(inst);
+ return inst;
+})();
+// Serras: cristas irregulares em anel, 2 camadas, facetas com cor por vertice
+const pedraRidges=new THREE.Group();
+function buildRidgeRing(radius,heightMin,heightMax,seed,colLow,colHigh){
+ const rng=seededRng(seed);
+ const seg=84, pos=[], col=[];
+ const cLow=new THREE.Color(colLow), cHigh=new THREE.Color(colHigh), tmp=new THREE.Color();
+ const peaks=[];
+ for(let i=0;i<=seg;i++){
+  const a=i/seg*Math.PI*2;
+  const jag=0.5+0.5*Math.sin(a*7+seed)+0.28*Math.sin(a*13+seed*2.7)+0.18*Math.sin(a*23+seed*5.1);
+  const h=heightMin+(heightMax-heightMin)*Math.max(0.12,Math.min(1,jag/1.35))*(0.82+rng()*0.36);
+  const r=radius+(rng()-0.5)*26;
+  peaks.push({x:Math.cos(a)*r,z:Math.sin(a)*r,h});
+ }
+ for(let i=0;i<seg;i++){
+  const A=peaks[i],B=peaks[i+1];
+  // dois triangulos por segmento: base larga -> crista, faceta plana
+  const quad=[[A.x,-8,A.z],[B.x,-8,B.z],[B.x,B.h,B.z],[A.x,-8,A.z],[B.x,B.h,B.z],[A.x,A.h,A.z]];
+  quad.forEach(v=>{
+   pos.push(v[0],v[1],v[2]);
+   const t=Math.max(0,Math.min(1,(v[1]+8)/(heightMax+8)));
+   tmp.copy(cLow).lerp(cHigh,t*t);
+   const jitter=0.94+rng()*0.12;
+   col.push(tmp.r*jitter,tmp.g*jitter,tmp.b*jitter);
+  });
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+  vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}));
+ pedraRidges.add(mesh);
+ return mesh;
+}
+buildRidgeRing(298,20,72,4101,0x3d5c4a,0x7d94a0);  // camada perto: verde-azulada
+buildRidgeRing(362,34,108,4202,0x5a6d84,0xa8b4c4); // camada longe: azul-mauve, mais fog
+pedraAtmo.add(pedraRidges);
+// Paleta dourada humida da Pedra (materiais flat, sem textura de ruido)
+const pedraMats={
+ leafPine:new THREE.MeshStandardMaterial({color:0x245c38,roughness:.92,flatShading:true}),
+ leafOak:new THREE.MeshStandardMaterial({color:0x4d8a3d,roughness:.92,flatShading:true}),
+ leafOlive:new THREE.MeshStandardMaterial({color:0x6f9a44,roughness:.92,flatShading:true}),
+ leafBirch:new THREE.MeshStandardMaterial({color:0xdfae35,roughness:.9,flatShading:true}),
+ leafAutumn:new THREE.MeshStandardMaterial({color:0xc65a2a,roughness:.9,flatShading:true}),
+ bark:new THREE.MeshStandardMaterial({color:0x6b452a,roughness:.95,flatShading:true}),
+ barkPine:new THREE.MeshStandardMaterial({color:0x71482a,roughness:.95,flatShading:true}),
+ barkBirch:new THREE.MeshStandardMaterial({color:0xe6e0d2,roughness:.9,flatShading:true}),
+ grassBlade:new THREE.MeshStandardMaterial({color:0x5da244,roughness:.92,flatShading:true}),
+ flowerRed:new THREE.MeshStandardMaterial({color:0xe8383b,roughness:.7,flatShading:true}),
+ flowerGold:new THREE.MeshStandardMaterial({color:0xf7c928,roughness:.7,flatShading:true}),
+ flowerHeather:new THREE.MeshStandardMaterial({color:0xa855c9,roughness:.72,flatShading:true}),
+ scarRock:new THREE.MeshStandardMaterial({color:0x6a5c50,roughness:.97,flatShading:true}),
+ scarRockWarm:new THREE.MeshStandardMaterial({color:0x7d6248,roughness:.97,flatShading:true}),
+ scarRockDark:new THREE.MeshStandardMaterial({color:0x4f4a44,roughness:.98,flatShading:true}),
+ scarVein:new THREE.MeshStandardMaterial({color:0xa8683c,roughness:.9,flatShading:true}),
+ logSide:new THREE.MeshStandardMaterial({color:0x8a5a33,roughness:.92,flatShading:true}),
+ roof:new THREE.MeshStandardMaterial({color:0x4e3826,roughness:.94,flatShading:true}),
+ rock:new THREE.MeshStandardMaterial({color:0x68727a,roughness:.95,flatShading:true}),
+ reed:new THREE.MeshStandardMaterial({color:0x5f7f3a,roughness:.92,flatShading:true}),
+ sand:new THREE.MeshStandardMaterial({color:0xbfa26e,roughness:.94,flatShading:true}),
+ postWood:new THREE.MeshStandardMaterial({color:0x5c4028,roughness:.94,flatShading:true}),
+ postMoss:new THREE.MeshStandardMaterial({color:0x4a6b35,roughness:.94,flatShading:true}),
+ water:new THREE.MeshStandardMaterial({color:0x2e7f8c,roughness:.14,metalness:.18,transparent:true,opacity:.9,flatShading:true}),
+ terrain:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,flatShading:true})
+};
+function applyMapAtmosphere(){
+ const pedra=(typeof currentMap!=='undefined'&&currentMap==='pedra');
+ legacyAtmo.visible=!pedra;
+ pedraAtmo.visible=pedra;
+ if(pedra){
+  scene.fog.color.setHex(0xe8a06b);scene.fog.near=170;scene.fog.far=620;
+  scene.background.setHex(0xf2b47e);
+ }else{
+  scene.fog.color.setHex(0xf0b183);scene.fog.near=190;scene.fog.far=680;
+  scene.background.setHex(0xf2c894);
+ }
+ document.body.classList.toggle('pedra-lowpoly',pedra);
+}
+
 
 // Texturas voxel ricas e diferenciadas para copas e troncos
 const texLeafPine=makeVoxelNoiseTexture('#1d4f2b','#2e703c','#12331b',1);
@@ -748,7 +891,7 @@ function naturalScatter(count,minR,maxR,seedBase,clusterShare=0.78){
  return pts;
 }
 
-function createInstancedFoliageBatch(targetGroup){
+function createInstancedFoliageBatch(targetGroup,matOverrides=null){
  const buckets=new Map();
  const dummy=new THREE.Object3D();
  const tmpColor=new THREE.Color();
@@ -756,7 +899,7 @@ function createInstancedFoliageBatch(targetGroup){
  let groundY=0;
  function setGroundY(y){groundY=y||0;}
  function pushBox(matKey,x,y,z,sx,sy,sz,tintHex=0xffffff,cast=true,rotY=0){
-  if(!buckets.has(matKey))buckets.set(matKey,{mat:mats[matKey],cast,items:[]});
+  if(!buckets.has(matKey))buckets.set(matKey,{mat:(matOverrides&&matOverrides[matKey])||mats[matKey],cast,items:[]});
   buckets.get(matKey).items.push({x,y:y+groundY,z,sx,sy,sz,tintHex,rotY});
  }
 
@@ -927,6 +1070,7 @@ const worldMonteBranco=new THREE.Group();
 const worldPenedoFurado=new THREE.Group();
 scene.add(worldTreino);
 scene.add(worldPedra);
+worldPedra.add(pedraAtmo);
 scene.add(worldMonteBranco);
 scene.add(worldPenedoFurado);
 worldTreino.visible=false;
@@ -984,20 +1128,20 @@ function pedraTerrainHeight(wx,wz){
 }
 
 PEDRA_POSTS.forEach(pp=>{pp.pos.y=pedraTerrainHeight(pp.pos.x,pp.pos.z)+2.2;});
-function buildTerrainGrid(targetGroup,mode){
+function buildTerrainGrid(targetGroup,mode,terrainMat=null){
  const WORLD_HALF=mode==='pedra'?264:132;
  const cellSize=mode==='pedra'?10:5;
  const gridCount=Math.floor((WORLD_HALF*2)/cellSize);
  const terrainGeo=new THREE.BoxGeometry(cellSize,3.8,cellSize);
- const terrainInst=new THREE.InstancedMesh(terrainGeo,mats.grassA,gridCount*gridCount);
+ const terrainInst=new THREE.InstancedMesh(terrainGeo,terrainMat||mats.grassA,gridCount*gridCount);
  terrainInst.receiveShadow=true;
 
  const dummy=new THREE.Object3D();
- const cGrassA=new THREE.Color(mode==='pedra'?0x498a28:mode==='treino'?0x518c32:mode==='penedofurado'?0x3d732b:0x639933);
- const cGrassB=new THREE.Color(mode==='pedra'?0x5ea632:mode==='treino'?0x63a63c:mode==='penedofurado'?0x528c38:0x78ad3e);
- const cSand=new THREE.Color(mode==='pedra'?0xc2ac72:0xcfb97a);
- const cPeak=new THREE.Color(mode==='pedra'?0x36592b:mode==='penedofurado'?0x2d4a26:0x527337);
- const cRidgeRock=new THREE.Color(mode==='pedra'?0x64707a:mode==='penedofurado'?0x6e675e:0xc9c6bd);
+ const cGrassA=new THREE.Color(mode==='pedra'?0x3f7a2e:mode==='treino'?0x518c32:mode==='penedofurado'?0x3d732b:0x639933);
+ const cGrassB=new THREE.Color(mode==='pedra'?0x4f8f36:mode==='treino'?0x63a63c:mode==='penedofurado'?0x528c38:0x78ad3e);
+ const cSand=new THREE.Color(mode==='pedra'?0xbfa26e:0xcfb97a);
+ const cPeak=new THREE.Color(mode==='pedra'?0x33512e:mode==='penedofurado'?0x2d4a26:0x527337);
+ const cRidgeRock=new THREE.Color(mode==='pedra'?0x5d6d72:mode==='penedofurado'?0x6e675e:0xc9c6bd);
  const cScar=new THREE.Color(0x5c4a41);
 
  let idx=0;
@@ -1107,7 +1251,7 @@ const batchTreino=createInstancedFoliageBatch(worldTreino);
 batchTreino.commit();
 
 // --- MAPA 1: RESERVA DA PEDRA FERIDA ---
-buildTerrainGrid(worldPedra,'pedra');
+buildTerrainGrid(worldPedra,'pedra',pedraMats.terrain);
 addPostPlatforms(worldPedra,PEDRA_POSTS,pedraTerrainHeight);
 
 const lakeWater=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.6,56),mats.water);
@@ -1225,7 +1369,7 @@ addVoxel(cabin,-1.7,1.65,3.06,1.25,1.05,0.14,mats.windowGlow,false,false);
 addVoxel(cabin,1.7,1.65,3.06,1.25,1.05,0.14,mats.windowGlow,false,false);
 worldPedra.add(cabin);
 
-const batchPedra=createInstancedFoliageBatch(worldPedra);
+const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats);
 {
  const rngP=seededRng(2201);
  // Bosquetes naturais com clareiras: um terco no centro, o resto nas encostas.
@@ -1298,6 +1442,25 @@ for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const f=1.03+((i%3)*0.03);const rx=
 });
 for(let i=0;i<40;i++)addVoxel(worldPedra,52+((i*41)%70),0.35,86+((i*29)%44),0.3,0.7,0.3,i%3?mats.reed:mats.targetGold);
 
+
+// Fase 1: dentro da Pedra, nenhum material com textura de ruido —
+// tudo cor chapada flat da paleta dourada humida (outros mapas intactos).
+{
+ const swap=new Map([
+  [mats.scarRock,pedraMats.scarRock],[mats.scarRockWarm,pedraMats.scarRockWarm],
+  [mats.scarRockDark,pedraMats.scarRockDark],[mats.scarVein,pedraMats.scarVein],
+  [mats.logSide,pedraMats.logSide],[mats.roof,pedraMats.roof],
+  [mats.rock,pedraMats.rock],[mats.reed,pedraMats.reed],
+  [mats.sand,pedraMats.sand],[mats.postWood,pedraMats.postWood],
+  [mats.postMoss,pedraMats.postMoss],[mats.water,pedraMats.water],
+  [mats.leafPine,pedraMats.leafPine],[mats.leafOak,pedraMats.leafOak],
+  [mats.leafOlive,pedraMats.leafOlive],[mats.leafBirch,pedraMats.leafBirch],
+  [mats.leafAutumn,pedraMats.leafAutumn],[mats.bark,pedraMats.bark],
+  [mats.barkPine,pedraMats.barkPine],[mats.barkBirch,pedraMats.barkBirch],
+  [mats.grassBlade,pedraMats.grassBlade]
+ ]);
+ worldPedra.traverse(o=>{if(o.isMesh&&swap.has(o.material))o.material=swap.get(o.material);});
+}
 
 // --- MAPA 2: HERDADE DO MONTE BRANCO ---
 buildTerrainGrid(worldMonteBranco,'montebranco');
@@ -1777,7 +1940,7 @@ function stepTreinoTargets(dt,gnow){
   const ud=t.userData;
   if(ud.trainType==='slide'){
    if(ud.moveAmp>0){
-    t.position.x=ud.baseX+Math.sin(now*0.001*ud.spd+ud.phase)*ud.moveAmp;
+    t.position.x=ud.baseX+Math.sin(gnow*0.001*ud.spd+ud.phase)*ud.moveAmp;
    }
   }else if(ud.trainType==='orbit'){
    ud.angle+=ud.angularSpeed*dt;
@@ -1788,14 +1951,14 @@ function stepTreinoTargets(dt,gnow){
    const vz=Math.cos(ud.angle)*ud.radiusZ*ud.angularSpeed;
    t.position.set(nx,ny,nz);
    t.rotation.y=Math.atan2(-vz,vx);
-   const flap=Math.sin(now*0.015+ud.phase)*0.75;
+   const flap=Math.sin(gnow*0.015+ud.phase)*0.75;
    if(ud.wingL)ud.wingL.rotation.x=flap;
    if(ud.wingR)ud.wingR.rotation.x=-flap;
   }else if(ud.trainType==='groundHop'){
    if(ud.moveAmp>0){
     const prevX=t.position.x;
-    t.position.x=ud.baseX+Math.sin(now*0.0012*ud.spd+ud.phase)*ud.moveAmp;
-    t.position.y=Math.abs(Math.sin(now*0.012+ud.phase))*0.24;
+    t.position.x=ud.baseX+Math.sin(gnow*0.0012*ud.spd+ud.phase)*ud.moveAmp;
+    t.position.y=Math.abs(Math.sin(gnow*0.012+ud.phase))*0.24;
     t.rotation.y=(t.position.x>=prevX)?0:Math.PI;
    }
   }
@@ -1941,10 +2104,10 @@ function stepMonteBrancoEntities(dt,gnow){
     const visibleMoles=targets.filter(t=>t.visible&&t.userData.spec.kind==='mole').length;
     if(ud.spec.kind==='rabbit'&&visibleRabbits>=7){ud.timer=2.5+Math.random()*4;return;}
     if(ud.spec.kind==='mole'&&visibleMoles>=1){ud.timer=4+Math.random()*6;return;}
-    const freeBurrows=BURROWS.filter(b=>now>b.busyUntil&&(!b.reservedBy||b.reservedBy===ent));
+    const freeBurrows=BURROWS.filter(b=>gnow>b.busyUntil&&(!b.reservedBy||b.reservedBy===ent));
     if(freeBurrows.length){
      const b=freeBurrows[Math.floor(Math.random()*freeBurrows.length)];
-     b.busyUntil=now+4200;b.reservedBy=ent;
+     b.busyUntil=gnow+4200;b.reservedBy=ent;
      ud.burrow=b;
      ud.state='emerging';
      ud.timer=1.1;
@@ -1964,7 +2127,7 @@ function stepMonteBrancoEntities(dt,gnow){
     }else{
      ud.destBurrow=null;
      // liberta a reserva da cova de origem ao sair
-     if(ud.burrow&&ud.burrow.reservedBy===ent){ud.burrow.reservedBy=null;ud.burrow.busyUntil=now;}
+     if(ud.burrow&&ud.burrow.reservedBy===ent){ud.burrow.reservedBy=null;ud.burrow.busyUntil=gnow;}
      // pastagem perto da cova de saída, com desvio intermédio (não linha recta)
      const ang=Math.random()*Math.PI*2,dist=5+Math.random()*9;
      const clampFence=v=>({x:Math.max(-48,Math.min(48,v.x)),z:Math.max(-36,Math.min(38,v.z))});
@@ -1981,7 +2144,7 @@ function stepMonteBrancoEntities(dt,gnow){
    }
   }else if(ud.state==='peek'){
    if(ud.burrow){ent.position.x=ud.burrow.x;ent.position.z=ud.burrow.z;}
-   ent.rotation.y+=Math.sin(now*0.008)*dt*2.4;
+   ent.rotation.y+=Math.sin(gnow*0.008)*dt*2.4;
    if(ud.timer<=0){
     ud.state='retreating';
     ud.timer=0.9;
@@ -1994,16 +2157,16 @@ function stepMonteBrancoEntities(dt,gnow){
    if(dist>0.35){
     ent.position.x+=(dx/dist)*ud.speed*dt;
     ent.position.z+=(dz/dist)*ud.speed*dt;
-    const hop=Math.abs(Math.sin(now*0.014+ent.id));
+    const hop=Math.abs(Math.sin(gnow*0.014+ent.id));
     ent.position.y=hop*0.34;
     ent.scale.set(1,0.92+hop*0.14,1);
-    ent.rotation.z=Math.sin(now*0.014+ent.id)*0.08;
+    ent.rotation.z=Math.sin(gnow*0.014+ent.id)*0.08;
     ent.rotation.y=Math.atan2(-dz,dx);
    }
    if(dist<=0.35 && ud.roamStage===0){ud.roamStage=1;}
    else if(ud.timer<=0 || (dist<=0.35 && ud.roamStage===1)){
     // cova de destino próxima e reservada (sem teletransporte)
-    const others=BURROWS.filter(b=>(!b.reservedBy||b.reservedBy===ent)&&now>b.busyUntil)
+    const others=BURROWS.filter(b=>(!b.reservedBy||b.reservedBy===ent)&&gnow>b.busyUntil)
       .sort((a,b2)=>Math.hypot(a.x-ent.position.x,a.z-ent.position.z)-Math.hypot(b2.x-ent.position.x,b2.z-ent.position.z));
     if(!others.length){ud.timer=2.5;return;} // espera por cova livre perto, sem atravessar o mapa
     ud.destBurrow=others[Math.floor(Math.random()*Math.min(2,others.length))];
@@ -2019,14 +2182,14 @@ function stepMonteBrancoEntities(dt,gnow){
    if(dist>0.22){
     ent.position.x+=(dx/dist)*ud.speed*1.18*dt;
     ent.position.z+=(dz/dist)*ud.speed*1.18*dt;
-    const hop=Math.abs(Math.sin(now*0.016+ent.id));
+    const hop=Math.abs(Math.sin(gnow*0.016+ent.id));
     ent.position.y=hop*0.36;
     ent.scale.set(1,0.92+hop*0.14,1);
     ent.rotation.y=Math.atan2(-dz,dx);
    }
    if(dist<=0.22){
     ent.position.x=home.x;ent.position.z=home.z;ent.position.y=0;
-    home.busyUntil=now+2500;home.reservedBy=null;
+    home.busyUntil=gnow+2500;home.reservedBy=null;
     if(ud.burrow&&ud.burrow!==home)ud.burrow.reservedBy=null;
     ud.state='retreating';
     ud.timer=0.85;
@@ -2108,7 +2271,7 @@ function stepPenedoEntities(dt,gnow){
   if(!ent.visible)return;
   const ud=ent.userData;
   const spec=ud.spec;
-  const fleeing=now<ud.fleeUntil;
+  const fleeing=gnow<ud.fleeUntil;
   let dx,dz,spd;
   if(fleeing){
    dx=ud.fleeDir.x;dz=ud.fleeDir.z;
@@ -2124,7 +2287,7 @@ function stepPenedoEntities(dt,gnow){
    const dist=Math.hypot(dx,dz);
    if(dist<=1.4){
     ud.pauseTimer-=dt;
-    ent.position.y=0;ent.rotation.z=Math.sin(now*0.0016+ud.phase)*0.05;
+    ent.position.y=0;ent.rotation.z=Math.sin(gnow*0.0016+ud.phase)*0.05;
     if(ud.pauseTimer<=0){
      ud.waypoint.set(
       THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*34,-82,82),0,
@@ -2138,7 +2301,7 @@ function stepPenedoEntities(dt,gnow){
   }
   ent.position.x+=dx*spd*dt;
   ent.position.z+=dz*spd*dt;
-  const gallop=Math.sin(now*(fleeing?0.011:0.005)+ud.phase);
+  const gallop=Math.sin(gnow*(fleeing?0.011:0.005)+ud.phase);
   ent.position.y=Math.abs(gallop)*(fleeing?0.16:0.04);
   ent.rotation.z=gallop*(fleeing?0.025:0.01);
   const bs=ud.baseScale||spec.scale||1;
@@ -2828,6 +2991,7 @@ document.querySelectorAll('.reserveCard').forEach(card=>{
   worldPedra.visible=(currentMap==='pedra');
   worldMonteBranco.visible=(currentMap==='montebranco');
   worldPenedoFurado.visible=(currentMap==='penedofurado');
+  applyMapAtmosphere();
   document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')';
   updateRulesPane();
   renderRankingUI();
@@ -3083,6 +3247,7 @@ function resetRound(){
  document.getElementById('reloadBtn').textContent='↻ RECARREGAR';
 
  clearAllEntities();
+ applyMapAtmosphere();
  worldTreino.visible=(currentMap==='treino');
  worldPedra.visible=(currentMap==='pedra');
  worldMonteBranco.visible=(currentMap==='montebranco');
@@ -3225,6 +3390,7 @@ function loop(now){
  const spread=1+aimVel*0.9+gunRecoil*2.2;
  crossEl.style.transform='translate(-50%,-50%) scale('+spread.toFixed(3)+')';
  clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.1+(i%4)*0.35);if(cl.position.x>250)cl.position.x=-250;});
+ pedraClouds.position.x=Math.sin(now*0.000045)*14;pedraClouds.position.z=Math.cos(now*0.00003)*8;
  if(typeof lakeWater!=='undefined'){lakeWater.position.y=-0.9+Math.sin(now*0.0016)*0.04;mats.water.opacity=0.84+Math.sin(now*0.0023)*0.05;}
 
  if(playing&&currentMap==='treino'){
@@ -3317,6 +3483,7 @@ function loop(now){
  renderer.render(scene,camera);
 }
 
+applyMapAtmosphere();
 resetRound();
 requestAnimationFrame(loop);
 
