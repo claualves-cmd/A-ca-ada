@@ -267,6 +267,21 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 #savePlayerName{padding:11px 16px;border:0;border-radius:10px;background:#9c6b27;color:#fff;font:inherit;font-size:12px;font-weight:900;letter-spacing:.8px;cursor:pointer}
 #savePlayerName:active{transform:scale(.97);background:#b37c2f}
 #playerNameFeedback{font-size:11px;line-height:1.4;color:#cde0d1;margin-top:7px}
+.onlinePanel{text-align:left;background:rgba(82,196,140,.07);border:1px solid rgba(82,196,140,.4);border-radius:13px;padding:11px 12px;margin:0 0 12px}
+.onlinePanel .onlineTitle{color:#98f5c4;font-size:11px;font-weight:900;letter-spacing:1.2px;margin-bottom:4px}
+.onlinePanel .onlineHint{font-size:11px;line-height:1.45;color:#cde0d1;margin-bottom:9px}
+.onlineBtns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.onlineBtns button,.onlineWide{padding:12px 8px;border:0;border-radius:10px;background:#24543b;color:#fff;font:inherit;font-size:12px;font-weight:900;letter-spacing:.6px;cursor:pointer}
+.onlineBtns button:active,.onlineWide:active{transform:scale(.97)}
+.onlineWide{width:100%;margin-top:8px;background:#2d7a52}
+#onlineLeaveBtn{background:#5c2e24}
+#onlineCodeBig{display:none;text-align:center;font-size:44px;font-weight:950;letter-spacing:10px;color:#ffe39e;margin:8px 0 2px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#onlineStatus{font-size:12px;line-height:1.5;color:#eafff3;margin-top:8px;min-height:18px}
+.onlineJoinRow{display:none;gap:7px;margin-top:8px}
+#onlineCodeInput{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.42);color:#fff;font:inherit;font-size:18px;font-weight:900;letter-spacing:6px;text-align:center;text-transform:uppercase;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#onlineJoinBtn{padding:11px 18px;border:0;border-radius:10px;background:#2d7a52;color:#fff;font:inherit;font-size:12px;font-weight:900;cursor:pointer}
+#onlineScoreboard{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:3;display:none;pointer-events:none;background:linear-gradient(160deg,rgba(18,36,28,.94),rgba(7,16,13,.92));border:1px solid rgba(152,245,196,.45);border-radius:12px;padding:7px 14px;font-size:13px;font-weight:850;color:#eafff3;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#onlineScoreboard b{color:#ffe39e}
 @media(max-width:340px){.playerProfileRow{flex-direction:column}#savePlayerName{width:100%}}
 
 .reserveGrid{
@@ -383,6 +398,8 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  </div>
 </div>
 
+<div id="onlineScoreboard"></div>
+
 <div id="left">
  <div class="panel">
   <div class="sub" style="margin-bottom:6px">POSTOS (MÁX. 2/POSTO)</div>
@@ -448,6 +465,23 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
    <div id="playerNameFeedback">Este nome fica guardado neste telemóvel e entra no campeonato local deste dispositivo.</div>
   </div>
 
+  <div class="onlinePanel" id="onlinePanel">
+   <div class="onlineTitle">JOGAR ONLINE · 1 CONTRA 1 NA PEDRA FERIDA</div>
+   <div class="onlineHint">Um cria a sala e diz o código de 4 letras ao outro. O outro entra com esse código. Cada um no seu posto, mesma ronda de 90s, 40 tiros cada, sem IA.</div>
+   <div class="onlineBtns">
+    <button id="onlineCreateBtn" type="button">CRIAR SALA ONLINE</button>
+    <button id="onlineJoinToggleBtn" type="button">ENTRAR NUMA SALA</button>
+   </div>
+   <div id="onlineCodeBig"></div>
+   <div class="onlineJoinRow" id="onlineJoinRow">
+    <input id="onlineCodeInput" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CÓDIGO">
+    <button id="onlineJoinBtn" type="button">ENTRAR</button>
+   </div>
+   <button id="onlineStartBtn" class="onlineWide" type="button" style="display:none">COMEÇAR A CAÇADA ONLINE</button>
+   <button id="onlineLeaveBtn" class="onlineWide" type="button" style="display:none">SAIR DA SALA ONLINE</button>
+   <div id="onlineStatus"></div>
+  </div>
+
   <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">1. ESCOLHER MAPA / RESERVA</div>
   <div class="reserveGrid" id="reserveGrid">
    <div class="reserveCard fullWidth" data-map="treino">
@@ -503,6 +537,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
 (()=>{
 if(typeof THREE==='undefined'){
@@ -2225,9 +2260,19 @@ const PENEDO_SPECIES={
  lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x686e75,belly:0xc8cfd4,accent:0xd94b2b,wolf:true,scale:1.08,speed:4.1}
 };
 
+// --- ONLINE 1v1 (PeerJS/WebRTC): estado partilhado ---
+// A seed e a mesma nos dois telemoveis: os bandos nascem iguais, pela mesma
+// ordem e com os mesmos ids. O anfitriao arbitra os abates (quem acertou
+// primeiro), para nao haver dois donos do mesmo pato.
+const online={active:false,role:null,peer:null,conn:null,code:'',seed:0,rng:null,
+ opponentName:'',opponentScore:0,opponentAmmo:40,myPost:1,oppPost:4,
+ started:false,finished:false,spawnSeq:0,nextFlockAt:7000,roundElapsedMs:0,
+ claimSeq:0,pendingClaims:{},hostScores:{host:0,guest:0},deadBirds:new Set(),
+ connecting:false,joinTimer:null,codeRetries:0,guestWaitTimer:null};
+function onlineRand(){return (online.active&&online.rng)?online.rng():Math.random();}
 function pickWeighted(list){
  const tot=list.reduce((s,x)=>s+x.w,0);
- let r=Math.random()*tot;
+ let r=onlineRand()*tot;
  for(const x of list){r-=x.w;if(r<=0)return x;}
  return list[list.length-1];
 }
@@ -2490,7 +2535,7 @@ function triggerHitReaction(obj){
  const idx=targets.indexOf(obj);
  if(idx!==-1)targets.splice(idx,1);
  // Pedra: substituto entra logo pela extremidade do mapa (nunca aparece perto)
- if(currentMap==='pedra' && playing && (spec.kind==='duck'||spec.kind==='forbidden') && targets.length<20){
+ if(currentMap==='pedra' && playing && !online.active && (spec.kind==='duck'||spec.kind==='forbidden') && targets.length<20){
   spawnBirdInSector(SECTORS[Math.floor(Math.random()*SECTORS.length)]);
  }
 
@@ -2628,13 +2673,13 @@ function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0,initia
  const spec=forcedSpec||pickWeighted(duckList);
  const b=buildBirdMesh(spec);
  const zoneSpeed=sector.name==='Pedra Ferida'?1.25:sector.name==='Bosque Sul'?0.75:sector.name==='Mata Leste'?1.05:0.9;
- const baseY=(flock?flock.baseY:sector.yMin+Math.random()*(sector.yMax-sector.yMin))+offsetY;
- const entryAngle=(flock?flock.angle:Math.random()*Math.PI*2)+offsetAngle;
- const jitter=flock?flock.exitJitter*0.18:(Math.random()-0.5)*0.16;
+ const baseY=(flock?flock.baseY:sector.yMin+onlineRand()*(sector.yMax-sector.yMin))+offsetY;
+ const entryAngle=(flock?flock.angle:onlineRand()*Math.PI*2)+offsetAngle;
+ const jitter=flock?flock.exitJitter*0.18:(onlineRand()-0.5)*0.16;
  const {startX,startZ,endX,endZ}=pedraEdgeCrossing(sector,entryAngle,jitter);
  const dist=Math.hypot(endX-startX,endZ-startZ);
  const duration=dist/(9.5*zoneSpeed);
- const curve=flock?flock.curve:(Math.random()-0.5)*36;
+ const curve=flock?flock.curve:(onlineRand()-0.5)*36;
  // semeada já a meio da travessia, mas longe de qualquer posto (>=62)
  let tUse=initialT;
  const posAt=t=>{
@@ -2658,8 +2703,9 @@ function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0,initia
  Object.assign(b.userData,{
   startX,startZ,endX,endZ,baseY,
   t:tUse,duration,curve,
-  bobAmp:0.65+Math.random()*0.5,
-  phase:Math.random()*Math.PI*2
+  bobAmp:0.65+onlineRand()*0.5,
+  phase:onlineRand()*Math.PI*2,
+  birdId:online.active?('b'+(online.spawnSeq++)):null
  });
  b.scale.setScalar(1.35);
  // semeada já em posição de voo (sem salto no CAÇA!)
@@ -2672,20 +2718,20 @@ function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0,initia
 
 function spawnFlock(size=4){
  if(currentMap!=='pedra')return;
- const sector=SECTORS[Math.floor(Math.random()*SECTORS.length)];
+ const sector=SECTORS[Math.floor(onlineRand()*SECTORS.length)];
  const activeForbidden=targets.filter(b=>b.userData.spec.kind==='forbidden').length;
- const addForbidden=(MAX_FORBIDDEN_SKY-activeForbidden)>0 && Math.random()<0.55;
+ const addForbidden=(online.active||(MAX_FORBIDDEN_SKY-activeForbidden)>0) && onlineRand()<0.55;
  const forbCount=addForbidden?1:0;
 
  const specs=[];
  for(let i=0;i<size-forbCount;i++)specs.push(pickWeighted(duckList));
  for(let i=0;i<forbCount;i++)specs.push(pickWeighted(forbiddenList));
- specs.sort(()=>Math.random()-0.5);
+ for(let i=specs.length-1;i>0;i--){const j=Math.floor(onlineRand()*(i+1));const tmp=specs[i];specs[i]=specs[j];specs[j]=tmp;}
 
- const flock={angle:Math.random()*Math.PI*2,curve:(Math.random()-0.5)*30,
-  baseY:sector.yMin+Math.random()*(sector.yMax-sector.yMin),exitJitter:(Math.random()-0.5)*0.7};
+ const flock={angle:onlineRand()*Math.PI*2,curve:(onlineRand()-0.5)*30,
+  baseY:sector.yMin+onlineRand()*(sector.yMax-sector.yMin),exitJitter:(onlineRand()-0.5)*0.7};
  specs.forEach((spec,i)=>{
-  if(targets.length>=20)return;
+  if(targets.length>=(online.active?40:20))return;
   // bando coeso: mesma rota, formação em V (atraso + altura alternada)
   spawnBirdInSector(sector,spec,i*0.015,(i%2===0?0.55:-0.55)*Math.ceil(i/2),-i*0.012,flock);
  });
@@ -2693,9 +2739,9 @@ function spawnFlock(size=4){
 
 function seedPedraFlocks(){
  SECTORS.forEach(sec=>{
-  const flock={angle:Math.random()*Math.PI*2,curve:(Math.random()-0.5)*30,
-   baseY:sec.yMin+Math.random()*(sec.yMax-sec.yMin),exitJitter:(Math.random()-0.5)*0.7};
-  const t0=0.15+Math.random()*0.55;
+  const flock={angle:onlineRand()*Math.PI*2,curve:(onlineRand()-0.5)*30,
+   baseY:sec.yMin+onlineRand()*(sec.yMax-sec.yMin),exitJitter:(onlineRand()-0.5)*0.7};
+  const t0=0.15+onlineRand()*0.55;
   spawnBirdInSector(sec,DUCK_TYPES.comum,0,0,t0,flock);
   spawnBirdInSector(sec,DUCK_TYPES.real,0.015,0.6,t0-0.012,flock);
   spawnBirdInSector(sec,DUCK_TYPES.neblina,-0.015,-0.6,t0-0.024,flock);
@@ -3071,10 +3117,15 @@ const DEFAULT_PLAYER_NAME='Klaus Alves';
 function cleanPlayerName(value){
  return String(value||'').replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim().slice(0,24).trim();
 }
-function loadPlayerName(){
- try{return cleanPlayerName(localStorage.getItem(PLAYER_NAME_KEY))||DEFAULT_PLAYER_NAME;}catch(_){return DEFAULT_PLAYER_NAME;}
+function loadSavedPlayerName(){
+ try{return cleanPlayerName(localStorage.getItem(PLAYER_NAME_KEY))||null;}catch(_){return null;}
 }
-let playerName=loadPlayerName();
+function hasExistingLeague(){
+ // dispositivo onde ja se jogou (campeonato guardado): mantem o nome conhecido
+ try{return !!localStorage.getItem(LEAGUE_KEY);}catch(_){return false;}
+}
+let playerNameSaved=loadSavedPlayerName();
+let playerName=playerNameSaved||DEFAULT_PLAYER_NAME;
 function playerDisplayName(){return playerName+' (Tu)';}
 function escapeHtml(value){
  return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -3083,20 +3134,27 @@ function refreshPlayerProfileUI(message){
  const input=document.getElementById('playerNameInput');
  const feedback=document.getElementById('playerNameFeedback');
  const hud=document.getElementById('hudPlayerName');
- if(input)input.value=playerName;
+ // dispositivo novo sem nome guardado: campo vazio com placeholder, nao
+ // pre-preenche Klaus Alves (so onde ja existe campeonato dele)
+ if(input)input.value=(playerNameSaved||hasExistingLeague())?playerName:'';
  if(hud)hud.textContent=playerDisplayName();
- if(feedback)feedback.textContent=message||('A jogar como '+playerName+' neste telemóvel. O campeonato é local, neste dispositivo.');
+ if(feedback)feedback.textContent=message||(playerNameSaved||hasExistingLeague()
+  ?('A jogar como '+playerName+' neste telemóvel. O campeonato é local, neste dispositivo.')
+  :'Escreve o teu nome de jogador. Fica guardado neste telemóvel.');
 }
-function savePlayerName(){
+function savePlayerName(silent){
  const input=document.getElementById('playerNameInput');
  const next=cleanPlayerName(input?input.value:'');
  if(!next){
-  refreshPlayerProfileUI('Escreve um nome antes de guardar. O nome atual continua a ser '+playerName+'.');
-  if(input)input.focus();
-  return;
+  if(!silent){
+   refreshPlayerProfileUI('Escreve um nome antes de guardar. O nome atual continua a ser '+playerName+'.');
+   if(input)input.focus();
+  }
+  return false;
  }
+ if(next===playerName&&playerNameSaved)return true;
  const previousDisplay=playerDisplayName();
- playerName=next;
+ playerName=next;playerNameSaved=next;
  try{localStorage.setItem(PLAYER_NAME_KEY,playerName);}catch(_){}
  // Nome novo entra como jogador novo no campeonato deste dispositivo, sem apagar rivais nem pontos antigos.
  const league=loadGlobalLeague();
@@ -3104,7 +3162,335 @@ function savePlayerName(){
  if(previousDisplay!==playerDisplayName()&&previousDisplay===DEFAULT_PLAYER_NAME+' (Tu)'&&league[previousDisplay]===0)delete league[previousDisplay];
  try{localStorage.setItem(LEAGUE_KEY,JSON.stringify(league));}catch(_){}
  refreshPlayerProfileUI('Nome guardado: '+playerName+'. Já apareces assim na classificação e no campeonato deste telemóvel.');
+ if(online.conn&&online.conn.open)sendOnline({type:'hello',name:playerName,role:online.role});
  renderRankingUI();
+ return true;
+}
+// Guardar automatico: escrever o nome e avancar (jogar, criar/entrar numa
+// sala, sair do campo) chega — nao depende de premir GUARDAR.
+function autoSavePlayerName(){return savePlayerName(true);}
+
+// --- ONLINE 1v1: sala com codigo de 4 letras via PeerJS (broker publico) ---
+function onlineStatus(msg){
+ const el=document.getElementById('onlineStatus');
+ if(el)el.textContent=msg||'';
+}
+function onlineRefreshUI(){
+ const codeEl=document.getElementById('onlineCodeBig');
+ const startBtn=document.getElementById('onlineStartBtn');
+ const leaveBtn=document.getElementById('onlineLeaveBtn');
+ if(codeEl){
+  codeEl.style.display=(online.role==='host'&&online.code)?'block':'none';
+  codeEl.textContent=online.code||'';
+ }
+ if(startBtn)startBtn.style.display=(online.role==='host'&&online.conn&&online.opponentName&&!online.started)?'block':'none';
+ if(leaveBtn)leaveBtn.style.display=(online.peer||online.conn)?'block':'none';
+ updateOnlineScoreboard();
+}
+function updateOnlineScoreboard(){
+ const el=document.getElementById('onlineScoreboard');
+ if(!el)return;
+ if(!online.active){el.style.display='none';return;}
+ el.style.display='block';
+ el.innerHTML=escapeHtml(playerName)+' <b>'+playerScore+'</b> — <b>'+online.opponentScore+'</b> '+escapeHtml(online.opponentName||'Adversário')+
+  ' <small style="opacity:.75">· tiros '+(clipAmmo+reserveAmmo)+'/'+online.opponentAmmo+' · sala '+escapeHtml(online.code)+'</small>';
+}
+function makeRoomCode(){
+ const letters='ABCDEFGHJKMNPQRSTUVWXYZ'; // sem I/L/O, para nao confundir ao ditar
+ let c='';
+ for(let i=0;i<4;i++)c+=letters[Math.floor(Math.random()*letters.length)];
+ return c;
+}
+function onlinePeerId(code){return 'patus-sala-'+String(code||'').toLowerCase();}
+function sendOnline(msg){
+ try{if(online.conn&&online.conn.open)online.conn.send(msg);}catch(_){}
+}
+function onlineTeardownPeer(){
+ if(online.joinTimer){clearTimeout(online.joinTimer);online.joinTimer=null;}
+ if(online.guestWaitTimer){clearTimeout(online.guestWaitTimer);online.guestWaitTimer=null;}
+ try{if(online.conn)online.conn.close();}catch(_){}
+ try{if(online.peer)online.peer.destroy();}catch(_){}
+ online.conn=null;online.peer=null;online.connecting=false;
+}
+function leaveOnline(silent){
+ if(!silent)sendOnline({type:'leave'});
+ const wasActive=online.active;
+ onlineTeardownPeer();
+ online.active=false;online.started=false;online.role=null;online.code='';
+ online.opponentName='';online.opponentScore=0;online.opponentAmmo=40;
+ if(wasActive)updateHUD();
+ onlineRefreshUI();
+}
+function onlineDisconnected(reason){
+ const wasStarted=online.started&&!online.finished;
+ const opp=online.opponentName||'O outro jogador';
+ if(online.role==='host'&&!wasStarted&&online.peer){
+  try{if(online.conn)online.conn.close();}catch(_){}
+  online.conn=null;online.opponentName='';online.opponentScore=0;online.opponentAmmo=40;
+  onlineStatus(reason||(opp+' saiu da sala. A sala continua aberta com o código '+online.code+' — diz o código a outra pessoa.'));
+  onlineRefreshUI();
+  return;
+ }
+ onlineTeardownPeer();
+ online.conn=null;
+ if(wasStarted){
+  // a meio da ronda: para tudo e mostra o resultado como estava
+  online.started=false;online.finished=true;playing=false;roundPaused=false;countdownPending=false;
+  if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
+  document.getElementById('countdown').style.display='none';
+  document.getElementById('endRound').style.display='none';
+  renderRankingUI();
+  document.querySelector('.tabBtn[data-tab="rank"]').click();
+  document.getElementById('ovTitle').textContent='LIGAÇÃO CAIU';
+  document.getElementById('ovTag').textContent=opp+' desligou-se. A ronda terminou como estava: '+playerName+' '+playerScore+' — '+online.opponentScore+' '+opp+'.';
+  document.getElementById('play').textContent='NOVA CAÇADA (SOLO)';
+  overlay.style.display='flex';
+  onlineStatus('Ligação caiu a meio da ronda. Cria outra sala para jogar outra vez.');
+ }else{
+  online.role=null;online.code='';online.opponentName='';
+  onlineStatus(reason||'A ligação caiu. Tenta entrar outra vez com o código.');
+ }
+ onlineRefreshUI();
+}
+function setupOnlineConn(conn){
+ online.conn=conn;
+ conn.on('open',()=>{
+  online.connecting=false;
+  if(online.joinTimer){clearTimeout(online.joinTimer);online.joinTimer=null;}
+  sendOnline({type:'hello',name:playerName,role:online.role});
+  onlineStatus(online.role==='host'
+   ?'Ligação feita! A espera que o outro jogador se apresente…'
+   :'Ligação feita! A espera que o anfitrião comece a caçada…');
+  onlineRefreshUI();
+ });
+ conn.on('data',handleOnlineMessage);
+ conn.on('close',()=>{if(online.conn===conn)onlineDisconnected();});
+ conn.on('error',()=>{if(online.conn===conn)onlineDisconnected('A ligação falhou. Verifica a internet dos dois telemóveis e tenta outra vez.');});
+}
+function onlinePeerError(err){
+ const type=(err&&err.type)||'';
+ if(type==='unavailable-id'&&online.role==='host'&&online.codeRetries<6){
+  // codigo ja em uso noutra sala: gera outro sem chatear o jogador
+  online.codeRetries++;
+  try{if(online.peer)online.peer.destroy();}catch(_){}
+  online.peer=null;
+  createOnlineRoom(true);
+  return;
+ }
+ if(type==='peer-unavailable'){
+  onlineTeardownPeer();online.role=null;online.code='';
+  onlineStatus('Sala não encontrada. Confirma o código de 4 letras e se o outro já criou a sala.');
+ }else if(type==='network'||type==='server-error'||type==='socket-error'||type==='socket-closed'){
+  onlineStatus('O serviço de salas está indisponível agora. Espera um bocado e tenta outra vez.');
+ }else if(type==='browser-incompatible'){
+  onlineStatus('Este navegador não suporta jogo online (WebRTC). Tenta no Chrome.');
+ }else{
+  onlineStatus('Erro de ligação online'+(type?' ('+type+')':'')+'. Tenta outra vez.');
+ }
+ onlineRefreshUI();
+}
+function createOnlineRoom(isRetry){
+ if(!isRetry)autoSavePlayerName();
+ if(typeof Peer==='undefined'){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.');return;}
+ if(!isRetry){leaveOnline(true);online.codeRetries=0;}
+ online.role='host';online.code=makeRoomCode();online.opponentName='';
+ online.myPost=1;online.oppPost=4;
+ onlineStatus('A criar a sala…');
+ onlineRefreshUI();
+ const peer=new Peer(onlinePeerId(online.code),{debug:0});
+ online.peer=peer;
+ peer.on('open',()=>{
+  onlineStatus('Sala criada! Diz este código ao outro jogador: '+online.code+' — à espera que ele entre…');
+  onlineRefreshUI();
+ });
+ peer.on('connection',conn=>{
+  if(online.conn&&online.conn.open){try{conn.close();}catch(_){}return;} // sala cheia: 1 contra 1
+  setupOnlineConn(conn);
+ });
+ peer.on('disconnected',()=>{try{peer.reconnect();}catch(_){}});
+ peer.on('error',onlinePeerError);
+}
+function joinOnlineRoom(){
+ autoSavePlayerName();
+ if(typeof Peer==='undefined'){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.');return;}
+ const input=document.getElementById('onlineCodeInput');
+ const code=String(input?input.value:'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+ if(code.length!==4){onlineStatus('Escreve o código de 4 letras da sala.');if(input)input.focus();return;}
+ leaveOnline(true);
+ online.role='guest';online.code=code;online.opponentName='';
+ online.myPost=4;online.oppPost=1;online.connecting=true;
+ onlineStatus('A entrar na sala '+code+'…');
+ onlineRefreshUI();
+ const peer=new Peer({debug:0});
+ online.peer=peer;
+ peer.on('open',()=>{
+  const conn=peer.connect(onlinePeerId(code),{reliable:true});
+  setupOnlineConn(conn);
+  online.joinTimer=setTimeout(()=>{
+   if(online.connecting){
+    onlineTeardownPeer();online.role=null;online.code='';
+    onlineStatus('Não consegui ligar à sala '+code+'. Confirma o código, se o outro tem a sala aberta e se os dois têm internet.');
+    onlineRefreshUI();
+   }
+  },14000);
+ });
+ peer.on('disconnected',()=>{try{peer.reconnect();}catch(_){}});
+ peer.on('error',onlinePeerError);
+}
+function startOnlineRound(seed){
+ currentMap='pedra';
+ document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c.dataset.map==='pedra'));
+ online.active=true;online.started=true;online.finished=false;
+ online.seed=seed;online.rng=seededRng(seed);
+ online.spawnSeq=0;online.nextFlockAt=7000;online.roundElapsedMs=0;
+ online.opponentScore=0;online.opponentAmmo=40;
+ online.hostScores={host:0,guest:0};
+ online.deadBirds=new Set();online.pendingClaims={};
+ roundPaused=false;
+ if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
+ document.getElementById('countdown').style.display='none';
+ ensureAudio();
+ if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+ resetRound();
+ overlay.style.display='none';
+ document.getElementById('endRound').style.display='none';
+ startCountdown(3);
+ say('CAÇADA ONLINE · TU NO POSTO '+online.myPost+' · '+(online.opponentName||'ADVERSÁRIO').toUpperCase()+' NO POSTO '+online.oppPost,1800);
+ onlineStatus('Ronda online a decorrer contra '+(online.opponentName||'o adversário')+'.');
+ onlineRefreshUI();
+}
+function hostStartOnline(){
+ if(online.role!=='host'||!online.conn||!online.conn.open||!online.opponentName)return;
+ const seed=Math.floor(Math.random()*2147483647)+1;
+ sendOnline({type:'start',seed:seed,name:playerName});
+ startOnlineRound(seed);
+}
+// Aplica um abate confirmado pelo anfitriao (nos dois telemoveis)
+function applyOnlineKill(msg){
+ const mine=(msg.shooter===online.role);
+ if(msg.scores){
+  playerScore=online.role==='host'?msg.scores.host:msg.scores.guest;
+  online.opponentScore=online.role==='host'?msg.scores.guest:msg.scores.host;
+ }
+ const bird=targets.find(t=>t.userData.birdId===msg.birdId);
+ if(bird)triggerHitReaction(bird);
+ const pend=msg.claimId?online.pendingClaims[msg.claimId]:null;
+ if(pend)delete online.pendingClaims[msg.claimId];
+ if(mine){
+  shotsHit++;
+  streak=pend?pend.streakAfter:(msg.pts>0?streak+1:0);
+  bestStreak=Math.max(bestStreak,streak);updateCombo();
+  showHitmarker(msg.pts<0);
+  scorePopup((msg.pts>0?'+':'')+msg.pts+(msg.comboBonus?'  BÓNUS +10':''),msg.pts<0);
+  say(msg.label+' '+(msg.pts>0?'+':'')+msg.pts+' PTS!',1200);
+  tone(msg.pts>0?520:150,0.14,'triangle',0.12);
+  if(navigator.vibrate)navigator.vibrate(msg.pts>0?18:[35,40,35]);
+ }else{
+  say((online.opponentName||'Adversário')+' abateu '+msg.label+' ('+(msg.pts>0?'+':'')+msg.pts+')',1200);
+ }
+ if(msg.jammedRole===online.role){
+  playerAimBlockedUntil=gameNow+3500;
+  say('PATO NEBLINA! A TUA MIRA FICOU INIBIDA!',1400);
+ }
+ updateHUD();updateOnlineScoreboard();
+}
+// Tiro certeiro no online: o anfitriao confirma na hora; o convidado pede
+// confirmacao e so pontua quando o anfitriao valida (primeiro a acertar ganha).
+function onlineShootHit(obj,spec){
+ const streakAfter=spec.pts>0?streak+1:0;
+ const comboBonus=(spec.pts>0&&streakAfter>0&&streakAfter%4===0)?10:0;
+ const claimId='c'+(++online.claimSeq);
+ online.pendingClaims[claimId]={streakAfter:streakAfter};
+ if(online.role==='host'){
+  hostValidateClaim({claimId:claimId,birdId:obj.userData.birdId,comboBonus:comboBonus},'host');
+ }else{
+  sendOnline({type:'claim',claimId:claimId,birdId:obj.userData.birdId,comboBonus:comboBonus,ammoLeft:clipAmmo+reserveAmmo});
+ }
+}
+function hostValidateClaim(msg,shooterRole){
+ if(online.finished)return;
+ const bird=targets.find(t=>t.userData.birdId===msg.birdId);
+ if(!bird||online.deadBirds.has(msg.birdId)){
+  if(shooterRole==='guest')sendOnline({type:'claimDenied',claimId:msg.claimId});
+  else delete online.pendingClaims[msg.claimId];
+  return;
+ }
+ online.deadBirds.add(msg.birdId);
+ const spec=bird.userData.spec;
+ const combo=(spec.pts>0&&msg.comboBonus===10)?10:0;
+ const pts=spec.pts+combo;
+ online.hostScores[shooterRole]+=pts;
+ const kill={type:'kill',claimId:msg.claimId,birdId:msg.birdId,shooter:shooterRole,
+  label:spec.label,pts:pts,comboBonus:combo,
+  jammedRole:spec.jamsOthers?(shooterRole==='host'?'guest':'host'):null,
+  scores:{host:online.hostScores.host,guest:online.hostScores.guest}};
+ sendOnline(kill);
+ applyOnlineKill(kill);
+}
+function finishOnlineRound(scores,reasonLabel){
+ if(online.finished)return;
+ online.finished=true;online.started=false;
+ playing=false;roundPaused=false;countdownPending=false;
+ if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
+ document.getElementById('countdown').style.display='none';
+ document.getElementById('endRound').style.display='none';
+ reloading=false;reloadWrap.style.opacity=0;clearTimeout(reloadTimer);
+ if(scores){
+  playerScore=online.role==='host'?scores.host:scores.guest;
+  online.opponentScore=online.role==='host'?scores.guest:scores.host;
+ }
+ renderRankingUI();
+ document.querySelector('.tabBtn[data-tab="rank"]').click();
+ const opp=online.opponentName||'Adversário';
+ const verdict=playerScore>online.opponentScore?'GANHASTE! 🏆':playerScore<online.opponentScore?('GANHOU '+opp.toUpperCase()):'EMPATE!';
+ document.getElementById('ovTitle').textContent=reasonLabel||'FIM DA CAÇADA ONLINE';
+ const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
+ document.getElementById('ovTag').textContent=verdict+' · '+playerName+' '+playerScore+' — '+online.opponentScore+' '+opp+' · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%)';
+ document.getElementById('play').textContent='NOVA CAÇADA (SOLO)';
+ overlay.style.display='flex';
+ onlineStatus(online.role==='host'
+  ?'Ronda terminada. Prime COMEÇAR A CAÇADA ONLINE para a desforra, ou sai da sala.'
+  :'Ronda terminada. O anfitrião pode começar outra, ou sai da sala.');
+ onlineRefreshUI();
+ updateHUD();
+}
+function handleOnlineMessage(msg){
+ if(!msg||typeof msg!=='object')return;
+ if(msg.type==='hello'){
+  online.opponentName=cleanPlayerName(msg.name)||'Adversário';
+  if(online.role==='host'){
+   sendOnline({type:'welcome',name:playerName});
+   onlineStatus(online.opponentName+' entrou na sala! Prime COMEÇAR A CAÇADA ONLINE quando estiverem prontos.');
+  }else{
+   onlineStatus('Estás na sala de '+online.opponentName+'. À espera que ele comece…');
+  }
+  onlineRefreshUI();
+ }else if(msg.type==='welcome'){
+  online.opponentName=cleanPlayerName(msg.name)||'Anfitrião';
+  onlineStatus('Estás na sala de '+online.opponentName+'. À espera que ele comece…');
+  onlineRefreshUI();
+ }else if(msg.type==='start'&&online.role==='guest'){
+  if(msg.name)online.opponentName=cleanPlayerName(msg.name)||online.opponentName;
+  startOnlineRound(Number(msg.seed)||1);
+ }else if(msg.type==='shot'){
+  online.opponentAmmo=Math.max(0,Math.min(40,Number(msg.ammoLeft)||0));
+  tone(90,0.1,'triangle',0.05);
+  updateOnlineScoreboard();
+ }else if(msg.type==='claim'&&online.role==='host'){
+  online.opponentAmmo=Math.max(0,Math.min(40,Number(msg.ammoLeft)||0));
+  hostValidateClaim(msg,'guest');
+ }else if(msg.type==='kill'&&online.role==='guest'){
+  applyOnlineKill(msg);
+ }else if(msg.type==='claimDenied'){
+  delete online.pendingClaims[msg.claimId];
+  streak=0;updateCombo();
+  say('ESSA PRESA JÁ TINHA SIDO ABATIDA!',1100);
+ }else if(msg.type==='finish'&&online.role==='guest'){
+  if(online.guestWaitTimer){clearTimeout(online.guestWaitTimer);online.guestWaitTimer=null;}
+  finishOnlineRound(msg.scores,'FIM DA CAÇADA ONLINE');
+ }else if(msg.type==='leave'){
+  onlineDisconnected();
+ }
 }
 
 function loadGlobalLeague(){
@@ -3175,6 +3561,14 @@ function saveMapRecord(mapId,pts){
 }
 
 function getStandings(){
+ if(online.active){
+  const rows=[
+   {name:playerDisplayName(),pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo},
+   {name:online.opponentName||'Adversário',pts:online.opponentScore,isMe:false,ammoLeft:online.opponentAmmo}
+  ];
+  rows.sort((a,b)=>b.pts-a.pts);
+  return rows;
+ }
  const rows=[{name:playerDisplayName(),pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo}];
  activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false,ammoLeft:ai.userData.clipAmmo+ai.userData.reserveAmmo}));
  rows.sort((a,b)=>b.pts-a.pts);
@@ -3190,9 +3584,9 @@ function renderRankingUI(){
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:#98f5c4;font-weight:800">MODO DE INICIAÇÃO · SEM RANKING</div>'+
    '<div class="rankRow me"><span>'+escapeHtml(playerDisplayName())+' · Pontos de Treino</span><b>'+playerScore+' pts</b></div>';
  }else{
-  standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CLASSIFICAÇÃO DA RONDA</div>'+
+  standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">'+(online.active?'CLASSIFICAÇÃO ONLINE · 1 CONTRA 1':'CLASSIFICAÇÃO DA RONDA')+'</div>'+
    rows.map((r,i)=>{
-    const badge=(podiumLabels[i]&&r.pts>0)?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'';
+    const badge=(!online.active&&podiumLabels[i]&&r.pts>0)?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'';
     return '<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(r.name)+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
    }).join('');
  }
@@ -3259,6 +3653,15 @@ function getPostCount(postId){return (postOccupants[postId]||[]).length;}
 
 function syncEntitiesToPosts(){
  const defs=postDefs();
+ if(online.active){
+  const av=ALL_AI[0];
+  const pd=defs.find(pp=>pp.id===online.oppPost)||defs[0];
+  av.visible=true;
+  av.position.set(pd.pos.x+0.85,pd.pos.y-2.2,pd.pos.z+0.5);
+  av.rotation.y=facingYaw(online.oppPost)+Math.PI;
+  av.userData.aimLine.visible=false;av.userData.reticleMesh.visible=false;
+  for(let i=1;i<ALL_AI.length;i++){ALL_AI[i].visible=false;ALL_AI[i].userData.aimLine.visible=false;ALL_AI[i].userData.reticleMesh.visible=false;}
+ }
  const pDef=defs.find(p=>p.id===activePostId)||defs[0];
  const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
  const offsetX=(mySlot<=0?-0.85:0.85);
@@ -3286,6 +3689,7 @@ function facingYaw(postId){
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
 function selectPost(postId){
+ if(online.active){say('ONLINE: O TEU POSTO É O '+online.myPost+' (FIXO)',1100);return;}
  if(postId===activePostId){
   say('JÁ ESTÁS NO POSTO '+postId);
   return;
@@ -3492,7 +3896,7 @@ POST_DEFS.forEach(p=>{
 });
 
 function renderPostsUI(){
- const totalActive=1+activeAI.length;
+ const totalActive=online.active?2:1+activeAI.length;
  if(currentMap==='treino'){
   document.getElementById('extraStatLbl').textContent='MODO';
   document.getElementById('extraStatVal').textContent='TREINO';
@@ -3527,7 +3931,7 @@ function updateHUD(){
   document.getElementById('ammo').textContent=clipAmmo+'/∞';
  }else if(currentMap==='pedra'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PEDRA FERIDA";
-  document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 90S';
+  document.getElementById('hudModeSub').textContent=online.active?('ONLINE 1 VS 1 · SALA '+online.code+' · POSTO '+online.myPost):('MODO 1 VS '+aiCount+' · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }else if(currentMap==='penedofurado'){
@@ -3542,6 +3946,7 @@ function updateHUD(){
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }
  document.getElementById('score').textContent=playerScore;
+ updateOnlineScoreboard();
  document.getElementById('time').parentElement.classList.toggle('urgent',currentMap!=='treino'&&playing&&timeLeft<=10);
  renderPostsUI();
 }
@@ -3648,6 +4053,7 @@ pressStartBtn.onclick=openMainMenuFromIntro;
 skipIntroBtn.onclick=openMainMenuFromIntro;
 
 document.getElementById('menuBtn').onclick=()=>{
+ if(online.active&&online.started&&!online.finished){say('RONDA ONLINE NÃO PAUSA!',1100);return;}
  const estavaAJogar=playing;
  playing=false;
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;countdownPending=true;document.getElementById('countdown').style.display='none';}
@@ -3677,6 +4083,7 @@ document.getElementById('endRound').onclick=()=>{
 
 document.querySelectorAll('.reserveCard').forEach(card=>{
  card.onclick=()=>{
+  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
   roundPaused=false;countdownPending=false;if(cdTimer){clearInterval(cdTimer);cdTimer=null;}document.getElementById('countdown').style.display='none';document.getElementById('endRound').style.display='none';
   currentMap=card.dataset.map;
   setZoomState(false);
@@ -3695,6 +4102,7 @@ document.querySelectorAll('.reserveCard').forEach(card=>{
 
 document.querySelectorAll('.modeBtn').forEach(btn=>{
  btn.onclick=()=>{
+  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
   roundPaused=false;countdownPending=false;if(cdTimer){clearInterval(cdTimer);cdTimer=null;}document.getElementById('countdown').style.display='none';document.getElementById('endRound').style.display='none';
   aiCount=Number(btn.dataset.ai);
   document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('active',b===btn));
@@ -3713,13 +4121,53 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
  };
 });
 
-document.getElementById('savePlayerName').onclick=savePlayerName;
+document.getElementById('savePlayerName').onclick=()=>savePlayerName(false);
+document.getElementById('onlineCreateBtn').onclick=()=>createOnlineRoom(false);
+document.getElementById('onlineJoinToggleBtn').onclick=()=>{
+ const row=document.getElementById('onlineJoinRow');
+ row.style.display='flex';
+ document.getElementById('onlineCodeInput').focus();
+};
+document.getElementById('onlineJoinBtn').onclick=joinOnlineRoom;
+document.getElementById('onlineCodeInput').addEventListener('keydown',e=>{
+ if(e.key==='Enter'){e.preventDefault();joinOnlineRoom();}
+});
+document.getElementById('onlineStartBtn').onclick=hostStartOnline;
+document.getElementById('onlineLeaveBtn').onclick=()=>{
+ leaveOnline(false);
+ onlineStatus('Saíste da sala online.');
+ onlineRefreshUI();
+};
 document.getElementById('playerNameInput').addEventListener('keydown',e=>{
  if(e.key==='Enter'){e.preventDefault();savePlayerName();}
 });
+document.getElementById('playerNameInput').addEventListener('change',autoSavePlayerName);
+document.getElementById('playerNameInput').addEventListener('blur',autoSavePlayerName);
 refreshPlayerProfileUI();
 
 function finishRound(reasonLabel='FIM DA RONDA'){
+ if(online.active){
+  if(online.finished)return;
+  if(online.role==='host'){
+   playing=false;
+   say('A FECHAR AS CONTAS…',900);
+   setTimeout(()=>{
+    if(online.finished)return;
+    const scores={host:online.hostScores.host,guest:online.hostScores.guest};
+    sendOnline({type:'finish',scores:scores});
+    finishOnlineRound(scores,reasonLabel==='FIM DA RONDA'?'FIM DA CAÇADA ONLINE':reasonLabel);
+   },700);
+  }else{
+   // convidado espera o resultado oficial do anfitriao (com rede de seguranca)
+   playing=false;
+   say('A ESPERAR O RESULTADO FINAL…',1600);
+   if(online.guestWaitTimer)clearTimeout(online.guestWaitTimer);
+   online.guestWaitTimer=setTimeout(()=>{
+    finishOnlineRound(null,'FIM DA CAÇADA ONLINE');
+   },3500);
+  }
+  return;
+ }
  if((!playing&&!roundPaused&&!countdownPending) || currentMap==='treino')return;
  playing=false;roundPaused=false;countdownPending=false;
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
@@ -3780,6 +4228,7 @@ function shoot(){
   return;
  }
  clipAmmo--;shotsFired++;
+ if(online.active)sendOnline({type:'shot',ammoLeft:clipAmmo+reserveAmmo});
  updateHUD();
  shotSound();
  gunRecoil=0.16;cameraKick=Math.min(0.05,cameraKick+0.028);
@@ -3795,6 +4244,13 @@ function shoot(){
   while(obj.parent && !targets.includes(obj))obj=obj.parent;
   if(targets.includes(obj)){
    const spec=obj.userData.spec;
+   if(online.active){
+    onlineShootHit(obj,spec);
+    if(clipAmmo===0&&reserveAmmo>0)startReload();
+    else if(clipAmmo===0&&reserveAmmo===0)say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);
+    updateHUD();
+    return;
+   }
    shotsHit++;
    const good=spec.pts>0;
    streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
@@ -3862,7 +4318,7 @@ function shoot(){
    updateHUD();
    triggerHitReaction(obj);
 
-   if(currentMap==='pedra' && targets.length<8)spawnFlock(4);
+   if(currentMap==='pedra' && !online.active && targets.length<8)spawnFlock(4);
    if(currentMap==='penedofurado' && targets.length<11)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing)spawnPenedoAnimal();},2600);
    checkMonteBrancoDepleted();
   }
@@ -3964,9 +4420,9 @@ function resetRound(){
  }
 
  const isCompetitive=(currentMap!=='treino');
- activeAI=isCompetitive?ALL_AI.slice(0,aiCount):[];
+ activeAI=(isCompetitive&&!online.active)?ALL_AI.slice(0,aiCount):[];
  ALL_AI.forEach((h,idx)=>{
-  const active=isCompetitive && idx<aiCount;
+  const active=isCompetitive && !online.active && idx<aiCount;
   h.visible=active;
   h.userData.aimLine.visible=active;
   h.userData.reticleMesh.visible=active;
@@ -3983,14 +4439,19 @@ function resetRound(){
  });
 
  for(const k of [1,2,3,4,5])postOccupants[k]=[];
- postOccupants[1].push('PLAYER');
+ if(online.active){
+  postOccupants[online.myPost].push('PLAYER');
+  postOccupants[online.oppPost].push(online.opponentName||'Adversário');
+ }else{
+  postOccupants[1].push('PLAYER');
+ }
  activeAI.forEach((ai,i)=>{
   const pid=(i%4)+2;
   if(getPostCount(pid)<MAX_PER_POST)postOccupants[pid].push(ai.userData.name);
   else postOccupants[5].push(ai.userData.name);
  });
 
- activePostId=1;
+ activePostId=online.active?online.myPost:1;
  yaw=targetYaw=facingYaw(activePostId);
  pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.07:0.02;
  shotsFired=0;shotsHit=0;streak=0;bestStreak=0;updateCombo();
@@ -4013,6 +4474,8 @@ function startCountdown(fromN){
  },800);
 }
 document.getElementById('play').onclick=()=>{
+ autoSavePlayerName();
+ if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
  ensureAudio();
  if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
  if(cdTimer)return;
@@ -4045,7 +4508,7 @@ setInterval(()=>{
 },1000);
 
 flockTimer=setInterval(()=>{
- if(!playing)return;
+ if(!playing||online.active)return;
  if(currentMap==='pedra')spawnFlock(4);
  else if(currentMap==='penedofurado' && targets.length<13)spawnPenedoAnimal();
 },6500);
@@ -4096,6 +4559,13 @@ function loop(now){
  if(playing&&currentMap==='treino'){
   stepTreinoTargets(dt,gnow);
  }else if(playing&&currentMap==='pedra'){
+  if(online.active){
+   online.roundElapsedMs+=dt*1000;
+   while(online.roundElapsedMs>=online.nextFlockAt){
+    spawnFlock(3);
+    online.nextFlockAt+=9000;
+   }
+  }
   for(let bi=targets.length-1;bi>=0;bi--){
    const b=targets[bi];
    const ud=b.userData;
@@ -4103,7 +4573,7 @@ function loop(now){
    if(ud.t<0){b.visible=false;continue;} b.visible=true;
    if(ud.t>=1){
     scene.remove(b);targets.splice(bi,1);
-    if(playing)spawnBirdInSector(SECTORS[Math.floor(Math.random()*SECTORS.length)]);
+    if(playing&&!online.active)spawnBirdInSector(SECTORS[Math.floor(Math.random()*SECTORS.length)]);
     continue;
    }
    const dx=ud.endX-ud.startX,dz=ud.endZ-ud.startZ;
