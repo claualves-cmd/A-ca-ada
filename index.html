@@ -4346,6 +4346,26 @@ let tournament=null;          // estado guardado (pode estar em pausa no hub)
 let tournamentRoundActive=false; // true so durante uma ronda do torneio
 function tournamentMapForRound(r){return TOURNAMENT_MAPS[(r-1)%3];}
 function tournamentAliveNames(){return tournament?tournament.alive.slice():[];}
+// v58: postos do torneio sempre sorteados em cada ronda (vivos apenas);
+// o jogador nao repete o posto da ronda anterior se houver alternativa.
+function drawTournamentRoundPosts(alive,lastPlayerPost){
+ const ids=(alive||[]).slice();
+ const posts=[1,2,3,4,5,6,7,8];
+ for(let i=posts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[posts[i],posts[j]]=[posts[j],posts[i]];}
+ for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+ const assignments=ids.map((id,i)=>({id,post:posts[i]}));
+ const mine=assignments.find(a=>a.id==='PLAYER');
+ if(mine&&lastPlayerPost&&mine.post===lastPlayerPost&&assignments.length>1){
+  const other=assignments.find(a=>a.id!=='PLAYER');
+  [mine.post,other.post]=[other.post,mine.post];
+ }
+ return {playerPost:mine?mine.post:posts[0],assignments};
+}
+function canSwapPostNow(){
+ if(online.active)return false;
+ if(tournamentRoundActive&&tournament)return tournament.round>=2;
+ return currentMap!=='treino';
+}
 function saveTournament(){try{if(tournament)localStorage.setItem(TOURNAMENT_KEY,JSON.stringify(tournament));else localStorage.removeItem(TOURNAMENT_KEY);}catch(_){}}
 function loadTournament(){
  try{
@@ -4355,6 +4375,8 @@ function loadTournament(){
   if(!t||!Array.isArray(t.alive)||!t.alive.length||!(t.round>=1&&t.round<=7))return null;
   t.history=Array.isArray(t.history)?t.history:[];
   t.eliminated=Array.isArray(t.eliminated)?t.eliminated:[];
+  t.lastPlayerPost=(t.lastPlayerPost>=1&&t.lastPlayerPost<=8)?t.lastPlayerPost:0;
+  t.currentPosts=(t.currentPosts&&typeof t.currentPosts==='object')?t.currentPosts:{};
   return t;
  }catch(_){return null;}
 }
@@ -5076,22 +5098,42 @@ function facingYaw(postId){
 }
 function selectPost(postId){
  if(online.active){say('ONLINE: O TEU POSTO É O '+online.myPost+' (FIXO)',1100);return;}
- if(tournamentRoundActive){say('TORNEIO: POSTO '+activePostId+' ATRIBUÍDO · RODA NA PRÓXIMA RONDA',1300);return;}
+ if(tournamentRoundActive&&tournament&&tournament.round<2){
+  say('RONDA 1: POSTO '+activePostId+' SORTEADO · TROCA A PARTIR DA RONDA 2',1600);return;
+ }
  if(postId===activePostId){
   say('JÁ ESTÁS NO POSTO '+postId);
   return;
  }
- if(getPostCount(postId)>=maxPerPost()){
+ const oldPost=activePostId;
+ const occupants=(postOccupants[postId]||[]).slice();
+ const rival=occupants.find(x=>x!=='PLAYER');
+ if(occupants.length>=maxPerPost()&&!canSwapPostNow()){
   say('POSTO '+postId+' CHEIO (MÁX. '+maxPerPost()+')',1100);
   return;
  }
- postOccupants[activePostId]=(postOccupants[activePostId]||[]).filter(x=>x!=='PLAYER');
+ // Troca a serio: posto vago = mudanca; posto ocupado = o rival
+ // fica com o teu posto antigo. Camara e corpo do rival ajustam-se
+ // em syncEntitiesToPosts (posicao, pose e postId da IA).
+ postOccupants[oldPost]=(postOccupants[oldPost]||[]).filter(x=>x!=='PLAYER');
+ postOccupants[postId]=(postOccupants[postId]||[]).filter(x=>x!==rival);
  postOccupants[postId].push('PLAYER');
+ if(rival)postOccupants[oldPost].push(rival);
  activePostId=postId;
+ if(tournamentRoundActive&&tournament){
+  tournament.lastPlayerPost=postId;
+  tournament.currentPosts=tournament.currentPosts||{};
+  tournament.currentPosts.PLAYER=postId;
+  if(rival)tournament.currentPosts[rival]=oldPost;
+  saveTournament();
+ }
+ const swappedAi=rival?activeAI.find(ai=>ai.userData.name===rival):null;
+ if(swappedAi){swappedAi.userData.currentTarget=null;swappedAi.userData.targetSince=0;}
  yaw=targetYaw=facingYaw(postId);
  pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:0.02;
  syncEntitiesToPosts();
- say('POSTO '+postId+' ATIVO');
+ updateHUD();
+ say(rival?('TROCASTE COM '+rival.toUpperCase()+' · AGORA POSTO '+postId):('POSTO '+postId+' ATIVO'),1500);
 }
 
 function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:242;} // Penedo v51: vale longe, mira telescopica
@@ -5351,12 +5393,16 @@ function renderPostsUI(){
   const pid=Number(btn.dataset.post);
   const cnt=getPostCount(pid);
   btn.classList.toggle('active',pid===activePostId);
-  btn.classList.toggle('full',cnt>=maxPerPost() && pid!==activePostId);
-  btn.title='Posto '+pid+' ('+cnt+'/'+maxPerPost()+' caçadores)';
+  const occ=(postOccupants[pid]||[])[0];
+  btn.classList.toggle('full',cnt>=maxPerPost() && pid!==activePostId && !canSwapPostNow());
+  btn.title=pid===activePostId?('Posto '+pid+' (tu)'):occ?('Posto '+pid+' ('+occ+') — tocar para trocar'):('Posto '+pid+' livre — tocar para mudar');
  });
  const curCnt=getPostCount(activePostId);
  postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+maxPerPost()+' caçadores aqui';
- const pt=document.getElementById('postsTitle');if(pt)pt.textContent=tournamentRoundActive?'POSTOS DO TORNEIO (1/POSTO)':'POSTOS SORTEADOS (1 CAÇADOR/POSTO)';
+ const pt=document.getElementById('postsTitle');
+ if(pt)pt.textContent=tournamentRoundActive&&tournament
+  ?(tournament.round>=2?'🎲 POSTOS SORTEADOS · TOCA PARA TROCAR':'🎲 POSTO SORTEADO · TROCA NA RONDA 2')
+  :'🎲 POSTOS SORTEADOS · TOCA PARA TROCAR';
 }
 
 function updateHUD(){
@@ -5676,11 +5722,11 @@ function beginTournamentRound(){
  resetRound();
  overlay.style.display='none';
  startCountdown(3);
- say('🏆 TORNEIO · RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[currentMap].toUpperCase()+' · ÚLTIMO SAI',2200);
+ say('🏆 TORNEIO · RONDA '+tournament.round+'/7 · 🎲 POSTO '+activePostId+' SORTEADO'+(tournament.round>=2?' · TOCA NUM POSTO PARA TROCAR':''),2400);
 }
 function newTournament(){
  tournament={round:1,phase:'ready',alive:['PLAYER'].concat(AI_ORDER.map(a=>a.userData.name)),
-  eliminated:[],history:[],winner:null,lastEliminated:null,lastStandings:null};
+  eliminated:[],history:[],winner:null,lastEliminated:null,lastStandings:null,lastPlayerPost:0,currentPosts:{}};
  saveTournament();renderTournamentUI();beginTournamentRound();
 }
 function handleTournamentRoundEnd(standings){
@@ -6072,13 +6118,18 @@ function resetRound(){
   postOccupants[online.oppPost].push(online.opponentName||'Adversário');
   activePostId=online.myPost;
  }else if(tournamentRoundActive&&tournament){
-  // postos sempre cheios ao arranque (8) e a rodar: cada cacador
-  // avanca um posto por ronda; 1 por posto, sem trocas durante a ronda
-  tournament.alive.forEach((id,idx)=>{
-   const pid=((idx+(tournament.round-1))%8)+1;
-   postOccupants[pid].push(id);
-   if(id==='PLAYER')activePostId=pid;
+  // v58: sorteio novo em cada ronda entre os vivos (postos vagos
+  // ficam livres para troca a partir da ronda 2); jogador nao
+  // repete o posto anterior se houver alternativa.
+  const draw=drawTournamentRoundPosts(tournament.alive,tournament.lastPlayerPost||0);
+  activePostId=draw.playerPost;
+  tournament.lastPlayerPost=draw.playerPost;
+  tournament.currentPosts={};
+  draw.assignments.forEach(a=>{
+   postOccupants[a.post].push(a.id);
+   tournament.currentPosts[a.id]=a.post;
   });
+  saveTournament();
  }else if(isCompetitive){
   // Modo livre: 8 cacadores, todos os postos sorteados em cada ronda.
   const draw=drawFreeRoundPosts(activeAI);
