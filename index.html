@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0d1714">
+<meta name="theme-color" content="#0b1511">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest?v=64">
+<link rel="icon" href="icon-v64.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-v64.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
 <style>
 :root{
@@ -710,31 +711,8 @@ if(typeof THREE==='undefined'){
  return;
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
-function buildAppIcon(size=192){
- const c=document.createElement('canvas');c.width=c.height=size;
- const ctx=c.getContext('2d');
- const g=ctx.createLinearGradient(0,0,0,size);
- g.addColorStop(0,'#173327');
- g.addColorStop(1,'#09120e');
- ctx.fillStyle=g;
- ctx.fillRect(0,0,size,size);
- ctx.strokeStyle='rgba(239,185,76,0.55)';
- ctx.lineWidth=6;
- ctx.strokeRect(10,10,size-20,size-20);
- const u=size/16;
- ctx.fillStyle='#594c43';ctx.fillRect(u*1.5,u*10.5,u*5,u*4);
- ctx.fillStyle='#1d422f';ctx.fillRect(u*6.5,u*11.5,u*8,u*3);
- ctx.fillStyle='#2a758a';ctx.fillRect(u*8.5,u*9.5,u*6,u*2.2);
- ctx.fillStyle='#7d5630';ctx.fillRect(u*4,u*7.2,u*5.5,u*2.4);
- ctx.fillStyle='#147553';ctx.fillRect(u*8.4,u*3.6,u*3.2,u*2.8);
- ctx.fillStyle='#efb94c';ctx.fillRect(u*11.6,u*4.6,u*2.4,u*1.2);
- return c.toDataURL('image/png');
-}
-try{
- const icon=buildAppIcon(192);
- const link=document.createElement('link');link.rel='icon';link.type='image/png';link.href=icon;document.head.appendChild(link);
- const appleLink=document.createElement('link');appleLink.rel='apple-touch-icon';appleLink.href=icon;document.head.appendChild(appleLink);
-}catch(_){}
+// v64: icone adulto estatico versionado (manifest + links no head);
+// o icone dinamico antigo competia com o do manifest no Android.
 
 let deferredPrompt=null;
 const installBtn=document.getElementById('install');
@@ -4017,7 +3995,7 @@ function finishClayTraining(){
 // ficam visiveis pouco tempo e desaparecem. Pontos por rapidez de
 // reacao e precisao ao centro.
 // trainingMode declarado junto aos postos de skeet (postDefs usa-o).
-const POPUP_TOTAL=20,POPUP_SECONDS=60;
+const POPUP_TOTAL=20,POPUP_SECONDS=60,POPUP_AMMO=30;
 const popupState={launched:0,hit:0,nextAt:0,finished:false};
 function popupWindowFor(n){return Math.max(1350,2600-n*62);} // cada vez menos tempo
 function launchPopup(){
@@ -4181,8 +4159,8 @@ function seedPedraFlocks(){
  spawnBirdInSector(SECTORS[0],FORBIDDEN_TYPES.pombo,0.35,0.5);
 }
 
-// --- MAPA 2 (HERDADE DO MONTE BRANCO - 36 COELHOS FINITOS + TOUPEIRA PROTEGIDA) ---
-const MONTE_TOTAL_RABBITS=36;
+// --- MAPA 2 (HERDADE DO MONTE BRANCO - COELHOS FINITOS + TOUPEIRA PROTEGIDA) ---
+const MONTE_TOTAL_RABBITS=60; // v64: 8 cacadores esgotavam os 36 a meio da ronda (tecto visivel continua 7)
 let remainingRabbitsPool=MONTE_TOTAL_RABBITS;
 
 // v49: tempo escondido na cova variado por coelho (pedido do Claudio:
@@ -4498,7 +4476,7 @@ function stepMonteBrancoEntities(dt,gnow){
 // do fundo a noroeste (-128,-150), a caminhar para as clareiras.
 // Nenhum animal entra, foge ou volta pelo sul (encosta dos postos).
 const PENEDO_EXIT={x:175,z:-126};
-const PENEDO_TOTAL=34; // v53: populacao finita menor (vale menos cheio)
+const PENEDO_TOTAL=52; // v64: reserva para 8 cacadores/120s (tecto visivel continua 9, vale nao enche)
 const PENEDO_MAX_VISIBLE=9; // tecto de animais simultaneos no vale
 let penedoPoolLeft=PENEDO_TOTAL;
 const PENEDO_ENTRY={x:-60,z:-144};
@@ -7196,7 +7174,7 @@ function resetRound(){
  timeLeft=getRoundSecondsForMap();
  playerScore=0;
  clipAmmo=CLIP_SIZE;
- reserveAmmo=currentMap==='treino'?CLAY_AMMO-CLIP_SIZE:TOTAL_AMMO_LIMIT-CLIP_SIZE;
+ reserveAmmo=currentMap==='treino'?((trainingMode==='popup'?POPUP_AMMO:CLAY_AMMO)-CLIP_SIZE):TOTAL_AMMO_LIMIT-CLIP_SIZE;
  reloading=false;
  setZoomState(false);
  playerAimBlockedUntil=0;
@@ -7325,7 +7303,7 @@ document.getElementById('play').onclick=()=>{
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
- else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · 36 COELHOS',2200);
+ else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
 };
 
 setInterval(()=>{

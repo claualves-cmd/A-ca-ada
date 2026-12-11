@@ -1,13 +1,29 @@
 {
-  "name": "PATU'S — Caça Voxel 3D",
+  "name": "PATU'S — Clube de Caça",
   "short_name": "PATU'S",
-  "description": "Jogo de caça voxel 3D de Klaus Alves",
+  "description": "Clube de caça PATU'S: 8 caçadores, 8 postos, torneio de eliminação e campo de tiro.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#0d1714",
-  "theme_color": "#0d1714",
-  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+  "orientation": "portrait",
+  "background_color": "#0b1511",
+  "theme_color": "#0b1511",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-v64.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-v64-maskable.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
 }
