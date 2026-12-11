@@ -813,10 +813,10 @@ const monteMats={
  bark:new THREE.MeshStandardMaterial({color:0x7a4b32,roughness:.97,flatShading:true}),         // cortica
  barkPine:new THREE.MeshStandardMaterial({color:0x6e452a,roughness:.96,flatShading:true}),
  barkBirch:new THREE.MeshStandardMaterial({color:0x9a7a5c,roughness:.94,flatShading:true}),
- grassBlade:new THREE.MeshStandardMaterial({color:0x8f7326,roughness:.94,flatShading:true}),   // erva seca escura
- flowerRed:new THREE.MeshStandardMaterial({color:0xc94f43,roughness:.75,flatShading:true}),
- flowerGold:new THREE.MeshStandardMaterial({color:0xe8c84a,roughness:.75,flatShading:true}),
- flowerHeather:new THREE.MeshStandardMaterial({color:0x9a6aa8,roughness:.78,flatShading:true}),
+ grassBlade:new THREE.MeshStandardMaterial({color:0x5c7f2e,roughness:.94,flatShading:true}),   // erva seca escura
+ flowerRed:new THREE.MeshStandardMaterial({color:0xf0e8d2,roughness:.75,flatShading:true}),
+ flowerGold:new THREE.MeshStandardMaterial({color:0xd9b84a,roughness:.75,flatShading:true}),
+ flowerHeather:new THREE.MeshStandardMaterial({color:0x8a6a9e,roughness:.78,flatShading:true}),
  whiteWall:new THREE.MeshStandardMaterial({color:0xf3ead8,roughness:.92,flatShading:true}),    // monte caiado
  blueTrim:new THREE.MeshStandardMaterial({color:0x2e5f8a,roughness:.88,flatShading:true}),     // faixa azul alentejana
  roof:new THREE.MeshStandardMaterial({color:0xa85a38,roughness:.94,flatShading:true}),         // telha
@@ -841,10 +841,10 @@ const monteSky=new THREE.Mesh(new THREE.SphereGeometry(430,28,16),new THREE.Shad
  fragmentShader:[
   'varying vec3 vP;uniform vec3 sunDir;',
   'void main(){vec3 d=normalize(vP);float h=d.y;',
-  ' vec3 top=vec3(.30,.48,.66);vec3 mid=vec3(.92,.68,.50);vec3 hor=vec3(1.0,.66,.36);',
+  ' vec3 top=vec3(.32,.50,.68);vec3 mid=vec3(.86,.72,.56);vec3 hor=vec3(.97,.73,.48);',
   ' vec3 c=h>0.18?mix(mid,top,smoothstep(.18,.70,h)):mix(hor,mid,smoothstep(-.04,.18,h));',
   ' float s=max(dot(d,sunDir),0.0);',
-  ' c+=vec3(1.0,.58,.24)*pow(s,16.0)*0.55;',
+  ' c+=vec3(1.0,.62,.30)*pow(s,16.0)*0.42;',
   ' c+=vec3(1.0,.80,.48)*pow(s,220.0)*1.1;',
   ' gl_FragColor=vec4(c,1.0);}'
  ].join('')
@@ -852,8 +852,8 @@ const monteSky=new THREE.Mesh(new THREE.SphereGeometry(430,28,16),new THREE.Shad
 monteAtmo.add(monteSky);
 buildFacetedClouds(monteAtmo,44044,520,420,52,0xfff3df,0xffd9ae);
 const monteRidges=new THREE.Group();
-buildRidgeRing(208,13,46,4401,0x6d7046,0xa08a62,monteRidges); // colinas secas perto
-buildRidgeRing(262,26,78,4502,0x7d7a68,0xb4a58e,monteRidges); // serra longe, com fog
+buildRidgeRing(208,13,46,4401,0x5f7040,0x8a9a68,monteRidges); // colinas verdes perto
+buildRidgeRing(262,26,78,4502,0x6d7a62,0xa8b096,monteRidges); // serra longe, com fog
 monteAtmo.add(monteRidges);
 function applyMapAtmosphere(){
  const pedra=(typeof currentMap!=='undefined'&&currentMap==='pedra');
@@ -866,9 +866,9 @@ function applyMapAtmosphere(){
   scene.fog.color.setHex(0xe8a06b);scene.fog.near=170;scene.fog.far=620;
   scene.background.setHex(0xf2b47e);
  }else if(monte){
-  renderer.toneMappingExposure=1.0; // prado seco nao estoura p/ branco
-  scene.fog.color.setHex(0xd9904f);scene.fog.near=150;scene.fog.far=520;
-  scene.background.setHex(0xe8a862);
+  renderer.toneMappingExposure=1.06; // luz quente sem lavar o prado p/ laranja
+  scene.fog.color.setHex(0xdcc39a);scene.fog.near=150;scene.fog.far=520;
+  scene.background.setHex(0xe6c493);
  }else{
   renderer.toneMappingExposure=1.18;
   scene.fog.color.setHex(0xf0b183);scene.fog.near=190;scene.fog.far=680;
@@ -1212,7 +1212,29 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
   }
  }
 
- function addTuft(x,z,variant=0){
+ function addTuft(x,z,variant=0,clustered=false){
+  if(clustered){
+   // Monte v48: tufo de erva facetada + flores campestres pequenas
+   // agrupadas (amarelo/branco/roxo discreto), sem cones-bola em fila.
+   const rng=seededRng(hashSeed(x,z,variant*17+31));
+   const blades=6+Math.floor(rng()*4);
+   for(let b=0;b<blades;b++){
+    const a=rng()*Math.PI*2, d=rng()*0.42, h=0.34+rng()*0.3;
+    pushBox('grassBlade',x+Math.cos(a)*d,h*0.5,z+Math.sin(a)*d,
+     0.16+rng()*0.08,h,0.16+rng()*0.08,
+     [0xffffff,0xe8f2c8,0xd8e8b0,0xf2ecc0][Math.floor(rng()*4)],false,rng()*3,'cone',
+     (rng()-0.5)*0.55,(rng()-0.5)*0.55);
+   }
+   if(variant>0){
+    const fm=['flowerRed','flowerGold','flowerHeather'][variant-1];
+    const blooms=2+Math.floor(rng()*3);
+    for(let b=0;b<blooms;b++){
+     const a=rng()*Math.PI*2, d=0.12+rng()*0.4, h=0.34+rng()*0.26;
+     pushBox(fm,x+Math.cos(a)*d,h,z+Math.sin(a)*d,0.15,0.11,0.15,0xffffff,false,rng()*3,'ico');
+    }
+   }
+   return;
+  }
   const blade=rounded?'cone':'box', bloom=rounded?'ico':'box', bw=rounded?0.3:0.22, fw=rounded?0.3:0.24;
   if(variant===0){
    pushBox('grassBlade',x,0.3,z,bw,0.62,bw,0xffffff,false,0,blade);
@@ -1451,22 +1473,27 @@ function buildMonteTerrain(targetGroup){
  }
  const at=(gx,gz)=>verts[gz*(SEG+1)+gx];
  const pos=[],col=[];
- // v45: dourado seco saturado e escuro (antes lavava para branco
- // com luz quente + exposicao); manchas oliveira/terra bem marcadas.
- const cDry=new THREE.Color(0x9c742a), cDryLight=new THREE.Color(0xb98c34),
-       cStraw=new THREE.Color(0xcfa344), cOlive=new THREE.Color(0x66702f),
-       cDirt=new THREE.Color(0x7a5632), cTrail=new THREE.Color(0x8f6a38),
-       cHill=new THREE.Color(0x5d6830), cRock=new THREE.Color(0x6b563c),
+ // v48: prado verde seco alentejano (primavera, fim de tarde) — verde-
+ // amarelo dominante, manchas verdes largas; terra so em caminho
+ // estreito, junto as covas e no terreiro da casa. Nada de deserto.
+ const cDry=new THREE.Color(0x4f7a33), cDryLight=new THREE.Color(0x6f9a3e),
+       cStraw=new THREE.Color(0xa3a64c), cOlive=new THREE.Color(0x3f662c),
+       cDirt=new THREE.Color(0x7a5632), cTrail=new THREE.Color(0x8a6a40),
+       cHill=new THREE.Color(0x4c6b34), cRock=new THREE.Color(0x6f6558),
        tmp=new THREE.Color();
  function faceColor(cx,cy,cz,slope){
   const patch=0.5+0.5*Math.sin(cx*0.023+1.4)*Math.cos(cz*0.021-0.7)
              +0.22*Math.sin(cx*0.055+0.6)*Math.sin(cz*0.049);
-  tmp.copy(cDry).lerp(patch>0.62?cStraw:cDryLight,Math.min(1,Math.abs(patch-0.5)*1.8));
-  if(patch<0.38)tmp.lerp(cOlive,pedraSmooth01((0.38-patch)/0.38)*0.72); // manchas oliveira
+  tmp.copy(cDry).lerp(patch>0.78?cStraw:cDryLight,Math.min(1,Math.abs(patch-0.5)*1.7));
+  if(patch<0.42)tmp.lerp(cOlive,pedraSmooth01((0.42-patch)/0.42)*0.78); // manchas verdes largas
   const trail=Math.abs(Math.sin(cx*0.045)*18-cz);
-  if(trail<3.4&&Math.hypot(cx,cz)<60)tmp.lerp(cTrail,pedraSmooth01((3.4-trail)/3.4)*0.8);
+  if(trail<2.1&&Math.hypot(cx,cz)<60)tmp.lerp(cTrail,pedraSmooth01((2.1-trail)/2.1)*0.75); // caminho estreito
+  for(const bc of [[-30,10],[-8,18],[14,14],[30,4],[-26,-10],[-4,-2],[16,-12],[30,-20],[2,-20]]){
+   const dB=Math.hypot(cx-bc[0],cz-bc[1]);
+   if(dB<3.2)tmp.lerp(cDirt,pedraSmooth01((3.2-dB)/3.2)*0.55);          // terra junto as covas
+  }
   const dHouse=Math.hypot(cx,cz+48);
-  if(dHouse<13)tmp.lerp(cDirt,pedraSmooth01((13-dHouse)/13)*0.65);      // terra batida da casa
+  if(dHouse<9)tmp.lerp(cDirt,pedraSmooth01((9-dHouse)/9)*0.5);           // terreiro da casa
   if(cy>2.5)tmp.lerp(cHill,pedraSmooth01((cy-2.5)/7)*0.75);             // colinas
   if(cy>9)tmp.lerp(cRock,pedraSmooth01((cy-9)/7)*0.65);
   if(slope>0.30)tmp.lerp(cRock,Math.min(1,(slope-0.30)*2.0));
@@ -2276,17 +2303,21 @@ monteHouse.position.set(0,0,-48);
 }
 worldMonteBranco.add(monteHouse);
 
-// Muro baixo caiado em frente a casa, topo arredondado facetado (instanciado).
+// Muro caiado baixo do terreiro (v48): encostado a casa (z=-41.5,
+// atras do posto 3), altura ~0.9 com remate de telha e portao central
+// aberto. Antes ficava a z=-26 e atravessava a vista do posto 3 como
+// parede branca em primeiro plano — bug apontado pelo Claudio.
 {
  const dummy=new THREE.Object3D();
- const segs=new THREE.InstancedMesh(new THREE.BoxGeometry(3.8,1.0,0.85),monteMats.whiteWall,11);
- const caps=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.46,0.46,3.8,7),monteMats.whiteWall,11);
- for(let i=-5;i<=5;i++){
-  dummy.rotation.set(0,0,0);dummy.position.set(i*4.2,0.5,-26);dummy.updateMatrix();
-  segs.setMatrixAt(i+5,dummy.matrix);
-  dummy.rotation.set(0,0,Math.PI/2);dummy.position.set(i*4.2,1.02,-26);dummy.updateMatrix();
-  caps.setMatrixAt(i+5,dummy.matrix);
- }
+ const wallXs=[-21,-16.8,-12.6,-8.4,8.4,12.6,16.8,21];
+ const segs=new THREE.InstancedMesh(new THREE.BoxGeometry(3.8,0.62,0.7),monteMats.whiteWall,wallXs.length);
+ const caps=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.30,0.30,3.8,7),monteMats.roof,wallXs.length);
+ wallXs.forEach((wx,i)=>{
+  dummy.rotation.set(0,0,0);dummy.position.set(wx,0.31,-41.5);dummy.updateMatrix();
+  segs.setMatrixAt(i,dummy.matrix);
+  dummy.rotation.set(0,0,Math.PI/2);dummy.position.set(wx,0.64,-41.5);dummy.updateMatrix();
+  caps.setMatrixAt(i,dummy.matrix);
+ });
  segs.castShadow=segs.receiveShadow=true;caps.castShadow=caps.receiveShadow=true;
  segs.instanceMatrix.needsUpdate=true;caps.instanceMatrix.needsUpdate=true;
  worldMonteBranco.add(segs);worldMonteBranco.add(caps);
@@ -2397,12 +2428,12 @@ const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
   batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
   batchMonte.addTree(pt.x,pt.z,0.95+rngM()*0.85,i+7,1); // sobreiro/oliveira
  });
- for(let i=0;i<520;i++){
+ for(let i=0;i<460;i++){
   const x=-58+rngM()*116, z=-44+rngM()*92;
   if(BURROWS.some(b=>Math.hypot(b.x-x,b.z-z)<2.8))continue;
   if(MONTE_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<6))continue;
   batchMonte.setGroundY(monteTerrainHeight(x,z));
-  batchMonte.addTuft(x,z,Math.floor(rngM()*4));
+  batchMonte.addTuft(x,z,Math.floor(rngM()*4),true); // tufos agrupados naturais
  }
  naturalScatter(340,14,112,3305,0.7).forEach((pt,i)=>{
   const nearPost=MONTE_POSTS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<9);
