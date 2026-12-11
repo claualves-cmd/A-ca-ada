@@ -855,12 +855,61 @@ const monteRidges=new THREE.Group();
 buildRidgeRing(208,13,46,4401,0x5f7040,0x8a9a68,monteRidges); // colinas verdes perto
 buildRidgeRing(262,26,78,4502,0x6d7a62,0xa8b096,monteRidges); // serra longe, com fog
 monteAtmo.add(monteRidges);
+
+// ===== LOW-POLY PENEDO FURADO (v51): serra de granito e pinheiro =====
+const penedoMats={
+ leafPine:new THREE.MeshStandardMaterial({color:0x1f4d2e,roughness:.94,flatShading:true}),
+ leafOak:new THREE.MeshStandardMaterial({color:0x3d6b2f,roughness:.94,flatShading:true}),
+ leafOlive:new THREE.MeshStandardMaterial({color:0x5d7d3a,roughness:.94,flatShading:true}),
+ leafBirch:new THREE.MeshStandardMaterial({color:0xc9a83e,roughness:.92,flatShading:true}),
+ leafAutumn:new THREE.MeshStandardMaterial({color:0xb35c26,roughness:.92,flatShading:true}),
+ bark:new THREE.MeshStandardMaterial({color:0x5c3d24,roughness:.96,flatShading:true}),
+ barkPine:new THREE.MeshStandardMaterial({color:0x6b4026,roughness:.96,flatShading:true}),
+ barkBirch:new THREE.MeshStandardMaterial({color:0xd8d2c2,roughness:.92,flatShading:true}),
+ grassBlade:new THREE.MeshStandardMaterial({color:0x4d7a34,roughness:.94,flatShading:true}),
+ flowerRed:new THREE.MeshStandardMaterial({color:0xd8e4ee,roughness:.75,flatShading:true}),
+ flowerGold:new THREE.MeshStandardMaterial({color:0xe3c04a,roughness:.75,flatShading:true}),
+ flowerHeather:new THREE.MeshStandardMaterial({color:0x8a5aa8,roughness:.78,flatShading:true}),
+ granite:new THREE.MeshStandardMaterial({color:0x7d7a72,roughness:.97,flatShading:true}),
+ graniteDark:new THREE.MeshStandardMaterial({color:0x5d5a52,roughness:.98,flatShading:true}),
+ graniteWarm:new THREE.MeshStandardMaterial({color:0x8d7c66,roughness:.97,flatShading:true}),
+ postWood:new THREE.MeshStandardMaterial({color:0x54381e,roughness:.95,flatShading:true}),
+ postMoss:new THREE.MeshStandardMaterial({color:0x3f6030,roughness:.95,flatShading:true}),
+ roof:new THREE.MeshStandardMaterial({color:0x453122,roughness:.94,flatShading:true}),
+ stone:new THREE.MeshStandardMaterial({color:0x6e6a60,roughness:.97,flatShading:true}),
+ windowGlow:new THREE.MeshStandardMaterial({color:0xffcf66,emissive:0xff9d2e,emissiveIntensity:.85,roughness:.45,flatShading:true}),
+ terrain:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.97,flatShading:true})
+};
+const penedoAtmo=new THREE.Group();
+const penedoSky=new THREE.Mesh(new THREE.SphereGeometry(460,28,16),new THREE.ShaderMaterial({
+ side:THREE.BackSide,depthWrite:false,fog:false,
+ uniforms:{sunDir:{value:new THREE.Vector3(-0.58,0.22,-0.66).normalize()}},
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:[
+  'varying vec3 vP;uniform vec3 sunDir;',
+  'void main(){vec3 d=normalize(vP);float h=d.y;',
+  ' vec3 top=vec3(.20,.40,.60);vec3 mid=vec3(.72,.62,.55);vec3 hor=vec3(.98,.66,.38);',
+  ' vec3 c=h>0.20?mix(mid,top,smoothstep(.20,.72,h)):mix(hor,mid,smoothstep(-.04,.20,h));',
+  ' float s=max(dot(d,sunDir),0.0);',
+  ' c+=vec3(1.0,.58,.26)*pow(s,16.0)*0.45;',
+  ' c+=vec3(1.0,.80,.48)*pow(s,220.0)*1.1;',
+  ' gl_FragColor=vec4(c,1.0);}'
+ ].join('')
+}));
+penedoAtmo.add(penedoSky);
+buildFacetedClouds(penedoAtmo,55055,620,520,66,0xfff4e2,0xffdcb4);
+const penedoRidges=new THREE.Group();
+buildRidgeRing(330,26,92,5501,0x35523e,0x7d8f96,penedoRidges);
+buildRidgeRing(410,44,138,5602,0x4d6274,0xa4b2c2,penedoRidges);
+penedoAtmo.add(penedoRidges);
 function applyMapAtmosphere(){
  const pedra=(typeof currentMap!=='undefined'&&currentMap==='pedra');
  const monte=(typeof currentMap!=='undefined'&&currentMap==='montebranco');
- legacyAtmo.visible=!pedra&&!monte;
+ const penedo=(typeof currentMap!=='undefined'&&currentMap==='penedofurado');
+ legacyAtmo.visible=!pedra&&!monte&&!penedo;
  pedraAtmo.visible=pedra;
  monteAtmo.visible=monte;
+ penedoAtmo.visible=penedo;
  if(pedra){
   renderer.toneMappingExposure=1.18;
   scene.fog.color.setHex(0xe8a06b);scene.fog.near=170;scene.fog.far=620;
@@ -869,6 +918,10 @@ function applyMapAtmosphere(){
   renderer.toneMappingExposure=1.06; // luz quente sem lavar o prado p/ laranja
   scene.fog.color.setHex(0xdcc39a);scene.fog.near=150;scene.fog.far=520;
   scene.background.setHex(0xe6c493);
+ }else if(penedo){
+  renderer.toneMappingExposure=1.08; // fim de tarde na serra, sem lavar
+  scene.fog.color.setHex(0xe4b183);scene.fog.near=230;scene.fog.far=760;
+  scene.background.setHex(0xeab98c);
  }else{
   renderer.toneMappingExposure=1.18;
   scene.fog.color.setHex(0xf0b183);scene.fog.near=190;scene.fog.far=680;
@@ -876,6 +929,7 @@ function applyMapAtmosphere(){
  }
  document.body.classList.toggle('pedra-lowpoly',pedra);
  document.body.classList.toggle('monte-lowpoly',monte);
+ document.body.classList.toggle('penedo-lowpoly',penedo);
 }
 
 
@@ -1106,7 +1160,7 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
      0.22*wS,0.9*hS,0.22*wS,0xf2e8dc,true,ba);
    }
   }
-  if(scale>=1.25)TREE_OCCLUDERS.push({x,z,r:(rounded?2.05:1.45)*wS,h:6.4*hS,group:targetGroup});
+  if(scale>=1.25)TREE_OCCLUDERS.push({x,z,r:(rounded?2.05:1.45)*wS,h:6.4*hS,gy:groundY,group:targetGroup});
   if(rounded){
    // ===== Pedra Ferida: formas arredondadas facetadas (tentativa low-poly) =====
    if(species===0){
@@ -1353,6 +1407,7 @@ scene.add(worldTreino);
 scene.add(worldPedra);
 worldPedra.add(pedraAtmo);
 worldMonteBranco.add(monteAtmo);
+worldPenedoFurado.add(penedoAtmo);
 scene.add(worldMonteBranco);
 scene.add(worldPenedoFurado);
 worldTreino.visible=false;
@@ -1366,12 +1421,15 @@ const POST_DEFS=[
  {id:4,pos:new THREE.Vector3(44,2.2,-16)},
  {id:5,pos:new THREE.Vector3(36,2.2,32)}
 ];
+// v51 Penedo refeito (imagem do Claudio): 5 postos lado a lado numa
+// encosta a sul (z=72), uma so frente de caca para norte: vale e
+// floresta longe em frente, nada de floresta atras nem dos dois lados.
 const PENEDO_POSTS=[
- {id:1,pos:new THREE.Vector3(-52,16,48)},
- {id:2,pos:new THREE.Vector3(-26,17,52)},
- {id:3,pos:new THREE.Vector3(0,18,54)},
- {id:4,pos:new THREE.Vector3(26,17,52)},
- {id:5,pos:new THREE.Vector3(52,16,48)}
+ {id:1,pos:new THREE.Vector3(-64,26,72)},
+ {id:2,pos:new THREE.Vector3(-32,26,72)},
+ {id:3,pos:new THREE.Vector3(0,26,72)},
+ {id:4,pos:new THREE.Vector3(32,26,72)},
+ {id:5,pos:new THREE.Vector3(64,26,72)}
 ];
 const PEDRA_POSTS=POST_DEFS.map(p=>({id:p.id,pos:new THREE.Vector3(p.pos.x*2,p.pos.y,p.pos.z*2)}));
 // v46: posto 3 do Monte aproximado do campo de covas (antes atras da
@@ -1456,6 +1514,95 @@ function monteTerrainHeight(wx,wz){
  const valleyWave=0.5+0.5*Math.sin(wx*0.042)*Math.cos(wz*0.042);
  return t*((6+valleyWave*10)+Math.sin(wx*0.055+wz*0.04)*2.2)
       + t*Math.sin(wx*0.03)*Math.cos(wz*0.03)*0.7;
+}
+
+// Altura do terreno do Penedo Furado v51: uma so frente de caca.
+// Sul (z>0): encosta dos postos, a subir para tras deles (sem floresta).
+// Centro/norte: vale de pastagem longe (z -60..-130) e encosta florestada
+// ao fundo (z<-150). Boca de fuga a nordeste (x>110, z -150..-100):
+// vale aberto por onde a manada desaparece, sem parede a devolver animais.
+function penedoTerrainHeight(wx,wz){
+ let h=Math.sin(wx*0.03)*Math.cos(wz*0.028)*0.55
+      +Math.sin(wx*0.011+2.2)*Math.cos(wz*0.013)*0.45; // ondulacao do vale
+ // encosta dos postos: sobe de z=-45 (vale) ate z=72 (postos, ~24)
+ if(wz>-45)h+=pedraSmooth01((wz+45)/117)*24;
+ if(wz>72)h+=pedraSmooth01((wz-72)/58)*15;            // serra atras dos postos
+ // fundo do vale: encosta florestada a norte
+ if(wz<-150)h+=pedraSmooth01((-wz-150)/80)*30;
+ // paredes laterais do vale (oeste forte; este com a boca de fuga aberta)
+ const mouth=pedraSmooth01((wz+158)/22)*(1-pedraSmooth01((wz+98)/22)); // 1 na faixa da boca
+ if(wx<-125)h+=pedraSmooth01((-wx-125)/85)*26;
+ if(wx>125)h+=pedraSmooth01((wx-125)/85)*26*(1-mouth*0.92);
+ // clareiras planas nos 5 postos
+ for(const pp of PENEDO_POSTS){
+  const d=Math.hypot(wx-pp.pos.x,wz-pp.pos.z);
+  if(d<10){
+   const t=pedraSmooth01((d-4.5)/5.5);
+   h=24.6+(h-24.6)*t;
+  }
+ }
+ return h;
+}
+PENEDO_POSTS.forEach(pp=>{pp.pos.y=penedoTerrainHeight(pp.pos.x,pp.pos.z)+2.2;});
+// Terreno low-poly facetado do Penedo: malha unica retangular
+// (x -215..215, z -235..135), cor por faceta: prado do vale em manchas,
+// encosta verde-escura, granito nos declives e na crista.
+function buildPenedoTerrain(targetGroup){
+ const X0=-215,X1=215,Z0=-235,Z1=135,SEG_X=108,SEG_Z=94;
+ const STEP_X=(X1-X0)/SEG_X, STEP_Z=(Z1-Z0)/SEG_Z;
+ const rng=seededRng(55055);
+ const verts=[];
+ for(let gz=0;gz<=SEG_Z;gz++){
+  for(let gx=0;gx<=SEG_X;gx++){
+   let x=X0+gx*STEP_X, z=Z0+gz*STEP_Z;
+   if(gx>0&&gx<SEG_X&&gz>0&&gz<SEG_Z){x+=(rng()-0.5)*STEP_X*0.6;z+=(rng()-0.5)*STEP_Z*0.6;}
+   verts.push([x,penedoTerrainHeight(x,z),z]);
+  }
+ }
+ const at=(gx,gz)=>verts[gz*(SEG_X+1)+gx];
+ const pos=[],col=[];
+ const cMeadow=new THREE.Color(0x4d7f33), cMeadowLight=new THREE.Color(0x64963e),
+       cDry=new THREE.Color(0x7f9c46), cForestFloor=new THREE.Color(0x33542a),
+       cSlope=new THREE.Color(0x406631), cGranite=new THREE.Color(0x7d7a72),
+       cGraniteDark=new THREE.Color(0x5d5a52), cDirt=new THREE.Color(0x7a5c38),
+       tmp=new THREE.Color();
+ function faceColor(cx,cy,cz,slope){
+  const patch=0.5+0.5*Math.sin(cx*0.02+0.8)*Math.cos(cz*0.018-1.1)
+             +0.22*Math.sin(cx*0.05)*Math.sin(cz*0.045+0.5);
+  tmp.copy(cMeadow).lerp(patch>0.62?cDry:cMeadowLight,Math.min(1,Math.abs(patch-0.5)*1.7));
+  if(cz<-128)tmp.lerp(cForestFloor,pedraSmooth01((-cz-128)/40)*0.8);   // chao da floresta ao fundo
+  if(cz>-45)tmp.lerp(cSlope,pedraSmooth01((cz+45)/70)*0.72);            // encosta dos postos
+  // trilho de terra a atravessar o vale ate a boca de fuga
+  const trail=Math.abs(cz-(-104+Math.sin(cx*0.02)*10));
+  if(trail<2.4&&cx>-130&&cx<190)tmp.lerp(cDirt,pedraSmooth01((2.4-trail)/2.4)*0.6);
+  if(cy>16)tmp.lerp(cForestFloor,pedraSmooth01((cy-16)/14)*0.55);
+  if(cy>30)tmp.lerp(cGranite,pedraSmooth01((cy-30)/12)*0.75);           // crista de granito
+  if(slope>0.30)tmp.lerp(cGraniteDark,Math.min(1,(slope-0.30)*2.0));   // declive forte = pedra
+  const v=0.88+((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1+1)%1*0.14;
+  return [tmp.r*v,tmp.g*v,tmp.b*v];
+ }
+ function tri(a,b,c){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+  const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const len=Math.hypot(nx,ny,nz)||1; nx/=len;ny/=len;nz/=len;
+  if(ny<0){const t=b;b=c;c=t;ny=-ny;}
+  const slope=1-Math.abs(ny);
+  const fc=faceColor((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3,slope);
+  for(const q of [a,b,c]){pos.push(q[0],q[1],q[2]);col.push(fc[0],fc[1],fc[2]);}
+ }
+ for(let gz=0;gz<SEG_Z;gz++)for(let gx=0;gx<SEG_X;gx++){
+  const a=at(gx,gz),b=at(gx+1,gz),c=at(gx,gz+1),d=at(gx+1,gz+1);
+  if((gx+gz)%2===0){tri(a,c,b);tri(b,c,d);}else{tri(a,c,d);tri(a,d,b);}
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,penedoMats.terrain);
+ mesh.receiveShadow=true;
+ targetGroup.add(mesh);
+ return mesh;
 }
 // Terreno low-poly facetado do Monte: malha unica, vertices com jitter,
 // cor por faceta em manchas largas de prado dourado seco (sem xadrez),
@@ -2451,59 +2598,147 @@ batchMonte.commit();
  worldMonteBranco.traverse(o=>{if(o.isMesh&&swap.has(o.material))o.material=swap.get(o.material);});
 }
 
-// --- MAPA 3: RESERVA DO PENEDO FURADO (VEADOS, CORÇAS, JAVALIS & LOBO) ---
-buildTerrainGrid(worldPenedoFurado,'penedofurado');
-addPostPlatforms(worldPenedoFurado);
+// --- MAPA 3: RESERVA DO PENEDO FURADO v51 (VEADOS LONGE NO VALE) ---
+// Desenho do Claudio: cacadores numa encosta, postos lado a lado, veados
+// la longe na floresta em frente; se fogem, desaparecem pela boca do vale
+// a nordeste. Floresta so a frente/fundo do vale: nada atras dos postos,
+// nada dos dois lados a devolver animais para tras de nos.
+buildPenedoTerrain(worldPenedoFurado);
+addPostPlatforms(worldPenedoFurado,PENEDO_POSTS,penedoTerrainHeight);
 
-const penedoArch=new THREE.Group();
-penedoArch.position.set(-84,0,-88);
-penedoArch.rotation.y=0.5;
-addVoxel(penedoArch,-6.5,5.2,0,6.5,10.4,8.5,mats.rock);
-addVoxel(penedoArch,6.5,5.2,0,6.5,10.4,8.5,mats.rock);
-addVoxel(penedoArch,0,11.6,0,19.5,3.2,8.5,mats.rock);
-addVoxel(penedoArch,-11.5,3.4,1.2,4.5,6.8,6.5,mats.scarRock);
-addVoxel(penedoArch,11.5,3.8,-1.0,4.5,7.6,6.5,mats.scarRock);
-worldPenedoFurado.add(penedoArch);
-
-const forestOutpost=new THREE.Group();
-forestOutpost.position.set(24,0,-36);
-forestOutpost.rotation.y=-0.35;
-addVoxel(forestOutpost,0,1.8,0,6.4,3.6,5.2,mats.postWood);
-addVoxel(forestOutpost,0,3.95,0,7.4,0.45,6.2,mats.roof);
-addVoxel(forestOutpost,0,1.45,2.68,1.1,0.95,0.14,mats.windowGlow,false,false);
-worldPenedoFurado.add(forestOutpost);
-
+// Postos de espera na encosta: plataforma de madeira, parapeto baixo,
+// quatro prumos e telhado — assentes no terreno, sem torres de pedra.
 PENEDO_POSTS.forEach(pd=>{
- const tower=new THREE.Group();tower.position.set(pd.pos.x,0,pd.pos.z);
- addVoxel(tower,0,pd.pos.y/2-1,0,3.4,pd.pos.y,3.4,mats.rock);
- addVoxel(tower,0,pd.pos.y-2.1,0,5.2,0.5,5.2,mats.postWood);
- addVoxel(tower,-2.3,pd.pos.y-1.2,-2.3,0.28,1.8,0.28,mats.postWood);
- addVoxel(tower,2.3,pd.pos.y-1.2,-2.3,0.28,1.8,0.28,mats.postWood);
- addVoxel(tower,0,pd.pos.y+0.4,-1.2,5.6,0.35,3.4,mats.roof);
- worldPenedoFurado.add(tower);
-});
-const batchPenedo=createInstancedFoliageBatch(worldPenedoFurado);
-{
- const rngF=seededRng(4401);
- naturalScatter(225,20,114,4402).forEach((pt,i)=>{
-  const {x,z}=pt;
-  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<13);
-  const nearArch=Math.hypot(x,z+58)<18;
-  const nearOutpost=Math.hypot(x-24,z+36)<8.5;
-  const inValley=z<-38&&z>-122&&Math.abs(x)<92;
-  if(nearPost||nearArch||nearOutpost||inValley)return;
-  // Serra mista: pinheiros altos dominam, outono/carvalho/betula a salpicar
-  const roll=rngF();
-  const sp=roll<0.46?0:roll<0.72?3:roll<0.89?1:2;
-  batchPenedo.addTree(x,z,0.8+rngF()*0.9,i+19,sp);
+ const gy=penedoTerrainHeight(pd.pos.x,pd.pos.z);
+ const g=new THREE.Group();g.position.set(pd.pos.x,gy,pd.pos.z);
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(5.4,0.28,4.6),penedoMats.postWood);
+ deck.position.y=0.32;deck.castShadow=deck.receiveShadow=true;g.add(deck);
+ [[-2.45,-2.0],[2.45,-2.0],[-2.45,2.0],[2.45,2.0]].forEach(([lx,lz])=>{
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.19,1.6,6),penedoMats.postWood);
+  leg.position.set(lx,-0.35,lz);leg.castShadow=true;g.add(leg);
+  const prumo=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.14,2.9,6),penedoMats.postWood);
+  prumo.position.set(lx,1.85,lz);prumo.castShadow=true;g.add(prumo);
  });
- for(let i=0;i<180;i++){
-  const x=-50+rngF()*100, z=-46+rngF()*92;
-  if(Math.hypot(x,z+58)<16)continue;
-  batchPenedo.addTuft(x,z,Math.floor(rngF()*4));
+ const parapet=new THREE.Mesh(new THREE.BoxGeometry(5.4,0.62,0.22),penedoMats.postWood);
+ parapet.position.set(0,0.85,-2.2);parapet.castShadow=parapet.receiveShadow=true;g.add(parapet);
+ [-2.6,2.6].forEach(lx=>{
+  const side=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.62,4.6),penedoMats.postWood);
+  side.position.set(lx,0.85,0);side.castShadow=true;g.add(side);
+ });
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(6.3,0.2,5.5),penedoMats.roof);
+ roof.position.y=3.42;roof.rotation.x=0.10;roof.castShadow=roof.receiveShadow=true;g.add(roof);
+ const ridge=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,6.3,6),penedoMats.postWood);
+ ridge.rotation.z=Math.PI/2;ridge.position.set(0,3.62,0.28);g.add(ridge);
+ worldPenedoFurado.add(g);
+});
+
+// Refugio de pedra no extremo oeste da linha de postos (identidade do
+// mapa, fora das linhas de mira: x=-92, ao lado do posto 1).
+{
+ const gy=penedoTerrainHeight(-92,74);
+ const hut=new THREE.Group();hut.position.set(-92,gy,74);hut.rotation.y=0.18;
+ const walls=new THREE.Mesh(new THREE.BoxGeometry(6.4,3.4,5.2),penedoMats.graniteWarm);
+ walls.position.y=1.7;walls.castShadow=walls.receiveShadow=true;hut.add(walls);
+ [-1,1].forEach(side=>{
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(7.3,0.2,3.4),penedoMats.roof);
+  slab.position.set(0,4.15,side*1.35);slab.rotation.x=side*0.5;
+  slab.castShadow=slab.receiveShadow=true;hut.add(slab);
+ });
+ const win=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.95,0.14),penedoMats.windowGlow);
+ win.position.set(1.4,1.9,-2.64);hut.add(win);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.25,2.3,0.14),penedoMats.postWood);
+ door.position.set(-1.5,1.15,-2.64);hut.add(door);
+ const chim=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.55,1.9,7),penedoMats.granite);
+ chim.position.set(-2.2,4.9,0.8);chim.castShadow=true;hut.add(chim);
+ worldPenedoFurado.add(hut);
+}
+
+// Penedo Furado: arco de granito facetado ao fundo do vale, a noroeste,
+// marco da reserva visto de todos os postos (longe, nao tapa o vale).
+{
+ const ax=-126,az=-172,ay=penedoTerrainHeight(ax,az);
+ const arch=new THREE.Group();arch.position.set(ax,ay-1,az);arch.rotation.y=0.42;
+ const rockGeo=new THREE.IcosahedronGeometry(0.5,0);
+ const rock=(x,y,z,sx,sy,sz,mat,rz=0)=>{
+  const m=new THREE.Mesh(rockGeo,mat);
+  m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(0.3,x*0.2,rz);
+  m.castShadow=m.receiveShadow=true;arch.add(m);
+ };
+ rock(-7.5,7,0,9,17,10,penedoMats.granite,0.10);
+ rock(7.5,7.5,0,9,18,10,penedoMats.graniteDark,-0.08);
+ rock(0,16.5,0,24,7,11,penedoMats.graniteWarm,0.04);
+ rock(-13,3.5,2,7,8,8,penedoMats.graniteDark,0.3);
+ rock(13.5,4,-2,7.5,9,8,penedoMats.granite,-0.25);
+ rock(0,20.5,0,13,4.5,8,penedoMats.granite,0.12);
+ worldPenedoFurado.add(arch);
+}
+
+// Floresta SO a frente: fundo do vale (z<-125) densa, manchas no vale
+// com clareiras de pastagem, encosta dos postos sem arvores (so arbustos
+// baixos e rochas de granito). Boca de fuga a nordeste sempre aberta.
+const PENEDO_CLEARINGS=[[-78,-92,30],[-38,-112,32],[4,-88,30],[42,-108,32],[78,-86,28],[-8,-128,26]];
+const batchPenedo=createInstancedFoliageBatch(worldPenedoFurado,penedoMats,true);
+{
+ const rngF=seededRng(5501);
+ const inClearing=(x,z)=>PENEDO_CLEARINGS.some(([cx,cz,r])=>Math.hypot(x-cx,z-cz)<r);
+ const inMouth=(x,z)=>x>62&&z<-92&&z>-162; // corredor de fuga aberto
+ let planted=0;
+ for(let i=0;i<2600&&planted<480;i++){
+  // distribuicao: 62% fundo florestado, 38% manchas do vale
+  const deep=rngF()<0.62;
+  const x=-205+rngF()*410;
+  const z=deep?-228+rngF()*104:-128+rngF()*82;
+  if(z>-46)continue;                       // nada na encosta dos postos
+  if(inMouth(x,z))continue;                // boca de fuga sem arvores
+  if(!deep&&inClearing(x,z))continue;      // clareiras onde a caca se ve
+  if(deep&&Math.hypot(x+126,z+172)<24)continue; // arco visivel
+  const roll=rngF();
+  const sp=roll<0.52?0:roll<0.82?1:roll<0.93?3:2; // pinheiro domina
+  batchPenedo.setGroundY(penedoTerrainHeight(x,z)-0.25);
+  batchPenedo.addTree(x,z,(deep?1.45:0.95)+rngF()*(deep?0.95:0.55),i+31,sp);
+  planted++;
+ }
+ // arbustos: vale e pe da encosta, nunca atras dos postos
+ for(let i=0;i<300;i++){
+  const x=-170+rngF()*340, z=-170+rngF()*150;
+  if(z>-20||inMouth(x,z))continue;
+  if(PENEDO_CLEARINGS.some(([cx,cz,r])=>Math.hypot(x-cx,z-cz)<r*0.55))continue;
+  batchPenedo.setGroundY(penedoTerrainHeight(x,z)-0.15);
+  batchPenedo.addBush(x,z,0.85+rngF()*1.15,i+7);
+ }
+ // erva e urze no vale e na encosta (tufos agrupados, sem pinos)
+ for(let i=0;i<380;i++){
+  const x=-150+rngF()*300, z=-150+rngF()*205;
+  if(z>58)continue;
+  if(PENEDO_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<7))continue;
+  batchPenedo.setGroundY(penedoTerrainHeight(x,z)-0.05);
+  batchPenedo.addTuft(x,z,Math.floor(rngF()*4),true);
  }
 }
 batchPenedo.commit();
+// Rochedos de granito espalhados (encosta e vale), instanciados
+{
+ const rngR=seededRng(5511);
+ const rocks=[];
+ for(let i=0;i<150;i++){
+  const x=-190+rngR()*380, z=-210+rngR()*320;
+  if(z>86)continue;
+  if(PENEDO_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<9))continue;
+  if(PENEDO_CLEARINGS.some(([cx,cz,r])=>Math.hypot(x-cx,z-cz)<r*0.6)&&rngR()<0.7)continue;
+  rocks.push({x,z,s:0.7+rngR()*2.6,rot:rngR()*Math.PI*2});
+ }
+ const inst=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),penedoMats.granite,rocks.length);
+ const dummy=new THREE.Object3D();
+ rocks.forEach((r,i)=>{
+  dummy.position.set(r.x,penedoTerrainHeight(r.x,r.z)+r.s*0.18,r.z);
+  dummy.rotation.set(r.rot,r.rot*1.7,r.rot*0.6);
+  dummy.scale.set(r.s*1.5,r.s*0.95,r.s*1.2);
+  dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
+ });
+ inst.castShadow=inst.receiveShadow=true;
+ inst.instanceMatrix.needsUpdate=true;
+ worldPenedoFurado.add(inst);
+}
 
 // Ponta da arma em primeiro plano
 const gunView=new THREE.Group();
@@ -2755,58 +2990,70 @@ function buildMoleMesh(){
 }
 
 function buildPenedoAnimalMesh(spec){
+ // v51: animal facetado low-poly (icosaedros/cones/cilindros), patas
+ // articuladas com pivo na anca/ombro e cabeca com pivo para pastar.
+ // Proporcoes iguais as antigas: zonas vitais (cabeca/coracao) intactas.
  const g=new THREE.Group();
- const coatM=new THREE.MeshStandardMaterial({color:spec.coat,roughness:.85});
- const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.82});
- const accM=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.86});
-
- if(spec.boar){
-  addVoxel(g,0,0.58,0,1.55,0.78,0.86,coatM);
-  addVoxel(g,-0.1,0.98,0,1.1,0.18,0.34,accM);
-  addVoxel(g,0.78,0.54,0,0.62,0.54,0.64,coatM);
-  addVoxel(g,1.12,0.46,0,0.36,0.28,0.38,accM);
-  addVoxel(g,1.16,0.36,0.22,0.08,0.22,0.08,mats.antlerMat);
-  addVoxel(g,1.16,0.36,-0.22,0.08,0.22,0.08,mats.antlerMat);
-  addVoxel(g,-0.86,0.64,0,0.22,0.32,0.14,accM);
-  addVoxel(g,-0.52,0.18,0.28,0.24,0.36,0.24,accM);
-  addVoxel(g,-0.52,0.18,-0.28,0.24,0.36,0.24,accM);
-  addVoxel(g,0.52,0.18,0.28,0.24,0.36,0.24,accM);
-  addVoxel(g,0.52,0.18,-0.28,0.24,0.36,0.24,accM);
- }else if(spec.wolf){
-  addVoxel(g,0,0.64,0,1.48,0.56,0.62,coatM);
-  addVoxel(g,0.1,0.48,0,1.15,0.22,0.52,bellyM);
-  addVoxel(g,0.76,0.88,0,0.52,0.46,0.48,coatM);
-  addVoxel(g,1.08,0.82,0,0.38,0.24,0.28,bellyM);
-  addVoxel(g,0.72,1.22,0.16,0.14,0.28,0.14,accM);
-  addVoxel(g,0.72,1.22,-0.16,0.14,0.28,0.14,accM);
-  addVoxel(g,-0.88,0.66,0,0.56,0.24,0.24,accM);
-  addVoxel(g,-0.52,0.22,0.22,0.2,0.44,0.2,coatM);
-  addVoxel(g,-0.52,0.22,-0.22,0.2,0.44,0.2,coatM);
-  addVoxel(g,0.52,0.22,0.22,0.2,0.44,0.2,coatM);
-  addVoxel(g,0.52,0.22,-0.22,0.2,0.44,0.2,coatM);
- }else{
-  addVoxel(g,0,0.78,0,1.56,0.68,0.72,coatM);
-  addVoxel(g,0.08,0.58,0,1.25,0.24,0.62,bellyM);
-  addVoxel(g,0.68,1.18,0,0.42,0.72,0.46,coatM);
-  addVoxel(g,0.92,1.52,0,0.52,0.44,0.48,coatM);
-  addVoxel(g,0.86,1.82,0.18,0.14,0.28,0.14,accM);
-  addVoxel(g,0.86,1.82,-0.18,0.14,0.28,0.14,accM);
-  addVoxel(g,-0.88,0.88,0,0.34,0.28,0.24,bellyM);
-  addVoxel(g,-0.56,0.24,0.24,0.22,0.48,0.22,accM);
-  addVoxel(g,-0.56,0.24,-0.24,0.22,0.48,0.22,accM);
-  addVoxel(g,0.56,0.24,0.24,0.22,0.48,0.22,accM);
-  addVoxel(g,0.56,0.24,-0.24,0.22,0.48,0.22,accM);
-  if(spec.antlers){
-   addVoxel(g,0.84,1.95,0.24,0.12,0.78,0.12,mats.antlerMat);
-   addVoxel(g,0.98,2.15,0.36,0.1,0.42,0.1,mats.antlerMat);
-   addVoxel(g,0.84,1.95,-0.24,0.12,0.78,0.12,mats.antlerMat);
-   addVoxel(g,0.98,2.15,-0.36,0.1,0.42,0.1,mats.antlerMat);
-  }
+ const coatM=new THREE.MeshStandardMaterial({color:spec.coat,roughness:.88,flatShading:true});
+ const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.86,flatShading:true});
+ const accM=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.9,flatShading:true});
+ const legs=[];
+ function leg(x,z,len,thick,mat){
+  const pivot=new THREE.Group();pivot.position.set(x,len,z);
+  addFacet(pivot,BIRD_GEO.cyl,mat,0,-len*0.5,0,thick*2.1,len,thick*2.1);
+  addFacet(pivot,BIRD_GEO.ico,accM,0.05,-len+0.05,0,0.2,0.12,0.16); // casco/pata
+  g.add(pivot);legs.push(pivot);return pivot;
  }
- addVoxel(g,1.02,1.58,0.25,0.08,0.08,0.04,eyeMat);
- addVoxel(g,1.02,1.58,-0.25,0.08,0.08,0.04,eyeMat);
+ const head=new THREE.Group();
+ if(spec.boar){
+  addFacet(g,BIRD_GEO.ico,coatM,0,0.62,0,1.85,0.95,0.95);
+  addFacet(g,BIRD_GEO.ico,accM,-0.12,0.98,0,1.25,0.34,0.42);          // cernelha/cerdas
+  head.position.set(0.72,0.62,0);
+  addFacet(head,BIRD_GEO.ico,coatM,0.14,-0.04,0,0.72,0.62,0.66);
+  addFacet(head,BIRD_GEO.cyl,accM,0.52,-0.14,0,0.42,0.4,0.42,0,0,-Math.PI/2); // focinho
+  addFacet(head,BIRD_GEO.cone,mats.antlerMat,0.44,-0.26,0.24,0.11,0.3,0.11,0.5,0,-0.4); // presas
+  addFacet(head,BIRD_GEO.cone,mats.antlerMat,0.44,-0.26,-0.24,0.11,0.3,0.11,-0.5,0,-0.4);
+  addFacet(head,BIRD_GEO.cone,accM,-0.05,0.34,0.2,0.2,0.34,0.12,0.4,0,-0.3);   // orelhas
+  addFacet(head,BIRD_GEO.cone,accM,-0.05,0.34,-0.2,0.2,0.34,0.12,-0.4,0,-0.3);
+  addFacet(g,BIRD_GEO.cyl,accM,-0.95,0.62,0,0.14,0.5,0.14,0,0,0.7);  // cauda
+  leg(-0.52,0.28,0.42,0.13,accM);leg(-0.52,-0.28,0.42,0.13,accM);
+  leg(0.52,0.28,0.42,0.13,accM);leg(0.52,-0.28,0.42,0.13,accM);
+ }else if(spec.wolf){
+  addFacet(g,BIRD_GEO.ico,coatM,0,0.66,0,1.75,0.68,0.68);
+  addFacet(g,BIRD_GEO.ico,bellyM,0.08,0.5,0,1.35,0.34,0.56);
+  head.position.set(0.72,0.9,0);
+  addFacet(head,BIRD_GEO.ico,coatM,0.08,0,0,0.6,0.52,0.52);
+  addFacet(head,BIRD_GEO.cone,bellyM,0.46,-0.08,0,0.34,0.52,0.3,0,0,-Math.PI/2); // focinho
+  addFacet(head,BIRD_GEO.cone,accM,-0.02,0.36,0.17,0.18,0.36,0.12,0.25,0,-0.15);
+  addFacet(head,BIRD_GEO.cone,accM,-0.02,0.36,-0.17,0.18,0.36,0.12,-0.25,0,-0.15);
+  addFacet(g,BIRD_GEO.cyl,accM,-0.98,0.62,0,0.3,0.78,0.3,0,0,1.05);   // cauda peluda
+  leg(-0.52,0.22,0.5,0.1,coatM);leg(-0.52,-0.22,0.5,0.1,coatM);
+  leg(0.52,0.22,0.5,0.1,coatM);leg(0.52,-0.22,0.5,0.1,coatM);
+ }else{
+  addFacet(g,BIRD_GEO.ico,coatM,0,0.8,0,1.85,0.82,0.8);
+  addFacet(g,BIRD_GEO.ico,bellyM,0.06,0.6,0,1.45,0.4,0.66);
+  addFacet(g,BIRD_GEO.cyl,coatM,0.72,1.14,0,0.52,0.85,0.52,0,0,-0.42); // pescoco
+  head.position.set(0.92,1.52,0);
+  addFacet(head,BIRD_GEO.ico,coatM,0,0,0,0.62,0.52,0.52);
+  addFacet(head,BIRD_GEO.cone,bellyM,0.4,-0.1,0,0.3,0.5,0.28,0,0,-Math.PI/2); // focinho
+  addFacet(head,BIRD_GEO.cone,accM,-0.08,0.34,0.2,0.2,0.4,0.12,0.55,0,-0.35);  // orelhas
+  addFacet(head,BIRD_GEO.cone,accM,-0.08,0.34,-0.2,0.2,0.4,0.12,-0.55,0,-0.35);
+  if(spec.antlers){
+   [1,-1].forEach(side=>{
+    addFacet(head,BIRD_GEO.cyl,mats.antlerMat,-0.1,0.62,side*0.2,0.13,0.95,0.13,side*0.38,0,0.34);
+    addFacet(head,BIRD_GEO.cyl,mats.antlerMat,0.08,0.72,side*0.34,0.1,0.55,0.1,side*0.5,0,-0.55);
+    addFacet(head,BIRD_GEO.cyl,mats.antlerMat,-0.3,0.85,side*0.3,0.1,0.5,0.1,side*0.42,0,0.75);
+   });
+  }
+  addFacet(g,BIRD_GEO.ico,bellyM,-0.92,0.9,0,0.36,0.42,0.3);          // cauda branca
+  leg(-0.56,0.24,0.56,0.09,accM);leg(-0.56,-0.24,0.56,0.09,accM);
+  leg(0.56,0.24,0.56,0.09,accM);leg(0.56,-0.24,0.56,0.09,accM);
+ }
+ g.add(head);
+ addFacet(head,BIRD_GEO.ico,eyeMat,0.2,0.08,0.24,0.09,0.09,0.06);
+ addFacet(head,BIRD_GEO.ico,eyeMat,0.2,0.08,-0.24,0.09,0.09,0.06);
  g.scale.setScalar(spec.scale||1);
- g.userData={spec};
+ g.userData={spec,legs,head};
  return g;
 }
 
@@ -3404,110 +3651,165 @@ function stepMonteBrancoEntities(dt,gnow){
  });
 }
 
-// --- MAPA 3 (RESERVA DO PENEDO FURADO - VEADOS, CORÇAS, JAVALIS & LOBO IBÉRICO) ---
-function spawnPenedoAnimal(forcedSpec=null){
+// --- MAPA 3 v51 (PENEDO FURADO: CACA LONGE, FUGA PELA BOCA DO VALE) ---
+// Vale de pastagem: x -108..108, z -132..-66 (140-205m dos postos).
+// Boca de fuga: (175,-126), a nordeste. Entrada de substitutos: floresta
+// do fundo a noroeste (-128,-150), a caminhar para as clareiras.
+// Nenhum animal entra, foge ou volta pelo sul (encosta dos postos).
+const PENEDO_EXIT={x:175,z:-126};
+const PENEDO_TOTAL=42; // populacao finita da serra por ronda
+let penedoPoolLeft=PENEDO_TOTAL;
+const PENEDO_ENTRY={x:-60,z:-144};
+function penedoWaypoint(ent){
+ const ud=ent.userData;
+ // atravessar o vale entre clareiras, sempre longe dos postos
+ const c=PENEDO_CLEARINGS[Math.floor(Math.random()*PENEDO_CLEARINGS.length)];
+ ud.waypoint.set(
+  THREE.MathUtils.clamp(c[0]+(Math.random()-0.5)*34,-108,108),0,
+  THREE.MathUtils.clamp(c[1]+(Math.random()-0.5)*26,-132,-66));
+}
+function spawnPenedoAnimal(forcedSpec=null,atEntry=false){
+ if(penedoPoolLeft<=0)return;
+ penedoPoolLeft--;
  const pool=[
-  PENEDO_SPECIES.corca,PENEDO_SPECIES.corca,
+  PENEDO_SPECIES.corca,PENEDO_SPECIES.corca,PENEDO_SPECIES.corca,
   PENEDO_SPECIES.veado,PENEDO_SPECIES.veado,
   PENEDO_SPECIES.javali,PENEDO_SPECIES.javali,
   PENEDO_SPECIES.lobo
  ];
  let spec=forcedSpec||pool[Math.floor(Math.random()*pool.length)];
  const wolves=targets.filter(t=>t.userData.spec&&t.userData.spec.wolf).length;
- if(spec.wolf&&wolves>=2)spec=PENEDO_SPECIES.corca;
+ if(spec.wolf&&wolves>=1)spec=PENEDO_SPECIES.corca; // lobo raro: max. 1
  const mesh=buildPenedoAnimalMesh(spec);
- const herdCenters=[[-42,-78],[-14,-92],[18,-82],[46,-98],[0,-70]];
- const hc=herdCenters[Math.floor(Math.random()*herdCenters.length)];
- mesh.position.set(hc[0]+(Math.random()-0.5)*22,0,hc[1]+(Math.random()-0.5)*16);
- const baseScale=(spec.scale||1)*1.28;
+ if(atEntry){
+  // substituto entra a pe pela orla da floresta do fundo (frente do
+  // vale), nunca aparece no meio nem por tras dos postos
+  mesh.position.set(-105+Math.random()*150,0,PENEDO_ENTRY.z+(Math.random()-0.5)*12);
+ }else{
+  const c=PENEDO_CLEARINGS[Math.floor(Math.random()*PENEDO_CLEARINGS.length)];
+  mesh.position.set(c[0]+(Math.random()-0.5)*30,0,c[1]+(Math.random()-0.5)*22);
+ }
+ mesh.position.y=penedoTerrainHeight(mesh.position.x,mesh.position.z);
+ const baseScale=(spec.scale||1)*0.92; // escala certa ao longe
  mesh.scale.setScalar(baseScale);
- // barra de vida por cima do animal
+ // barra de vida pequena e estavel por cima do animal
  let hpBar=null,hpFill=null;
  if(spec.kind==='deer'){
-  hpBar=new THREE.Sprite(new THREE.SpriteMaterial({color:0x101812,depthTest:false,transparent:true,opacity:.82}));
-  hpBar.scale.set(1.55/baseScale,0.2/baseScale,1);hpBar.position.set(0,2.5,0);hpBar.renderOrder=9;
+  hpBar=new THREE.Sprite(new THREE.SpriteMaterial({color:0x101812,depthTest:false,transparent:true,opacity:.8}));
+  hpBar.scale.set(1.15/baseScale,0.15/baseScale,1);hpBar.position.set(0,2.42,0);hpBar.renderOrder=9;
   hpFill=new THREE.Sprite(new THREE.SpriteMaterial({color:0x52c48c,depthTest:false,transparent:true,opacity:.95}));
-  hpFill.center.set(0,0.5);hpFill.scale.set(1.45/baseScale,0.13/baseScale,1);hpFill.position.set(-0.725/baseScale,2.5,0);hpFill.renderOrder=10;
+  hpFill.center.set(0,0.5);hpFill.scale.set(1.06/baseScale,0.1/baseScale,1);hpFill.position.set(-0.53/baseScale,2.42,0);hpFill.renderOrder=10;
   mesh.add(hpBar);mesh.add(hpFill);
  }
  Object.assign(mesh.userData,{
-  waypoint:new THREE.Vector3(mesh.position.x+(Math.random()-0.5)*26,0,mesh.position.z+(Math.random()-0.5)*18),
-  pauseTimer:0.4+Math.random()*2.4,
+  waypoint:new THREE.Vector3(),pauseTimer:0.4+Math.random()*3.2,
   phase:Math.random()*Math.PI*2,
   hp:100,hpFill,baseScale,
-  fleeUntil:0,fleeDir:new THREE.Vector3(1,0,0),wounded:false
+  fleeUntil:0,fleeLane:(Math.random()-0.5)*36,wounded:false,exiting:false,entering:atEntry
  });
+ penedoWaypoint(mesh);
  scene.add(mesh);
  targets.push(mesh);
 }
 
 function seedPenedoPopulation(){
+ penedoPoolLeft=PENEDO_TOTAL;
  for(let i=0;i<5;i++)spawnPenedoAnimal(PENEDO_SPECIES.corca);
  for(let i=0;i<4;i++)spawnPenedoAnimal(PENEDO_SPECIES.veado);
  for(let i=0;i<3;i++)spawnPenedoAnimal(PENEDO_SPECIES.javali);
  spawnPenedoAnimal(PENEDO_SPECIES.lobo);
 }
 
+function penedoFleeToCover(ent,now,long=false){
+ const ud=ent.userData;
+ ud.exiting=false;
+ ud.fleeTx=Math.min(132,ent.position.x+(long?78:46)+Math.random()*22);
+ ud.fleeTz=THREE.MathUtils.clamp(ent.position.z-16-Math.random()*16,-142,-96);
+ ud.fleeUntil=now+(long?8500:4500)+Math.random()*2500;
+ ud.entering=false;
+}
 function spookPenedoHerd(fromPos,impactPos){
  const now=gameNow;
- const side=Math.random()<0.5?-1:1;
  targets.forEach(ent=>{
   if(!ent.visible)return;
   const ud=ent.userData;
-  // só espanta quem está perto do impacto (não a manada inteira)
-  if(impactPos&&Math.hypot(ent.position.x-impactPos.x,ent.position.z-impactPos.z)>38)return;
-  const dir=ent.position.x>62?-1:ent.position.x<-62?1:side;
-  ud.fleeDir.set(dir,0,(Math.random()-0.5)*0.35).normalize();
-  ud.fleeUntil=now+3000+Math.random()*1500;
+  if(ud.exiting)return;
+  // so espanta quem esta perto do impacto (nao o vale inteiro)
+  const dImp=impactPos?Math.hypot(ent.position.x-impactPos.x,ent.position.z-impactPos.z):99;
+  if(dImp>20)return;
+  // debandada para a boca do vale a nordeste, cada um na sua faixa:
+  // so o ferido desaparece pelo fundo do vale; os outros galopam para
+  // a orla da floresta a este, acalmam e voltam a pastar a frente —
+  // nunca fogem para tras dos postos nem batem e voltam.
+  penedoFleeToCover(ent,now,ud.wounded);
  });
 }
 function stepPenedoEntities(dt,gnow){
- targets.forEach(ent=>{
-  if(!ent.visible)return;
+ for(let i=targets.length-1;i>=0;i--){
+  const ent=targets[i];
+  if(!ent.visible)continue;
   const ud=ent.userData;
   const spec=ud.spec;
-  const fleeing=gnow<ud.fleeUntil;
+  const fleeing=ud.exiting||gnow<ud.fleeUntil;
   let dx,dz,spd;
   if(fleeing){
-   dx=ud.fleeDir.x;dz=ud.fleeDir.z;
-   spd=spec.speed*4.6*(ud.wounded?1.15:1);
-   if(ent.position.x>80)ud.fleeDir.x=-Math.abs(ud.fleeDir.x);
-   if(ent.position.x<-80)ud.fleeDir.x=Math.abs(ud.fleeDir.x);
-   ud.fleeDir.z+=((-84-ent.position.z)*0.004-ud.fleeDir.z)*dt*1.6;
-   const fl=Math.hypot(ud.fleeDir.x,ud.fleeDir.z)||1;
-   dx=ud.fleeDir.x/fl;dz=ud.fleeDir.z/fl;
+   // rumo a boca de fuga; desaparece ao sair, nunca bate e volta
+   const tx=ud.exiting?PENEDO_EXIT.x:(ud.fleeTx??PENEDO_EXIT.x);
+   const tz=ud.exiting?PENEDO_EXIT.z+ud.fleeLane:(ud.fleeTz??PENEDO_EXIT.z);
+   dx=tx-ent.position.x;dz=tz-ent.position.z;
+   const dist=Math.hypot(dx,dz);
+   if(!ud.exiting&&dist<8){ud.fleeUntil=0;penedoWaypoint(ent);ud.pauseTimer=1.5+Math.random()*2.5;continue;}
+   if((ud.exiting&&dist<9)||ent.position.x>162){
+    scene.remove(ent);targets.splice(i,1);
+    if(playing&&targets.length<12)scheduleGame(()=>{
+     if(currentMap==='penedofurado'&&playing&&targets.length<12)spawnPenedoAnimal(null,true);
+    },2200+Math.random()*2600);
+    continue;
+   }
+   dx/=dist;dz/=dist;
+   spd=spec.speed*4.3*(ud.wounded?1.12:1);
   }else{
    dx=ud.waypoint.x-ent.position.x;
    dz=ud.waypoint.z-ent.position.z;
    const dist=Math.hypot(dx,dz);
-   if(dist<=1.4){
+   if(dist<=2.2){
+    // pastar: parado, cabeca a baixar e levantar, orelhas no vento
     ud.pauseTimer-=dt;
-    ent.position.y=0;ent.rotation.z=Math.sin(gnow*0.0016+ud.phase)*0.05;
-    if(ud.pauseTimer<=0){
-     ud.waypoint.set(
-      THREE.MathUtils.clamp(ent.position.x+(Math.random()-0.5)*34,-82,82),0,
-      THREE.MathUtils.clamp(ent.position.z+(Math.random()-0.5)*24,-104,-46));
-     ud.pauseTimer=1.2+Math.random()*3.2;
-    }
-    return;
+    ent.position.y=penedoTerrainHeight(ent.position.x,ent.position.z);
+    if(ud.head)ud.head.rotation.z=-0.52+Math.sin(gnow*0.0009+ud.phase)*0.34;
+    if(ud.legs)ud.legs.forEach(l=>{l.rotation.z*=0.82;});
+    if(ud.pauseTimer<=0){penedoWaypoint(ent);ud.pauseTimer=1.8+Math.random()*3.6;}
+    continue;
    }
    dx/=dist;dz/=dist;
-   spd=spec.speed*0.42;
+   spd=spec.speed*(ud.entering?1.05:0.6);
+   if(ud.entering&&dist<26)ud.entering=false;
   }
   ent.position.x+=dx*spd*dt;
   ent.position.z+=dz*spd*dt;
-  const gallop=Math.sin(gnow*(fleeing?0.011:0.005)+ud.phase);
-  ent.position.y=Math.abs(gallop)*(fleeing?0.16:0.04);
-  ent.rotation.z=gallop*(fleeing?0.025:0.01);
+  const stride=gnow*(fleeing?0.0135:0.006)+ud.phase;
+  const gallop=Math.sin(stride);
+  ent.position.y=penedoTerrainHeight(ent.position.x,ent.position.z)
+    +Math.abs(gallop)*(fleeing?0.2:0.05);
+  ent.rotation.z=gallop*(fleeing?0.045:0.015);
+  if(ud.head)ud.head.rotation.z+=((fleeing?0.14:0.02)-ud.head.rotation.z)*Math.min(1,dt*4);
+  if(ud.legs){
+   const amp=fleeing?0.78:0.42;
+   ud.legs[0].rotation.z=Math.sin(stride)*amp;
+   ud.legs[1].rotation.z=Math.sin(stride+0.35)*amp;
+   ud.legs[2].rotation.z=Math.sin(stride+Math.PI)*amp;
+   ud.legs[3].rotation.z=Math.sin(stride+Math.PI+0.35)*amp;
+  }
   const bs=ud.baseScale||spec.scale||1;
   ent.scale.set(bs,bs,bs);
   const targetRot=Math.atan2(-dz,dx);
   let dr=targetRot-ent.rotation.y;
   while(dr>Math.PI)dr-=Math.PI*2;
   while(dr<-Math.PI)dr+=Math.PI*2;
-  ent.rotation.y+=dr*Math.min(1,dt*3.2);
- });
+  ent.rotation.y+=dr*Math.min(1,dt*(fleeing?2.4:1.7));
+ }
 }
+
 
 // --- CAÇADORES IA + LINHAS DE MIRA VISÍVEIS ---
 const AI_COLORS=[0x4fd1ff,0xff7a59,0xc77dff,0xffd166];
@@ -4289,7 +4591,7 @@ function syncEntitiesToPosts(){
 
 function facingYaw(postId){
  const pd=postDefs().find(p=>p.id===postId)||postDefs()[0];
- const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-88]:[0,2];
+ const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-104]:[0,2];
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
 function selectPost(postId){
@@ -4306,16 +4608,16 @@ function selectPost(postId){
  postOccupants[postId].push('PLAYER');
  activePostId=postId;
  yaw=targetYaw=facingYaw(postId);
- pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.07:0.02;
+ pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:0.02;
  syncEntitiesToPosts();
  say('POSTO '+postId+' ATIVO');
 }
 
-function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:150;}
+function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:242;} // Penedo v51: vale longe, mira telescopica
 const OCCLUDERS={
  pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12}],
  montebranco:[{x:0,z:-48,r:8,h:7},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
- penedofurado:[{x:-84,z:-88,r:13,h:14},{x:24,z:-36,r:5,h:5}]
+ penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-92,z:74,r:6,h:34}]
 };
 function segmentBlocked(ax,az,ay,bx,bz,by,o){
  const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1;
@@ -4323,17 +4625,18 @@ function segmentBlocked(ax,az,ay,bx,bz,by,o){
  const px=ax+dx*t,pz=az+dz*t;
  if(Math.hypot(o.x-px,o.z-pz)>o.r)return false;
  const lineY=ay+(by-ay)*t;
- return lineY<o.h;
+ return lineY<o.h+(o.gy||0);
 }
 function aiCanSee(ai,t){
  const d=Math.hypot(t.position.x-ai.position.x,t.position.z-ai.position.z);
  if(d>aiMaxRange())return false;
  const ay=ai.position.y+1.7,by=t.position.y+0.4;
- if(currentMap==='pedra'){
+ if(currentMap==='pedra'||currentMap==='penedofurado'){
+  const heightFn=currentMap==='pedra'?pedraTerrainHeight:penedoTerrainHeight;
   for(let k=1;k<5;k++){
    const mx=ai.position.x+(t.position.x-ai.position.x)*k/5;
    const mz=ai.position.z+(t.position.z-ai.position.z)*k/5;
-   if(pedraTerrainHeight(mx,mz)>ay+(by-ay)*k/5+1)return false;
+   if(heightFn(mx,mz)>ay+(by-ay)*k/5+1)return false;
   }
  }
  if(!aiCanSee._cache)aiCanSee._cache={};
@@ -4396,7 +4699,7 @@ function stepAIHunters(dt,now){
    if(st==='emerging')return 0.88;
    if(st==='returning')return t.userData.dash?0.62:0.78;
    if(st==='roaming')return 0.9;
-   if(t.userData.fleeUntil&&now<t.userData.fleeUntil)return 0.72;
+   if(t.userData.fleeUntil&&now<t.userData.fleeUntil)return 0.8;
    return 1;
   };
   const targetValue=t=>{
@@ -4457,7 +4760,7 @@ function stepAIHunters(dt,now){
    ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
    const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
-   const baseAcc=currentMap==='penedofurado'?0.53:currentMap==='pedra'?0.45:0.52;
+   const baseAcc=currentMap==='penedofurado'?0.47:currentMap==='pedra'?0.45:0.52; // mira telescopica a 160-200m
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
@@ -4470,8 +4773,8 @@ function stepAIHunters(dt,now){
     const pick=ai.userData.currentTarget;
     if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50&&Math.random()>=(prof.vital??0.15)){
      pick.userData.hp=50;pick.userData.wounded=true;pick.userData.woundedBy=ai.userData.name;
-     pick.userData.fleeUntil=gameNow+5200;
-     if(pick.userData.hpFill){pick.userData.hpFill.scale.x=(1.45/pick.userData.baseScale)*0.5;pick.userData.hpFill.material.color.set(0xe8a838);}
+     penedoFleeToCover(pick,gameNow,true);
+     if(pick.userData.hpFill){pick.userData.hpFill.scale.x=(1.06/pick.userData.baseScale)*0.5;pick.userData.hpFill.material.color.set(0xe8a838);}
      say(ai.userData.name+' FERIU '+pick.userData.spec.label+'!',1100);
      spookPenedoHerd(ai.position,pick.position);
      ai.userData.currentTarget=null;updateHUD();
@@ -4492,7 +4795,7 @@ function stepAIHunters(dt,now){
      remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
     }
     triggerHitReaction(pick);
-    if(currentMap==='penedofurado'){spookPenedoHerd(ai.position,pick.position);if(targets.length<11)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing)spawnPenedoAnimal();},2600);}
+    if(currentMap==='penedofurado'){spookPenedoHerd(ai.position,pick.position);if(targets.length<11)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing)spawnPenedoAnimal(null,true);},4200);}
     ai.userData.currentTarget=null;
     updateHUD();
     checkMonteBrancoDepleted();
@@ -4536,7 +4839,7 @@ function renderPostsUI(){
   document.getElementById('extraStatVal').textContent=totalActive+'/5';
  }else if(currentMap==='penedofurado'){
   document.getElementById('extraStatLbl').textContent='SERRA';
-  document.getElementById('extraStatVal').textContent=targets.length;
+  document.getElementById('extraStatVal').textContent=(targets.length+penedoPoolLeft)+'/'+PENEDO_TOTAL;
  }else{
   document.getElementById('extraStatLbl').textContent='COELHOS';
   document.getElementById('extraStatVal').textContent=remainingRabbitsPool+'/'+MONTE_TOTAL_RABBITS;
@@ -4884,7 +5187,7 @@ function shoot(){
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const visibleTargets=targets.filter(t=>t.visible);
  const hits=raycaster.intersectObjects(visibleTargets,true).filter(h=>h.object.type!=='Sprite');
- if(currentMap==='penedofurado')spookPenedoHerd(camera.position,hits.length?hits[0].point:raycaster.ray.at(70,new THREE.Vector3()));
+ if(currentMap==='penedofurado')spookPenedoHerd(camera.position,hits.length?hits[0].point:raycaster.ray.at(175,new THREE.Vector3()));
  if(currentMap==='montebranco')spookMonteRabbits(hits.length?hits[0].point:raycaster.ray.at(45,new THREE.Vector3()));
  if(hits.length){
   let obj=hits[0].object;
@@ -4914,12 +5217,12 @@ function shoot(){
     if(!vital){
      obj.userData.hp=Math.max(0,(obj.userData.hp??100)-50);
      if(obj.userData.hpFill){
-      obj.userData.hpFill.scale.x=(1.45/obj.userData.baseScale)*obj.userData.hp/100;
+      obj.userData.hpFill.scale.x=(1.06/obj.userData.baseScale)*obj.userData.hp/100;
       obj.userData.hpFill.material.color.set(obj.userData.hp>50?0x52c48c:0xe8a838);
      }
      woundedOnly=obj.userData.hp>0;
      obj.userData.wounded=true;obj.userData.woundedBy='PLAYER';
-     obj.userData.fleeUntil=gameNow+5200;
+     penedoFleeToCover(obj,gameNow,true);
     }
    }
    if(woundedOnly){
@@ -4966,7 +5269,7 @@ function shoot(){
    triggerHitReaction(obj);
 
    if(currentMap==='pedra' && !online.active && targets.length<8)spawnFlock(4);
-   if(currentMap==='penedofurado' && targets.length<11)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing)spawnPenedoAnimal();},2600);
+   if(currentMap==='penedofurado' && targets.length<11)scheduleGame(()=>{if(currentMap==='penedofurado'&&playing)spawnPenedoAnimal(null,true);},4200);
    checkMonteBrancoDepleted();
   }
  }
@@ -5101,7 +5404,7 @@ function resetRound(){
 
  activePostId=online.active?online.myPost:1;
  yaw=targetYaw=facingYaw(activePostId);
- pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.07:0.02;
+ pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:0.02;
  shotsFired=0;shotsHit=0;streak=0;bestStreak=0;updateCombo();
  syncEntitiesToPosts();
  updateHUD();
@@ -5158,7 +5461,7 @@ setInterval(()=>{
 flockTimer=setInterval(()=>{
  if(!playing||online.active)return;
  if(currentMap==='pedra')spawnFlock(4);
- else if(currentMap==='penedofurado' && targets.length<13)spawnPenedoAnimal();
+ else if(currentMap==='penedofurado' && targets.length<10)spawnPenedoAnimal(null,true);
 },6500);
 
 let prev=performance.now();
