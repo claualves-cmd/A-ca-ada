@@ -412,6 +412,39 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 #overlay button.primary{padding:16px 18px;font-size:15px}
 .onlinePanel{opacity:.92}
 @media(max-width:640px){#overlay h1{font-size:34px;letter-spacing:4px}.hubDuck{font-size:28px}.reserveCard{min-height:88px}}
+
+/* v55 HUB RADICAL: nome, torneio, 3 mapas; dentro de cada mapa 3 botoes */
+#overlay .card{width:min(95vw,460px);padding:18px 16px}
+.hubHome .tag{margin-bottom:14px}
+.tournamentPanel{padding:0;background:none;border:0;box-shadow:none;margin:0 0 14px}
+.tournamentPanel button{margin-top:0;padding:18px 10px;font-size:15px;border-radius:14px}
+.tournamentPanel button.tGhost,.tournamentPanel button.tDanger{margin-top:7px;padding:10px 8px;font-size:11px}
+.reserveGrid{grid-template-columns:1fr;gap:10px;margin:0}
+.reserveCard{display:flex;align-items:center;gap:14px;min-height:86px;padding:14px 16px;text-align:left;border-radius:16px}
+.reserveCard:before{height:100%;width:10px;right:auto}
+.reserveCard .mapEmoji{font-size:42px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+.reserveCard .reserveTitle{font-size:17px;margin:0;letter-spacing:.6px}
+.reserveCard.active:after{display:none}
+.treinoLink{width:100%;margin-top:12px;padding:11px;background:none;border:0;color:#a8c8ae;font:inherit;font-size:12px;font-weight:800;letter-spacing:1.4px;cursor:pointer}
+.backBtn{background:none;border:0;color:#cfe0d2;font:inherit;font-size:12px;font-weight:900;letter-spacing:1.6px;padding:4px 2px 12px;cursor:pointer;display:block}
+.mapHead{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:4px}
+.mapHead .mapEmoji{font-size:44px;line-height:1}
+#mapPanelTitle{font-size:21px;font-weight:950;letter-spacing:1px;color:#ffe29e;text-align:left;line-height:1.2}
+#ovTitle{font-size:22px!important;letter-spacing:1px;margin-top:10px}
+#ovTag{font-size:11px;letter-spacing:1px;line-height:1.5}
+.mapBtns{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.mapBtns button{width:100%;padding:17px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;font-weight:950;letter-spacing:1.6px;cursor:pointer}
+.mapBtns button:active{transform:scale(.98)}
+.mapBtns #play{background:linear-gradient(180deg,#c98c32,#8a5918);border-color:#ffe4a3;margin-top:0;position:static;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+#endRound{position:static;margin-top:10px}
+.levelChoices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.levelChoices button{padding:14px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#eef6ef;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.levelChoices button.active{background:rgba(239,185,76,.22);border-color:var(--gold);color:#ffe39e}
+.levelHint{font-size:11.5px;color:#cde0d1;margin-top:9px;line-height:1.45}
+#infoPanel{margin-top:14px;text-align:left}
+#infoPanel .boxPane{margin-bottom:10px}
+#infoPanel .onlinePanel{margin-bottom:10px}
+@media(max-width:640px){.reserveCard{min-height:80px}.reserveCard .reserveTitle{font-size:16px}}
 </style>
 </head>
 <body>
@@ -485,75 +518,61 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  </div>
 </div>
 
-<!-- Hub / Plataforma PATU'S -->
+<!-- Hub v55: nome, torneio, 3 mapas. Dentro de cada mapa: Comecar / Nivel / Informacoes -->
 <div id="overlay">
  <div class="card">
-  <div class="hubBrand"><span class="hubDuck">🦆</span><h1 id="ovTitle">PATU'S</h1></div>
-  <div class="tag" id="ovTag">CRIADO POR KLAUS ALVES</div>
-  <div class="hubPromise">8 caçadores · 8 postos cheios · 40 tiros cada<br><b>Quem caça melhor?</b></div>
+  <div id="hubHome" class="hubHome">
+   <div class="hubBrand"><span class="hubDuck">🦆</span><h1>PATU'S</h1></div>
+   <div class="tag">CRIADO POR KLAUS ALVES</div>
 
-  <div class="playerProfile">
-   <label for="playerNameInput">O TEU NOME DE JOGADOR</label>
-   <div class="playerProfileRow">
-    <input id="playerNameInput" type="text" maxlength="24" autocomplete="name" placeholder="Escreve o teu nome">
-    <button id="savePlayerName" type="button">GUARDAR</button>
+   <div class="tournamentPanel" id="tournamentPanel">
+    <button id="tournamentMainBtn" type="button">🏆 TORNEIO — ÚLTIMO SAI</button>
+    <button id="tournamentNewBtn" type="button" class="tGhost" style="display:none">TORNEIO NOVO</button>
+    <button id="tournamentSimBtn" type="button" class="tGhost" style="display:none">SIMULAR O RESTO</button>
+    <button id="tournamentLeaveBtn" type="button" class="tDanger" style="display:none">SAIR DO TORNEIO</button>
    </div>
-   <div id="playerNameFeedback">Este nome fica guardado neste telemóvel e entra no campeonato local deste dispositivo.</div>
+
+   <div class="reserveGrid" id="reserveGrid">
+    <div class="reserveCard" data-map="pedra"><span class="mapEmoji">🦆</span><div class="reserveTitle">PEDRA FERIDA</div></div>
+    <div class="reserveCard" data-map="montebranco"><span class="mapEmoji">🐇</span><div class="reserveTitle">MONTE BRANCO</div></div>
+    <div class="reserveCard" data-map="penedofurado"><span class="mapEmoji">🦌</span><div class="reserveTitle">PENEDO FURADO</div></div>
+   </div>
+   <button id="treinoBtn" class="treinoLink" type="button">TREINO</button>
   </div>
 
-  <div class="tournamentPanel" id="tournamentPanel">
-   <div class="tTitle">🏆 TORNEIO DE ELIMINAÇÃO</div>
-   <div class="tHint">8 caçadores, 7 rondas, postos sempre cheios e a rodar. Em cada ronda, quem ficar em último sai fora. Mapas a rodar: Pedra Ferida → Monte Branco → Penedo Furado. A final a 2 define o vencedor. O progresso fica guardado neste telemóvel.</div>
-   <div id="tournamentBoard"></div>
-   <button id="tournamentMainBtn" type="button">TORNEIO — 8 CAÇADORES, ÚLTIMO SAI</button>
-   <button id="tournamentNewBtn" type="button" class="tGhost" style="display:none">COMEÇAR UM TORNEIO NOVO</button>
-   <button id="tournamentSimBtn" type="button" class="tGhost" style="display:none">SIMULAR O RESTO DO TORNEIO</button>
-   <button id="tournamentLeaveBtn" type="button" class="tDanger" style="display:none">SAIR DO TORNEIO</button>
-  </div>
+  <div id="mapPanel" style="display:none">
+   <button id="mapBackBtn" class="backBtn" type="button">‹ MAPAS</button>
+   <div class="mapHead"><span class="mapEmoji" id="mapPanelEmoji">🦆</span><div id="mapPanelTitle">PEDRA FERIDA</div></div>
+   <h1 id="ovTitle" style="display:none">PATU'S</h1>
+   <div class="tag" id="ovTag" style="display:none"></div>
 
-
-
-  <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">CAÇADA LIVRE · ESCOLHE O MAPA</div>
-  <div class="reserveGrid" id="reserveGrid">
-   <div class="reserveCard active" data-map="pedra">
-    <div class="reserveTitle">RESERVA DA PEDRA FERIDA</div>
-    <div class="reserveMeta">Patos em bandos · Lagoa &amp; Falésia</div>
-    <span class="reserveBadge">90S · PATOS · 8 CAÇADORES</span>
+   <div class="mapBtns">
+    <button id="play" class="primary" type="button">COMEÇAR</button>
+    <button id="levelBtn" type="button">NÍVEL · NORMAL</button>
+    <button id="infoBtn" type="button">INFORMAÇÕES</button>
    </div>
-   <div class="reserveCard" data-map="montebranco">
-    <div class="reserveTitle">HERDADE DO MONTE BRANCO</div>
-    <div class="reserveMeta">36 Coelhos nas tocas · Toupeira protegida</div>
-    <span class="reserveBadge">90S · COELHOS · 8 CAÇADORES</span>
+   <button id="endRound" class="primary" style="display:none;background:#5c2e24">TERMINAR RONDA</button>
+
+   <div id="levelPanel" style="display:none">
+    <div class="levelChoices">
+     <button type="button" data-level="facil">FÁCIL</button>
+     <button type="button" data-level="normal">NORMAL</button>
+     <button type="button" data-level="dificil">DIFÍCIL</button>
+    </div>
+    <div class="levelHint">O nível muda só os rivais: reação, cadência e precisão. Munições, distância e oclusão iguais para todos.</div>
    </div>
-   <div class="reserveCard penedoCard" data-map="penedofurado">
-    <div class="reserveTitle">RESERVA DO PENEDO FURADO</div>
-    <div class="reserveMeta">Veados, Corças &amp; Javalis na serra · Mira Telescópica · Lobo Ibérico protegido</div>
-    <span class="reserveBadge">120S · VEADOS · MIRA 2.2X · 8 CAÇADORES</span>
-   </div>
-   <div class="reserveCard fullWidth" data-map="treino">
-    <div class="reserveTitle">CAMPO DE INICIAÇÃO · CARREIRA DE TIRO</div>
-    <div class="reserveMeta">Treino livre sem tempo nem rivais · Alvos fixos e móveis para afinar o cálculo do tiro e o controlo a 1 dedo</div>
-    <span class="reserveBadge">TREINO LIVRE · SEM PRESSÃO</span>
-   </div>
-  </div>
 
-
-  <div class="tabs">
-   <button class="tabBtn active" data-tab="rules">REGRAS DO MAPA</button>
-   <button class="tabBtn" data-tab="rank">RANKING LOCAL</button>
-  </div>
-
-  <div class="boxPane" id="paneRules"></div>
-
-  <div class="boxPane" id="paneRank" style="display:none">
-   <div id="liveMatchStandings" style="margin-bottom:8px"></div>
-   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO LOCAL · NESTE TELEMÓVEL (8/5/3/1 para os 4 primeiros)</div>
-   <div id="globalLeagueList" style="margin-bottom:8px"></div>
-   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES DA RESERVA</div>
-   <div id="highScoresList"></div>
-  </div>
-
-  <div class="onlinePanel" id="onlinePanel">
+   <div id="infoPanel" style="display:none">
+    <div id="tournamentBoard"></div>
+    <div class="boxPane" id="paneRules"></div>
+    <div class="boxPane" id="paneRank">
+     <div id="liveMatchStandings" style="margin-bottom:8px"></div>
+     <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO LOCAL · NESTE TELEMÓVEL (8/5/3/1)</div>
+     <div id="globalLeagueList" style="margin-bottom:8px"></div>
+     <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES</div>
+     <div id="highScoresList"></div>
+    </div>
+    <div class="onlinePanel" id="onlinePanel">
    <div class="onlineTitle">JOGAR ONLINE · 1 CONTRA 1 NA PEDRA FERIDA</div>
    <div class="onlineHint">Um cria a sala e diz o código de 4 letras ao outro. O outro entra com esse código. Cada um no seu posto, mesma ronda de 90s, 40 tiros cada, sem IA.</div>
    <div class="onlineBtns">
@@ -569,9 +588,16 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
    <button id="onlineLeaveBtn" class="onlineWide" type="button" style="display:none">SAIR DA SALA ONLINE</button>
    <div id="onlineStatus"></div>
   </div>
-
-  <button id="play" class="primary">ENTRAR NA CAÇADA</button>
-  <button id="endRound" class="primary" style="display:none;background:#5c2e24">TERMINAR RONDA</button>
+    <div class="playerProfile">
+   <label for="playerNameInput">O TEU NOME DE JOGADOR</label>
+   <div class="playerProfileRow">
+    <input id="playerNameInput" type="text" maxlength="24" autocomplete="name" placeholder="Escreve o teu nome">
+    <button id="savePlayerName" type="button">GUARDAR</button>
+   </div>
+   <div id="playerNameFeedback">Guardado neste telemóvel.</div>
+  </div>
+   </div>
+  </div>
  </div>
 </div>
 
@@ -3983,6 +4009,11 @@ const LEAGUE_KEY='patus_local_league_v2';
 const MAP_RECORD_PREFIX='patus_map_rec_';
 
 let currentMap='pedra';
+// Nivel v55: so rivais (reacao/cadencia/precisao), sem batota. Guardado no telemovel.
+const LEVELS={facil:{label:'FÁCIL',acc:0.62,cad:1.38,react:1.55},normal:{label:'NORMAL',acc:1,cad:1,react:1},dificil:{label:'DIFÍCIL',acc:1.28,cad:0.8,react:0.68}};
+let gameLevel='normal';
+try{const lv=localStorage.getItem('patus-level');if(LEVELS[lv])gameLevel=lv;}catch(_){}
+function levelCfg(){return LEVELS[gameLevel]||LEVELS.normal;}
 let aiCount=7; // v54: sempre 8 cacadores (tu + 7 rivais), sem seletor de modo
 let activeAI=[];
 let playing=false;
@@ -4222,10 +4253,11 @@ function onlineDisconnected(reason){
   document.getElementById('countdown').style.display='none';
   document.getElementById('endRound').style.display='none';
   renderRankingUI();
-  document.querySelector('.tabBtn[data-tab="rank"]').click();
+  showMapInfo();
   document.getElementById('ovTitle').textContent='LIGAÇÃO CAIU';
   document.getElementById('ovTag').textContent=opp+' desligou-se. A ronda terminou como estava: '+playerName+' '+playerScore+' — '+online.opponentScore+' '+opp+'.';
-  document.getElementById('play').textContent='NOVA CAÇADA (SOLO)';
+  document.getElementById('play').textContent='COMEÇAR';
+  openMapPanel('pedra',{keepState:true,info:true,result:true});
   overlay.style.display='flex';
   onlineStatus('Ligação caiu a meio da ronda. Cria outra sala para jogar outra vez.');
  }else{
@@ -4479,13 +4511,14 @@ function finishOnlineRound(scores,reasonLabel){
   online.opponentScore=online.role==='host'?scores.guest:scores.host;
  }
  renderRankingUI();
- document.querySelector('.tabBtn[data-tab="rank"]').click();
+ showMapInfo();
  const opp=online.opponentName||'Adversário';
  const verdict=playerScore>online.opponentScore?'GANHASTE! 🏆':playerScore<online.opponentScore?('GANHOU '+opp.toUpperCase()):'EMPATE!';
  document.getElementById('ovTitle').textContent=reasonLabel||'FIM DA CAÇADA ONLINE';
  const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
  document.getElementById('ovTag').textContent=verdict+' · '+playerName+' '+playerScore+' — '+online.opponentScore+' '+opp+' · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%)';
- document.getElementById('play').textContent='NOVA CAÇADA (SOLO)';
+ document.getElementById('play').textContent='COMEÇAR';
+ openMapPanel('pedra',{keepState:true,info:true,result:true});
  overlay.style.display='flex';
  onlineStatus(online.role==='host'
   ?'Ronda terminada. Prime COMEÇAR A CAÇADA ONLINE para a desforra, ou sai da sala.'
@@ -4895,7 +4928,7 @@ function stepAIHunters(dt,now){
   ai.userData.reticleMesh.scale.setScalar(pulse);
 
   // Reacao humana: alvo novo so pode ser abatido apos o tempo de reacao do perfil
-  const reacted=!ai.userData.currentTarget||now-(ai.userData.targetSince||0)>=(prof.reacao??0.6)*1000;
+  const reacted=!ai.userData.currentTarget||now-(ai.userData.targetSince||0)>=(prof.reacao??0.6)*levelCfg().react*1000;
   // Vasco espera pelo trofeu: nao gasta tiro em presa pequena com tempo de sobra
   if(prof.trofeu&&ai.userData.currentTarget&&ai.userData.currentTarget.userData.spec.pts<30&&timeLeft>18&&!((ai.userData.currentTarget.userData.hp??100)<=50)){
    ai.userData.shotTimer=Math.max(ai.userData.shotTimer,0.45);
@@ -4908,7 +4941,7 @@ function stepAIHunters(dt,now){
    }else{
    const cad=prof.cadencia||[2.4,3.4];
    const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:1;
-   ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad;
+   ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad*levelCfg().cad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
    const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
    const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:0.52; // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
@@ -4920,7 +4953,7 @@ function stepAIHunters(dt,now){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
     }
    }
-   if(hasShot && Math.random()<Math.min(0.9,baseAcc*distFactor*moveFactor(ai.userData.currentTarget)*(prof.precisao||1))){
+   if(hasShot && Math.random()<Math.min(0.9,baseAcc*levelCfg().acc*distFactor*moveFactor(ai.userData.currentTarget)*(prof.precisao||1))){
     const pick=ai.userData.currentTarget;
     if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50&&Math.random()>=(prof.vital??0.15)){
      pick.userData.hp=50;pick.userData.wounded=true;pick.userData.woundedBy=ai.userData.name;
@@ -5133,6 +5166,7 @@ function openMainMenuFromIntro(){
   introScreen.style.display='none';
   updateRulesPane();
   renderRankingUI();
+  showHubHome();
   overlay.style.display='flex';
  },520);
 }
@@ -5152,10 +5186,11 @@ document.getElementById('menuBtn').onclick=()=>{
  clearTimeout(reloadTimer);
  updateRulesPane();
  renderRankingUI();
- document.getElementById('ovTitle').textContent=roundPaused?'RONDA EM PAUSA':"PATU'S";
- document.getElementById('ovTag').textContent=roundPaused?'A ronda ficou guardada neste ecrã. Continua ou termina.':'CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA';
- document.getElementById('play').textContent=roundPaused?'CONTINUAR A RONDA':(currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES');
+ document.getElementById('ovTitle').textContent='RONDA EM PAUSA';
+ document.getElementById('ovTag').textContent='Continua ou termina a ronda.';
+ document.getElementById('play').textContent=roundPaused?'CONTINUAR A RONDA':'COMEÇAR';
  document.getElementById('endRound').style.display=roundPaused?'block':'none';
+ if(roundPaused)openMapPanel(currentMap,{keepState:true,info:true,result:true});else showHubHome();
  overlay.style.display='flex';
 };
 document.getElementById('endRound').onclick=()=>{
@@ -5163,42 +5198,74 @@ document.getElementById('endRound').onclick=()=>{
   roundPaused=false;playing=false;countdownPending=false;
   document.getElementById('endRound').style.display='none';
   document.getElementById('ovTitle').textContent="PATU'S";
-  document.getElementById('play').textContent='ENTRAR NO TREINO LIVRE';
-  updateRulesPane();renderRankingUI();return;
+  document.getElementById('play').textContent='COMEÇAR';
+  updateRulesPane();renderRankingUI();showHubHome();return;
  }
  finishRound('RONDA TERMINADA · RESULTADO GUARDADO');
 };
 
-document.querySelectorAll('.reserveCard').forEach(card=>{
- card.onclick=()=>{
+// ---------- HUB v55: home minima + painel do mapa (Comecar/Nivel/Informacoes) ----------
+const MAP_META={pedra:{emoji:'🦆',name:'PEDRA FERIDA'},montebranco:{emoji:'🐇',name:'MONTE BRANCO'},penedofurado:{emoji:'🦌',name:'PENEDO FURADO'},treino:{emoji:'🎯',name:'TREINO'}};
+function refreshLevelUI(){
+ document.getElementById('levelBtn').textContent='NÍVEL · '+levelCfg().label;
+ document.querySelectorAll('.levelChoices button').forEach(b=>b.classList.toggle('active',b.dataset.level===gameLevel));
+}
+function showHubHome(){
+ document.getElementById('mapPanel').style.display='none';
+ document.getElementById('hubHome').style.display='block';
+ renderTournamentUI();
+ overlay.querySelector('.card').scrollTop=0;
+}
+function showMapInfo(){document.getElementById('infoPanel').style.display='block';document.getElementById('levelPanel').style.display='none';}
+function openMapPanel(map,opts={}){
+ if(!opts.keepState){
   if(tournamentRoundActive){tournamentRoundActive=false;if(tournament){tournament.phase='ready';saveTournament();renderTournamentUI();}}
   if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
   roundPaused=false;countdownPending=false;if(cdTimer){clearInterval(cdTimer);cdTimer=null;}document.getElementById('countdown').style.display='none';document.getElementById('endRound').style.display='none';
-  currentMap=card.dataset.map;
-  setZoomState(false);
-  document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c===card));
-  worldTreino.visible=(currentMap==='treino');
-  worldPedra.visible=(currentMap==='pedra');
-  worldMonteBranco.visible=(currentMap==='montebranco');
-  worldPenedoFurado.visible=(currentMap==='penedofurado');
-  applyMapAtmosphere();
-  document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES';
-  updateRulesPane();
-  renderRankingUI();
-  updateHUD();
- };
-});
-
-
-document.querySelectorAll('.tabBtn').forEach(btn=>{
+  document.getElementById('play').textContent='COMEÇAR';
+ }
+ currentMap=map;setZoomState(false);
+ document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c.dataset.map===map));
+ worldTreino.visible=(map==='treino');worldPedra.visible=(map==='pedra');
+ worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');
+ applyMapAtmosphere();
+ const meta=MAP_META[map]||MAP_META.pedra;
+ document.getElementById('mapPanelEmoji').textContent=meta.emoji;
+ document.getElementById('mapPanelTitle').textContent=meta.name;
+ document.getElementById('ovTitle').style.display=opts.result?'block':'none';
+ document.getElementById('ovTag').style.display=opts.result?'block':'none';
+ document.getElementById('onlinePanel').style.display=(map==='pedra')?'block':'none';
+ document.getElementById('levelPanel').style.display='none';
+ document.getElementById('infoPanel').style.display=opts.info?'block':'none';
+ refreshLevelUI();updateRulesPane();renderRankingUI();updateHUD();
+ document.getElementById('hubHome').style.display='none';
+ document.getElementById('mapPanel').style.display='block';
+ overlay.querySelector('.card').scrollTop=0;
+}
+document.querySelectorAll('.reserveCard').forEach(card=>{card.onclick=()=>openMapPanel(card.dataset.map);});
+document.getElementById('treinoBtn').onclick=()=>openMapPanel('treino');
+document.getElementById('mapBackBtn').onclick=showHubHome;
+document.getElementById('levelBtn').onclick=()=>{
+ const lp=document.getElementById('levelPanel');
+ const open=lp.style.display!=='block';
+ lp.style.display=open?'block':'none';
+ if(open)document.getElementById('infoPanel').style.display='none';
+};
+document.getElementById('infoBtn').onclick=()=>{
+ const ip=document.getElementById('infoPanel');
+ const open=ip.style.display!=='block';
+ ip.style.display=open?'block':'none';
+ if(open){document.getElementById('levelPanel').style.display='none';updateRulesPane();renderRankingUI();}
+};
+document.querySelectorAll('.levelChoices button').forEach(btn=>{
  btn.onclick=()=>{
-  const tab=btn.dataset.tab;
-  document.querySelectorAll('.tabBtn').forEach(b=>b.classList.toggle('active',b===btn));
-  document.getElementById('paneRules').style.display=tab==='rules'?'block':'none';
-  document.getElementById('paneRank').style.display=tab==='rank'?'block':'none';
-  if(tab==='rank')renderRankingUI();
+  gameLevel=btn.dataset.level;
+  try{localStorage.setItem('patus-level',gameLevel);}catch(_){}
+  refreshLevelUI();
  };
 });
+refreshLevelUI();
+
 
 document.getElementById('savePlayerName').onclick=()=>savePlayerName(false);
 document.getElementById('onlineCreateBtn').onclick=()=>createOnlineRoom(false);
@@ -5230,7 +5297,7 @@ document.getElementById('playerNameInput').addEventListener('input',()=>{
   try{localStorage.setItem(PLAYER_NAME_KEY,v);}catch(_){}
   const hud=document.getElementById('hudPlayerName');if(hud)hud.textContent=playerDisplayName();
   const fb=document.getElementById('playerNameFeedback');
-  if(fb)fb.textContent='A jogar como '+v+' neste telemóvel. O campeonato é local, neste dispositivo.';
+  if(fb)fb.textContent='A jogar como '+v+'.';
  }
 });
 document.getElementById('playerNameInput').addEventListener('change',autoSavePlayerName);
@@ -5246,7 +5313,7 @@ function setMapUI(map){
  worldTreino.visible=(map==='treino');worldPedra.visible=(map==='pedra');
  worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');
  applyMapAtmosphere();
- document.getElementById('play').textContent=map==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES';
+ document.getElementById('play').textContent='COMEÇAR';
  updateRulesPane();renderRankingUI();updateHUD();
 }
 function renderTournamentUI(){
@@ -5257,14 +5324,14 @@ function renderTournamentUI(){
  const btnLeave=document.getElementById('tournamentLeaveBtn');
  if(!board||!main)return;
  if(!tournament){
-  board.innerHTML='';main.textContent='TORNEIO — 8 CAÇADORES, ÚLTIMO SAI';
+  board.innerHTML='';main.textContent='🏆 TORNEIO — ÚLTIMO SAI';
   btnNew.style.display='none';btnSim.style.display='none';btnLeave.style.display='none';return;
  }
  const playerAlive=tournament.alive.includes('PLAYER');
  if(tournament.phase==='finished'){
   board.innerHTML='<div class="rankRow winner"><span>🏆 <b>VENCEDOR</b> '+escapeHtml(tournamentDisplayName(tournament.winner))+'</span><b>7 rondas</b></div>'+
    tournament.eliminated.slice().reverse().map((e,i)=>'<div class="rankRow eliminated"><span>'+(i+2)+'.º '+escapeHtml(tournamentDisplayName(e.id))+'</span><small>saiu na ronda '+e.round+' · '+TOURNAMENT_MAP_NAMES[e.map]+'</small></div>').join('');
-  main.textContent='NOVO TORNEIO — 8 CAÇADORES, ÚLTIMO SAI';
+  main.textContent='🏆 NOVO TORNEIO — ÚLTIMO SAI';
   btnNew.style.display='none';btnSim.style.display='none';btnLeave.style.display='block';
   btnLeave.textContent='FECHAR ESTE TORNEIO';return;
  }
@@ -5341,6 +5408,7 @@ function simulateTournamentRest(){
  document.getElementById('ovTitle').textContent='🏆 VENCEDOR DO TORNEIO';
  document.getElementById('ovTag').textContent=tournamentDisplayName(tournament.winner).toUpperCase()+' VENCEU O TORNEIO DE ELIMINAÇÃO';
  document.getElementById('play').textContent='NOVO TORNEIO';
+ openMapPanel(currentMap,{keepState:true,info:true,result:true});
  overlay.style.display='flex';
  overlay.querySelector('.card').scrollTop=0;
 }
@@ -5357,7 +5425,8 @@ document.getElementById('tournamentLeaveBtn').onclick=()=>{
  tournament=null;tournamentRoundActive=false;saveTournament();renderTournamentUI();
  document.getElementById('ovTitle').textContent="PATU'S";
  document.getElementById('ovTag').textContent='CRIADO POR KLAUS ALVES';
- document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES';
+ document.getElementById('play').textContent='COMEÇAR';
+ showHubHome();
 };
 renderTournamentUI();
 
@@ -5397,7 +5466,7 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  const standings=getStandings();
  const myRank=standings.findIndex(r=>r.isMe)+1;
  const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
- document.querySelector('.tabBtn[data-tab="rank"]').click();
+ showMapInfo();
  if(tournamentRoundActive&&tournament){
   const playedRound=tournament.round;
   const elimId=handleTournamentRoundEnd(standings);
@@ -5415,6 +5484,7 @@ function finishRound(reasonLabel='FIM DA RONDA'){
    document.getElementById('ovTag').textContent=myRank+'.º LUGAR · '+playerScore+' PTS · ✕ '+tournamentDisplayName(elimId).toUpperCase()+' ELIMINADO · RESTAM '+tournament.alive.length;
    document.getElementById('play').textContent='RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[tournamentMapForRound(tournament.round)].toUpperCase()+' — ENTRAR';
   }
+  openMapPanel(currentMap,{keepState:true,info:true,result:true});
   overlay.style.display='flex';
   overlay.querySelector('.card').scrollTop=0;
   return;
@@ -5426,7 +5496,8 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  const podBonus=podVal?('+'+podVal+(podVal===1?' PT LOCAL':' PTS LOCAIS')):'0 PTS LOCAIS';
  document.getElementById('ovTitle').textContent=reasonLabel;
  document.getElementById('ovTag').textContent=myRank+'.º LUGAR ('+podBonus+') · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak;
- document.getElementById('play').textContent='NOVA CAÇADA · 8 CAÇADORES';
+ document.getElementById('play').textContent='COMEÇAR';
+ openMapPanel(currentMap,{keepState:true,info:true,result:true});
  overlay.style.display='flex';
 }
 
