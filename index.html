@@ -103,7 +103,7 @@ button.ctrl{
 }
 button.ctrl:active{transform:scale(.96);background:#7c5a26}
 /* Fase 1 low-poly (Pedra Ferida): HUD leve, sem backdrop blur sobre o WebGL */
-body.pedra-lowpoly .panel,body.pedra-lowpoly button.ctrl{
+body.pedra-lowpoly .panel,body.pedra-lowpoly button.ctrl,body.monte-lowpoly .panel,body.monte-lowpoly button.ctrl{
  backdrop-filter:none;-webkit-backdrop-filter:none;
  background:linear-gradient(160deg,rgba(18,36,28,.94),rgba(7,16,13,.92));
 }
@@ -697,11 +697,11 @@ const pedraSky=new THREE.Mesh(new THREE.SphereGeometry(430,28,16),new THREE.Shad
 }));
 pedraAtmo.add(pedraSky);
 // Nuvens: aglomerados facetados (icosaedros achatados) num só InstancedMesh
-const pedraClouds=(()=>{
- const rng=seededRng(33033);
+function buildFacetedClouds(targetGroup,seed,spreadX,spreadZ,baseY,colA,colB){
+ const rng=seededRng(seed);
  const puffs=[];
  for(let c=0;c<15;c++){
-  const cx=rng()*560-280, cy=58+rng()*42, cz=rng()*440-300;
+  const cx=rng()*spreadX-spreadX/2, cy=baseY+rng()*42, cz=rng()*spreadZ-spreadZ*0.68;
   const n=5+Math.floor(rng()*3), base=7+rng()*7;
   for(let k=0;k<n;k++){
    puffs.push({x:cx+(k-(n-1)/2)*base*0.95+(rng()-0.5)*4,
@@ -721,16 +721,17 @@ const pedraClouds=(()=>{
   dummy.rotation.set(0,pf.rot,0);
   dummy.scale.set(pf.sx,pf.sy,pf.sz);
   dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
-  col.setHex(pf.warm<0.5?0xfff6e8:0xffe3c2);inst.setColorAt(i,col);
+  col.setHex(pf.warm<0.5?colA:colB);inst.setColorAt(i,col);
  });
  inst.instanceMatrix.needsUpdate=true;
  if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
- pedraAtmo.add(inst);
+ targetGroup.add(inst);
  return inst;
-})();
+}
+const pedraClouds=buildFacetedClouds(pedraAtmo,33033,560,440,58,0xfff6e8,0xffe3c2);
 // Serras: cristas irregulares em anel, 2 camadas, facetas com cor por vertice
 const pedraRidges=new THREE.Group();
-function buildRidgeRing(radius,heightMin,heightMax,seed,colLow,colHigh){
+function buildRidgeRing(radius,heightMin,heightMax,seed,colLow,colHigh,targetGroup=pedraRidges){
  const rng=seededRng(seed);
  const seg=84, pos=[], col=[];
  const cLow=new THREE.Color(colLow), cHigh=new THREE.Color(colHigh), tmp=new THREE.Color();
@@ -760,7 +761,7 @@ function buildRidgeRing(radius,heightMin,heightMax,seed,colLow,colHigh){
  geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
   vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}));
- pedraRidges.add(mesh);
+ targetGroup.add(mesh);
  return mesh;
 }
 buildRidgeRing(298,20,72,4101,0x3d5c4a,0x7d94a0);  // camada perto: verde-azulada
@@ -799,18 +800,79 @@ const pedraMats={
  stone:new THREE.MeshStandardMaterial({color:0x77716a,roughness:.97,flatShading:true}),
  terrain:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96,flatShading:true})
 };
+
+// ===== LOW-POLY MONTE BRANCO (v44): paleta seca alentejana =====
+// Prado dourado, sobreiros/oliveiras, ceu quente de fim de tarde,
+// serras e nuvens facetadas. Mesma linguagem da Pedra Ferida.
+const monteMats={
+ leafPine:new THREE.MeshStandardMaterial({color:0x3d5c33,roughness:.94,flatShading:true}),
+ leafOak:new THREE.MeshStandardMaterial({color:0x49682f,roughness:.94,flatShading:true}),      // sobreiro
+ leafOlive:new THREE.MeshStandardMaterial({color:0x7d9070,roughness:.94,flatShading:true}),    // oliveira prateada
+ leafBirch:new THREE.MeshStandardMaterial({color:0xc7a94e,roughness:.92,flatShading:true}),
+ leafAutumn:new THREE.MeshStandardMaterial({color:0xa86a35,roughness:.92,flatShading:true}),
+ bark:new THREE.MeshStandardMaterial({color:0x7a4b32,roughness:.97,flatShading:true}),         // cortica
+ barkPine:new THREE.MeshStandardMaterial({color:0x6e452a,roughness:.96,flatShading:true}),
+ barkBirch:new THREE.MeshStandardMaterial({color:0x9a7a5c,roughness:.94,flatShading:true}),
+ grassBlade:new THREE.MeshStandardMaterial({color:0xbfa14f,roughness:.94,flatShading:true}),   // erva seca
+ flowerRed:new THREE.MeshStandardMaterial({color:0xc94f43,roughness:.75,flatShading:true}),
+ flowerGold:new THREE.MeshStandardMaterial({color:0xe8c84a,roughness:.75,flatShading:true}),
+ flowerHeather:new THREE.MeshStandardMaterial({color:0x9a6aa8,roughness:.78,flatShading:true}),
+ whiteWall:new THREE.MeshStandardMaterial({color:0xf3ead8,roughness:.92,flatShading:true}),    // monte caiado
+ blueTrim:new THREE.MeshStandardMaterial({color:0x2e5f8a,roughness:.88,flatShading:true}),     // faixa azul alentejana
+ roof:new THREE.MeshStandardMaterial({color:0xa85a38,roughness:.94,flatShading:true}),         // telha
+ door:new THREE.MeshStandardMaterial({color:0x5c3a20,roughness:.94,flatShading:true}),
+ windowGlow:new THREE.MeshStandardMaterial({color:0xffcf66,emissive:0xff9d2e,emissiveIntensity:.85,roughness:.45,flatShading:true}),
+ postWood:new THREE.MeshStandardMaterial({color:0x6b4a2c,roughness:.95,flatShading:true}),
+ postMoss:new THREE.MeshStandardMaterial({color:0x77803f,roughness:.95,flatShading:true}),
+ fenceWood:new THREE.MeshStandardMaterial({color:0x7d5a36,roughness:.96,flatShading:true}),
+ hay:new THREE.MeshStandardMaterial({color:0xd3ab54,roughness:.96,flatShading:true}),
+ hayDark:new THREE.MeshStandardMaterial({color:0xae8738,roughness:.96,flatShading:true}),
+ burrowDirt:new THREE.MeshStandardMaterial({color:0x8a6a44,roughness:.98,flatShading:true}),
+ burrowDirtDark:new THREE.MeshStandardMaterial({color:0x6e5233,roughness:.98,flatShading:true}),
+ burrowHole:new THREE.MeshStandardMaterial({color:0x17100b,roughness:1,flatShading:true}),
+ rock:new THREE.MeshStandardMaterial({color:0x8d8578,roughness:.96,flatShading:true}),
+ terrain:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.97,flatShading:true})
+};
+const monteAtmo=new THREE.Group();
+const monteSky=new THREE.Mesh(new THREE.SphereGeometry(430,28,16),new THREE.ShaderMaterial({
+ side:THREE.BackSide,depthWrite:false,fog:false,
+ uniforms:{sunDir:{value:new THREE.Vector3(-0.55,0.20,-0.72).normalize()}},
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:[
+  'varying vec3 vP;uniform vec3 sunDir;',
+  'void main(){vec3 d=normalize(vP);float h=d.y;',
+  ' vec3 top=vec3(.30,.48,.66);vec3 mid=vec3(.92,.68,.50);vec3 hor=vec3(1.0,.66,.36);',
+  ' vec3 c=h>0.18?mix(mid,top,smoothstep(.18,.70,h)):mix(hor,mid,smoothstep(-.04,.18,h));',
+  ' float s=max(dot(d,sunDir),0.0);',
+  ' c+=vec3(1.0,.58,.24)*pow(s,16.0)*0.55;',
+  ' c+=vec3(1.0,.80,.48)*pow(s,220.0)*1.1;',
+  ' gl_FragColor=vec4(c,1.0);}'
+ ].join('')
+}));
+monteAtmo.add(monteSky);
+buildFacetedClouds(monteAtmo,44044,520,420,52,0xfff3df,0xffd9ae);
+const monteRidges=new THREE.Group();
+buildRidgeRing(208,13,46,4401,0x6d7046,0xa08a62,monteRidges); // colinas secas perto
+buildRidgeRing(262,26,78,4502,0x7d7a68,0xb4a58e,monteRidges); // serra longe, com fog
+monteAtmo.add(monteRidges);
 function applyMapAtmosphere(){
  const pedra=(typeof currentMap!=='undefined'&&currentMap==='pedra');
- legacyAtmo.visible=!pedra;
+ const monte=(typeof currentMap!=='undefined'&&currentMap==='montebranco');
+ legacyAtmo.visible=!pedra&&!monte;
  pedraAtmo.visible=pedra;
+ monteAtmo.visible=monte;
  if(pedra){
   scene.fog.color.setHex(0xe8a06b);scene.fog.near=170;scene.fog.far=620;
   scene.background.setHex(0xf2b47e);
+ }else if(monte){
+  scene.fog.color.setHex(0xeebd8d);scene.fog.near=135;scene.fog.far=520;
+  scene.background.setHex(0xf6c98d);
  }else{
   scene.fog.color.setHex(0xf0b183);scene.fog.near=190;scene.fog.far=680;
   scene.background.setHex(0xf2c894);
  }
  document.body.classList.toggle('pedra-lowpoly',pedra);
+ document.body.classList.toggle('monte-lowpoly',monte);
 }
 
 
@@ -1265,6 +1327,7 @@ const worldPenedoFurado=new THREE.Group();
 scene.add(worldTreino);
 scene.add(worldPedra);
 worldPedra.add(pedraAtmo);
+worldMonteBranco.add(monteAtmo);
 scene.add(worldMonteBranco);
 scene.add(worldPenedoFurado);
 worldTreino.visible=false;
@@ -1353,6 +1416,78 @@ function pedraTerrainHeight(wx,wz){
 }
 
 PEDRA_POSTS.forEach(pp=>{pp.pos.y=pedraTerrainHeight(pp.pos.x,pp.pos.z)+2.2;});
+
+// Altura do terreno do Monte Branco: herdade central plana (coelhos,
+// covas, postos e casa assentam a y=0, como a jogabilidade espera) e
+// colinas secas a subir para fora da cerca. Fonte unica malha/objetos.
+function monteTerrainHeight(wx,wz){
+ const radial=Math.hypot(wx,wz);
+ if(radial<60)return 0;
+ const t=pedraSmooth01((radial-60)/72);
+ const valleyWave=0.5+0.5*Math.sin(wx*0.042)*Math.cos(wz*0.042);
+ return t*((6+valleyWave*10)+Math.sin(wx*0.055+wz*0.04)*2.2)
+      + t*Math.sin(wx*0.03)*Math.cos(wz*0.03)*0.7;
+}
+// Terreno low-poly facetado do Monte: malha unica, vertices com jitter,
+// cor por faceta em manchas largas de prado dourado seco (sem xadrez),
+// trilho de terra, terra batida junto a casa/covas e colinas oliveira.
+function buildMonteTerrain(targetGroup){
+ const HALF=132, SEG=88, STEP=(HALF*2)/SEG;
+ const rng=seededRng(44044);
+ const verts=[];
+ for(let gz=0;gz<=SEG;gz++){
+  for(let gx=0;gx<=SEG;gx++){
+   let x=-HALF+gx*STEP, z=-HALF+gz*STEP;
+   if(gx>0&&gx<SEG&&gz>0&&gz<SEG){x+=(rng()-0.5)*STEP*0.62;z+=(rng()-0.5)*STEP*0.62;}
+   verts.push([x,monteTerrainHeight(x,z),z]);
+  }
+ }
+ const at=(gx,gz)=>verts[gz*(SEG+1)+gx];
+ const pos=[],col=[];
+ const cDry=new THREE.Color(0xc2a354), cDryLight=new THREE.Color(0xd8ba6d),
+       cStraw=new THREE.Color(0xe3cd8a), cOlive=new THREE.Color(0x8f9a52),
+       cDirt=new THREE.Color(0xa9825a), cTrail=new THREE.Color(0xbd9a68),
+       cHill=new THREE.Color(0x7c8148), cRock=new THREE.Color(0x8d7a5e),
+       tmp=new THREE.Color();
+ function faceColor(cx,cy,cz,slope){
+  const patch=0.5+0.5*Math.sin(cx*0.023+1.4)*Math.cos(cz*0.021-0.7)
+             +0.22*Math.sin(cx*0.055+0.6)*Math.sin(cz*0.049);
+  tmp.copy(cDry).lerp(patch>0.62?cStraw:cDryLight,Math.min(1,Math.abs(patch-0.5)*1.8));
+  if(patch<0.30)tmp.lerp(cOlive,pedraSmooth01((0.30-patch)/0.30)*0.55); // manchas oliveira
+  const trail=Math.abs(Math.sin(cx*0.045)*18-cz);
+  if(trail<3.4&&Math.hypot(cx,cz)<60)tmp.lerp(cTrail,pedraSmooth01((3.4-trail)/3.4)*0.8);
+  const dHouse=Math.hypot(cx,cz+48);
+  if(dHouse<13)tmp.lerp(cDirt,pedraSmooth01((13-dHouse)/13)*0.65);      // terra batida da casa
+  if(cy>2.5)tmp.lerp(cHill,pedraSmooth01((cy-2.5)/7)*0.75);             // colinas
+  if(cy>9)tmp.lerp(cRock,pedraSmooth01((cy-9)/7)*0.65);
+  if(slope>0.30)tmp.lerp(cRock,Math.min(1,(slope-0.30)*2.0));
+  const v=0.94+((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1+1)%1*0.12;
+  return [tmp.r*v,tmp.g*v,tmp.b*v];
+ }
+ function tri(a,b,c){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+  const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const len=Math.hypot(nx,ny,nz)||1; nx/=len;ny/=len;nz/=len;
+  if(ny<0){const t=b;b=c;c=t;ny=-ny;}
+  const slope=1-Math.abs(ny);
+  const fc=faceColor((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3,slope);
+  for(const q of [a,b,c]){pos.push(q[0],q[1],q[2]);col.push(fc[0],fc[1],fc[2]);}
+ }
+ for(let gz=0;gz<SEG;gz++)for(let gx=0;gx<SEG;gx++){
+  const a=at(gx,gz),b=at(gx+1,gz),c=at(gx,gz+1),d=at(gx+1,gz+1);
+  if((gx+gz)%2===0){tri(a,c,b);tri(b,c,d);}else{tri(a,c,d);tri(a,d,b);}
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,monteMats.terrain);
+ mesh.receiveShadow=true;
+ targetGroup.add(mesh);
+ return mesh;
+}
+
 function buildTerrainGrid(targetGroup,mode,terrainMat=null){
  const WORLD_HALF=mode==='pedra'?264:132;
  const cellSize=mode==='pedra'?10:5;
@@ -2088,38 +2223,126 @@ commitPedraReeds(worldPedra); // 2 draw calls para todos os juncos da Pedra
  worldPedra.traverse(o=>{if(o.isMesh&&swap.has(o.material))o.material=swap.get(o.material);});
 }
 
-// --- MAPA 2: HERDADE DO MONTE BRANCO ---
-buildTerrainGrid(worldMonteBranco,'montebranco');
-addPostPlatforms(worldMonteBranco);
+// --- MAPA 2: HERDADE DO MONTE BRANCO (low-poly seco alentejano, v44) ---
+buildMonteTerrain(worldMonteBranco);
+addPostPlatforms(worldMonteBranco,POST_DEFS,monteTerrainHeight);
 
+// Monte caiado alentejano: paredes brancas, faixa azul, telha, chamine.
 const monteHouse=new THREE.Group();
 monteHouse.position.set(0,0,-48);
-addVoxel(monteHouse,0,2.2,0,12,4.4,7.5,mats.whiteStone);
-addVoxel(monteHouse,0,4.7,0,13.2,0.6,8.4,mats.roof);
-addVoxel(monteHouse,0,5.2,0,10.2,0.55,6.2,mats.roof);
-addVoxel(monteHouse,-4.2,5.8,-1.8,1.1,2.4,1.1,mats.whiteStone);
-addVoxel(monteHouse,-2.6,1.8,3.8,1.3,1.2,0.15,mats.windowGlow,false,false);
-addVoxel(monteHouse,2.6,1.8,3.8,1.3,1.2,0.15,mats.windowGlow,false,false);
-addVoxel(monteHouse,0,1.2,3.8,1.5,2.4,0.2,mats.postWood);
+{
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(12,4.4,7.5),monteMats.whiteWall);
+ wall.position.y=2.2;wall.castShadow=wall.receiveShadow=true;monteHouse.add(wall);
+ const trim=new THREE.Mesh(new THREE.BoxGeometry(12.15,0.55,7.65),monteMats.blueTrim);
+ trim.position.y=0.28;trim.receiveShadow=true;monteHouse.add(trim);
+ // telhado de duas aguas: duas placas inclinadas + empenas triangulares
+ [-1,1].forEach(side=>{
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(13.2,0.22,4.9),monteMats.roof);
+  slab.position.set(0,5.35,side*1.95);slab.rotation.x=side*0.52;
+  slab.castShadow=slab.receiveShadow=true;monteHouse.add(slab);
+ });
+ const ridge=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,13.2,6),monteMats.roof);
+ ridge.rotation.z=Math.PI/2;ridge.position.y=6.42;ridge.castShadow=true;monteHouse.add(ridge);
+ [-6,6].forEach(gx=>{
+  const gShape=new THREE.Shape();
+  gShape.moveTo(-3.75,4.4);gShape.lineTo(3.75,4.4);gShape.lineTo(0,6.4);gShape.closePath();
+  const gable=new THREE.Mesh(new THREE.ShapeGeometry(gShape),monteMats.whiteWall);
+  gable.position.x=gx;gable.rotation.y=gx<0?-Math.PI/2:Math.PI/2;
+  gable.castShadow=gable.receiveShadow=true;monteHouse.add(gable);
+ });
+ const chimney=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.7,2.3,7),monteMats.whiteWall);
+ chimney.position.set(-4.2,6.1,-1.8);chimney.castShadow=true;monteHouse.add(chimney);
+ const chimCap=new THREE.Mesh(new THREE.CylinderGeometry(0.78,0.62,0.3,7),monteMats.roof);
+ chimCap.position.set(-4.2,7.35,-1.8);chimCap.castShadow=true;monteHouse.add(chimCap);
+ [-2.6,2.6].forEach(wx=>{
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.4,0.14),monteMats.blueTrim);
+  frame.position.set(wx,2.15,3.78);monteHouse.add(frame);
+  const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.15,0.16),monteMats.windowGlow);
+  win.position.set(wx,2.15,3.80);monteHouse.add(win);
+ });
+ const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.6,0.14),monteMats.blueTrim);
+ doorFrame.position.set(0,1.3,3.78);monteHouse.add(doorFrame);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.45,2.45,0.16),monteMats.door);
+ door.position.set(0,1.23,3.80);monteHouse.add(door);
+}
 worldMonteBranco.add(monteHouse);
 
-for(let i=-5;i<=5;i++){
- addVoxel(worldMonteBranco,i*4.2,0.55,-26,3.8,1.1,0.9,mats.whiteStone);
+// Muro baixo caiado em frente a casa, topo arredondado facetado (instanciado).
+{
+ const dummy=new THREE.Object3D();
+ const segs=new THREE.InstancedMesh(new THREE.BoxGeometry(3.8,1.0,0.85),monteMats.whiteWall,11);
+ const caps=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.46,0.46,3.8,7),monteMats.whiteWall,11);
+ for(let i=-5;i<=5;i++){
+  dummy.rotation.set(0,0,0);dummy.position.set(i*4.2,0.5,-26);dummy.updateMatrix();
+  segs.setMatrixAt(i+5,dummy.matrix);
+  dummy.rotation.set(0,0,Math.PI/2);dummy.position.set(i*4.2,1.02,-26);dummy.updateMatrix();
+  caps.setMatrixAt(i+5,dummy.matrix);
+ }
+ segs.castShadow=segs.receiveShadow=true;caps.castShadow=caps.receiveShadow=true;
+ segs.instanceMatrix.needsUpdate=true;caps.instanceMatrix.needsUpdate=true;
+ worldMonteBranco.add(segs);worldMonteBranco.add(caps);
 }
-const hayMat=new THREE.MeshStandardMaterial({color:0xc9a24d,roughness:.95});
-const hayDarkMat=new THREE.MeshStandardMaterial({color:0xa9823a,roughness:.95});
-[[-34,26,0.4],[-8,34,1.1],[20,32,2.2],[40,20,0.8],[-44,-4,1.7],[34,-34,0.2],[-26,-34,2.8]].forEach(([bx,bz,rot])=>{
- const bale=new THREE.Group();bale.position.set(bx,0,bz);bale.rotation.y=rot;
- // rolo de palha: camadas voxel a formar cilindro deitado
- addVoxel(bale,0,0.55,0,1.7,0.55,1.15,hayDarkMat);
- addVoxel(bale,0,0.95,0,1.7,0.5,1.45,hayMat);
- addVoxel(bale,0,1.32,0,1.7,0.42,1.1,hayMat);
- addVoxel(bale,0,1.58,0,1.7,0.24,0.62,hayDarkMat);
- addVoxel(bale,-0.55,0.98,0,0.14,1.28,1.52,hayDarkMat);
- addVoxel(bale,0.55,0.98,0,0.14,1.28,1.52,hayDarkMat);
+
+// Cerca de madeira da herdade: postes e duas travessas a volta do campo
+// onde os coelhos pastam (x -48..48, z -36..38), com portao a sul.
+{
+ const fence=new THREE.Group();
+ const railMat=monteMats.fenceWood;
+ const fencePosts=[]; // postes instanciados no fim (1 draw call)
+ function fenceRun(x0,z0,x1,z1,gapAt=null){
+  const len=Math.hypot(x1-x0,z1-z0), n=Math.max(2,Math.round(len/4));
+  const ang=Math.atan2(z1-z0,x1-x0);
+  for(let i=0;i<=n;i++){
+   const t=i/n, x=x0+(x1-x0)*t, z=z0+(z1-z0)*t;
+   if(gapAt!==null&&Math.abs(t-gapAt)<0.055)continue; // vao do portao
+   fencePosts.push({x,z,tilt:(i%3-1)*0.03});
+  }
+  [0.55,0.98].forEach(ry=>{
+   const rail=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,len,5),railMat);
+   rail.position.set((x0+x1)/2,ry,(z0+z1)/2);
+   rail.rotation.z=Math.PI/2;rail.rotation.y=-ang;
+   rail.castShadow=rail.receiveShadow=true;fence.add(rail);
+  });
+ }
+ fenceRun(-48,-36,48,-36);
+ fenceRun(48,-36,48,38);
+ fenceRun(48,38,-48,38,0.5);
+ fenceRun(-48,38,-48,-36);
+ const postInst=new THREE.InstancedMesh(
+  new THREE.CylinderGeometry(0.09,0.13,1.25,6),railMat,fencePosts.length);
+ const dummy=new THREE.Object3D();
+ fencePosts.forEach((fp,i)=>{
+  dummy.position.set(fp.x,0.62,fp.z);dummy.rotation.set(0,0,fp.tilt);
+  dummy.updateMatrix();postInst.setMatrixAt(i,dummy.matrix);
+ });
+ postInst.castShadow=postInst.receiveShadow=true;
+ postInst.instanceMatrix.needsUpdate=true;
+ fence.add(postInst);
+ worldMonteBranco.add(fence);
+}
+
+// Rolos de feno facetados: cilindro deitado com cintas e faces em espiral.
+const HAY_BALES=[[-34,26,0.4],[-8,34,1.1],[20,32,2.2],[40,20,0.8],[-44,-4,1.7],[34,-34,0.2],[-26,-34,2.8]];
+HAY_BALES.forEach(([bx,bz,rot])=>{
+ const bale=new THREE.Group();bale.position.set(bx,0.88,bz);bale.rotation.y=rot;
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(0.88,0.88,1.75,11),monteMats.hay);
+ body.rotation.z=Math.PI/2;body.castShadow=body.receiveShadow=true;bale.add(body);
+ [-0.55,0,0.55].forEach(ox=>{
+  const band=new THREE.Mesh(new THREE.TorusGeometry(0.89,0.055,5,14),monteMats.hayDark);
+  band.rotation.y=Math.PI/2;band.position.x=ox;
+  band.castShadow=band.receiveShadow=true;bale.add(band);
+ });
+ [-0.89,0.89].forEach(ox=>{
+  const face=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.05,11),monteMats.hayDark);
+  face.rotation.z=Math.PI/2;face.position.x=ox;face.receiveShadow=true;bale.add(face);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.30,0.06,9),monteMats.hay);
+  core.rotation.z=Math.PI/2;core.position.x=ox;core.receiveShadow=true;bale.add(core);
+ });
  worldMonteBranco.add(bale);
 });
 
+// Covas: monticulo facetado de terra com boca escura natural ao centro
+// (o coelho emerge/some pela boca, como antes: 9 covas, mesmas posicoes).
 const BURROWS=[];
 const BURROW_COORDS=[
  [-38,16],[-16,28],[6,24],[28,26],[44,6],
@@ -2128,34 +2351,62 @@ const BURROW_COORDS=[
 BURROW_COORDS.forEach((c,idx)=>{
  const bg=new THREE.Group();
  bg.position.set(c[0],0,c[1]);
- addVoxel(bg,0,0.16,0,2.7,0.32,2.7,mats.burrowDirt);
- addVoxel(bg,0,0.36,0,1.9,0.3,1.9,mats.burrowDirt);
- addVoxel(bg,0,0.5,0,1.15,0.22,1.15,mats.burrowHole,false,false);
- addVoxel(bg,0.95,0.22,0.75,0.42,0.3,0.42,mats.rock);
- addVoxel(bg,-1.0,0.18,-0.6,0.34,0.24,0.34,mats.rock);
+ bg.rotation.y=idx*0.83;
+ const mound=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.85,0.5,9),monteMats.burrowDirt);
+ mound.position.y=0.20;mound.scale.set(1,1,0.86);
+ mound.castShadow=mound.receiveShadow=true;bg.add(mound);
+ const lip=new THREE.Mesh(new THREE.TorusGeometry(0.60,0.20,6,11),monteMats.burrowDirtDark);
+ lip.rotation.x=Math.PI/2;lip.position.y=0.42;lip.scale.set(1,0.88,0.62);
+ lip.castShadow=lip.receiveShadow=true;bg.add(lip);
+ const mouth=new THREE.Mesh(new THREE.CylinderGeometry(0.56,0.66,0.30,9),monteMats.burrowHole);
+ mouth.position.y=0.34;mouth.scale.set(1,1,0.88);bg.add(mouth);
+ [[1.25,0.16,0.8,0.42],[-1.3,0.12,-0.7,0.34],[0.4,0.10,-1.35,0.28]].forEach(([rx,ry,rz,rs])=>{
+  const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(0.5,0),monteMats.rock);
+  rock.scale.set(rs*1.5,rs*0.8,rs*1.2);rock.position.set(rx,ry,rz);
+  rock.rotation.set(idx+rx,idx*2+rz,rz);
+  rock.castShadow=rock.receiveShadow=true;bg.add(rock);
+ });
  worldMonteBranco.add(bg);
  BURROWS.push({id:idx,x:c[0],z:c[1],busyUntil:0});
 });
 
-const batchMonte=createInstancedFoliageBatch(worldMonteBranco);
+// Montado alentejano: sobreiros/oliveiras de copa cheia e tronco
+// repartido (batch arredondado da Pedra, paleta seca), arbustos de
+// tronco repartido e erva seca. Sem arvores em cima de covas/feno/casa.
+const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
 {
  const rngM=seededRng(3301);
- naturalScatter(155,34,118,3302).forEach((pt,i)=>{
-  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<13);
-  const nearHouse=Math.hypot(pt.x,pt.z+48)<12;
-  if(nearPost||nearHouse)return;
-  // Sobreiros/oliveiras dominam, com betulas douradas e outono pelo meio
-  const roll=rngM();
-  const sp=roll<0.52?1:roll<0.76?2:3;
-  batchMonte.addTree(pt.x,pt.z,0.72+rngM()*0.8,i+7,sp);
+ naturalScatter(170,30,118,3302,0.62).forEach((pt,i)=>{
+  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<12);
+  const nearHouse=Math.hypot(pt.x,pt.z+48)<13;
+  const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<7.5);
+  const nearHay=HAY_BALES.some(([hx,hz])=>Math.hypot(hx-pt.x,hz-pt.z)<5.5);
+  if(nearPost||nearHouse||nearBurrow||nearHay)return;
+  batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
+  batchMonte.addTree(pt.x,pt.z,0.85+rngM()*0.85,i+7,1); // sobreiro/oliveira
  });
- for(let i=0;i<240;i++){
-  const x=-44+rngM()*88, z=-30+rngM()*70;
-  if(BURROWS.some(b=>Math.hypot(b.x-x,b.z-z)<2.6))continue;
+ for(let i=0;i<520;i++){
+  const x=-58+rngM()*116, z=-44+rngM()*92;
+  if(BURROWS.some(b=>Math.hypot(b.x-x,b.z-z)<2.8))continue;
+  if(POST_DEFS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<6))continue;
+  batchMonte.setGroundY(monteTerrainHeight(x,z));
   batchMonte.addTuft(x,z,Math.floor(rngM()*4));
  }
+ naturalScatter(240,16,112,3305,0.7).forEach((pt,i)=>{
+  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<9);
+  const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<4.5);
+  const nearHouse=Math.hypot(pt.x,pt.z+48)<11;
+  if(nearPost||nearBurrow||nearHouse)return;
+  batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
+  batchMonte.addBush(pt.x,pt.z,0.6+rngM()*0.95,i+3);
+ });
 }
 batchMonte.commit();
+// Plataformas dos postos na mesma linguagem (sem texturas de ruido).
+{
+ const swap=new Map([[mats.postWood,monteMats.postWood],[mats.postMoss,monteMats.postMoss]]);
+ worldMonteBranco.traverse(o=>{if(o.isMesh&&swap.has(o.material))o.material=swap.get(o.material);});
+}
 
 // --- MAPA 3: RESERVA DO PENEDO FURADO (VEADOS, CORÇAS, JAVALIS & LOBO) ---
 buildTerrainGrid(worldPenedoFurado,'penedofurado');
@@ -2374,39 +2625,73 @@ function buildBirdMesh(spec){
  return g;
 }
 
+const RABBIT_MAT_CACHE={};
+function rabbitMats(spec){
+ const k=spec.kind+':'+spec.sub;
+ if(!RABBIT_MAT_CACHE[k]){
+  const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+  RABBIT_MAT_CACHE[k]=spec.kind==='mole'
+   ?{furM:M(spec.fur,.92),snoutM:M(spec.snout,.6),pawM:M(spec.paw,.75),clawM:M(0xe8dcc8,.55)}
+   :{furM:M(spec.fur,.88),bellyM:M(spec.belly,.85),earM:M(spec.ear,.88),
+     innerEarM:M(spec.sub==='branco'?0xe8a8b4:0xc98d7a,.7),noseM:M(0xe89ca2,.55),
+     tailM:M(0xffffff,.85)};
+ }
+ return RABBIT_MAT_CACHE[k];
+}
 function buildRabbitMesh(spec){
  const g=new THREE.Group();
- const furM=new THREE.MeshStandardMaterial({color:spec.fur,roughness:.82});
- const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.8});
- const earM=new THREE.MeshStandardMaterial({color:spec.ear,roughness:.85});
- const noseM=new THREE.MeshStandardMaterial({color:0xe89ca2,roughness:.6});
-
- addVoxel(g,0,0.36,0,0.95,0.52,0.56,furM);
- addVoxel(g,0.05,0.24,0,0.7,0.22,0.48,bellyM);
- addVoxel(g,-0.52,0.42,0,0.26,0.26,0.26,bellyM);
- addVoxel(g,0.48,0.62,0,0.44,0.42,0.44,furM);
- addVoxel(g,0.42,1.02,0.13,0.13,0.44,0.12,earM);
- addVoxel(g,0.42,1.02,-0.13,0.13,0.44,0.12,earM);
- addVoxel(g,0.72,0.6,0,0.1,0.1,0.14,noseM);
- addVoxel(g,0.58,0.68,0.23,0.08,0.08,0.04,eyeMat);
- addVoxel(g,0.58,0.68,-0.23,0.08,0.08,0.04,eyeMat);
- addVoxel(g,-0.25,0.14,0.26,0.34,0.22,0.18,furM);
- addVoxel(g,-0.25,0.14,-0.26,0.34,0.22,0.18,furM);
- g.userData={spec};
+ const {furM,bellyM,earM,innerEarM,noseM,tailM}=rabbitMats(spec);
+ const sleek=spec.sub==='agil'?0.92:1; // agil mais esguio, branco bem visivel
+ // corpo oval facetado + garupa + barriga clara
+ addFacet(g,BIRD_GEO.ico,furM,-0.05,0.40,0,1.18*sleek,0.66,0.68*sleek);
+ addFacet(g,BIRD_GEO.ico,furM,-0.38,0.46,0,0.72,0.62,0.66*sleek);
+ addFacet(g,BIRD_GEO.ico,bellyM,0.10,0.26,0,0.82,0.40,0.56*sleek);
+ // cauda branca redonda (sinal classico do coelho a fugir)
+ addFacet(g,BIRD_GEO.ico,tailM,-0.68,0.52,0,0.34,0.34,0.34);
+ // cabeca facetada + focinho + nariz + olhos
+ addFacet(g,BIRD_GEO.ico1,furM,0.52,0.66,0,0.54,0.50,0.50);
+ addFacet(g,BIRD_GEO.ico,bellyM,0.74,0.56,0,0.34,0.30,0.36);
+ addFacet(g,BIRD_GEO.ico,noseM,0.90,0.62,0,0.13,0.11,0.15);
+ addFacet(g,BIRD_GEO.ico,eyeMat,0.66,0.74,0.22,0.10,0.10,0.10);
+ addFacet(g,BIRD_GEO.ico,eyeMat,0.66,0.74,-0.22,0.10,0.10,0.10);
+ // orelhas compridas facetadas, com interior rosado; grupos para o
+ // atraso elastico durante o salto (ver stepMonteBrancoEntities)
+ function makeEar(side){
+  const ear=new THREE.Group();ear.position.set(0.44,0.86,side*0.14);
+  addFacet(ear,BIRD_GEO.ico,earM,-0.05,0.34,0,0.20,0.78,0.13,0,0,0.16);
+  addFacet(ear,BIRD_GEO.ico,innerEarM,0.015,0.32,side*0.045,0.10,0.58,0.05,0,0,0.16);
+  ear.rotation.x=side*0.10;
+  g.add(ear);return ear;
+ }
+ const earL=makeEar(1), earR=makeEar(-1);
+ // patas traseiras grandes + patas dianteiras
+ addFacet(g,BIRD_GEO.ico,furM,-0.34,0.20,0.30,0.62,0.30,0.24,0,0.25,0);
+ addFacet(g,BIRD_GEO.ico,furM,-0.34,0.20,-0.30,0.62,0.30,0.24,0,-0.25,0);
+ addFacet(g,BIRD_GEO.cyl,furM,0.42,0.16,0.20,0.20,0.34,0.20);
+ addFacet(g,BIRD_GEO.cyl,furM,0.42,0.16,-0.20,0.20,0.34,0.20);
+ g.userData={spec,earL,earR};
  return g;
 }
 
 function buildMoleMesh(){
  const g=new THREE.Group();
- const furM=new THREE.MeshStandardMaterial({color:MOLE_SPEC.fur,roughness:.9});
- const snoutM=new THREE.MeshStandardMaterial({color:MOLE_SPEC.snout,roughness:.65});
- const pawM=new THREE.MeshStandardMaterial({color:MOLE_SPEC.paw,roughness:.75});
-
- addVoxel(g,0,0.26,0,0.82,0.44,0.62,furM);
- addVoxel(g,0.44,0.3,0,0.34,0.34,0.42,furM);
- addVoxel(g,0.66,0.28,0,0.2,0.18,0.2,snoutM);
- addVoxel(g,0.34,0.14,0.38,0.3,0.12,0.24,pawM);
- addVoxel(g,0.34,0.14,-0.38,0.3,0.12,0.24,pawM);
+ const {furM,snoutM,pawM,clawM}=rabbitMats(MOLE_SPEC);
+ // corpo oval baixo e escuro, sem olhos visiveis (toupeira)
+ addFacet(g,BIRD_GEO.ico,furM,-0.04,0.30,0,1.02,0.56,0.74);
+ addFacet(g,BIRD_GEO.ico,furM,0.36,0.34,0,0.52,0.44,0.56);
+ // focinho comprido rosado com nariz
+ addFacet(g,BIRD_GEO.cone,snoutM,0.72,0.30,0,0.30,0.48,0.34,0,0,-Math.PI/2);
+ addFacet(g,BIRD_GEO.ico,snoutM,0.94,0.30,0,0.16,0.14,0.18);
+ // patas dianteiras largas de escavar, com garras claras
+ [1,-1].forEach(side=>{
+  addFacet(g,BIRD_GEO.ico,pawM,0.38,0.14,side*0.42,0.42,0.16,0.34,0,side*0.5,0);
+  for(let c=0;c<3;c++){
+   addFacet(g,BIRD_GEO.cone,clawM,0.58,0.10,side*(0.34+c*0.11),0.07,0.22,0.07,0,0,-Math.PI/2);
+  }
+  addFacet(g,BIRD_GEO.ico,pawM,-0.42,0.12,side*0.34,0.34,0.14,0.26,0,-side*0.4,0);
+ });
+ // cauda curta
+ addFacet(g,BIRD_GEO.cyl,snoutM,-0.62,0.28,0,0.11,0.34,0.11,0,0,1.25);
  g.userData={spec:MOLE_SPEC};
  return g;
 }
@@ -2638,7 +2923,7 @@ function stepTreinoTargets(dt,gnow){
    if(ud.moveAmp>0){
     const prevX=t.position.x;
     t.position.x=ud.baseX+Math.sin(gnow*0.0012*ud.spd+ud.phase)*ud.moveAmp;
-    t.position.y=Math.abs(Math.sin(gnow*0.012+ud.phase))*0.24;
+    monteHopPose(t,gnow+ud.phase*90,0.012,0.26);
     t.rotation.y=(t.position.x>=prevX)?0:Math.PI;
    }
   }
@@ -2792,6 +3077,24 @@ function seedMonteBrancoPopulation(){
  }
 }
 
+
+function monteHopPose(ent,gnow,freq,height){
+ const ph=gnow*freq+ent.id*1.7;
+ const hop=Math.abs(Math.sin(ph));
+ ent.position.y=hop*height;
+ const stretch=0.86+hop*0.30;              // achata no chao, estica no ar
+ ent.scale.set(2-stretch>1.14?1.14:2-stretch,stretch,2-stretch>1.14?1.14:2-stretch);
+ ent.rotation.z=Math.sin(ph)*0.13;         // focinho sobe e desce com o salto
+ const earLag=Math.sin(ph-0.85)*0.38;      // orelhas atrasadas em relacao ao corpo
+ if(ent.userData.earL)ent.userData.earL.rotation.z=earLag;
+ if(ent.userData.earR)ent.userData.earR.rotation.z=earLag;
+}
+function monteResetPose(ent){
+ ent.scale.set(1,1,1);ent.rotation.z=0;
+ if(ent.userData.earL)ent.userData.earL.rotation.z=0;
+ if(ent.userData.earR)ent.userData.earR.rotation.z=0;
+}
+
 function stepMonteBrancoEntities(dt,gnow){
  targets.forEach(ent=>{
   const ud=ent.userData;
@@ -2811,6 +3114,7 @@ function stepMonteBrancoEntities(dt,gnow){
      ud.burrow=b;
      ud.state='emerging';
      ud.timer=1.1;
+     monteResetPose(ent);
      ent.position.set(b.x,-0.45,b.z);
      ent.rotation.y=Math.random()*Math.PI*2;
      ent.visible=true;
@@ -2857,10 +3161,7 @@ function stepMonteBrancoEntities(dt,gnow){
    if(dist>0.35){
     ent.position.x+=(dx/dist)*ud.speed*dt;
     ent.position.z+=(dz/dist)*ud.speed*dt;
-    const hop=Math.abs(Math.sin(gnow*0.014+ent.id));
-    ent.position.y=hop*0.34;
-    ent.scale.set(1,0.92+hop*0.14,1);
-    ent.rotation.z=Math.sin(gnow*0.014+ent.id)*0.08;
+    monteHopPose(ent,gnow,0.014,0.36);
     ent.rotation.y=Math.atan2(-dz,dx);
    }
    if(dist<=0.35 && ud.roamStage===0){ud.roamStage=1;}
@@ -2882,12 +3183,11 @@ function stepMonteBrancoEntities(dt,gnow){
    if(dist>0.22){
     ent.position.x+=(dx/dist)*ud.speed*1.18*dt;
     ent.position.z+=(dz/dist)*ud.speed*1.18*dt;
-    const hop=Math.abs(Math.sin(gnow*0.016+ent.id));
-    ent.position.y=hop*0.36;
-    ent.scale.set(1,0.92+hop*0.14,1);
+    monteHopPose(ent,gnow,0.017,0.40);
     ent.rotation.y=Math.atan2(-dz,dx);
    }
    if(dist<=0.22){
+    monteResetPose(ent);
     ent.position.x=home.x;ent.position.z=home.z;ent.position.y=0;
     home.busyUntil=gnow+2500;home.reservedBy=null;
     if(ud.burrow&&ud.burrow!==home)ud.burrow.reservedBy=null;
