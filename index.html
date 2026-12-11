@@ -469,6 +469,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 .reserveCard[data-map="pedra"]:before{background:radial-gradient(ellipse 70% 55% at 78% 88%,#315f6e 0 42%,transparent 43%),linear-gradient(168deg,#d8b078 0 30%,#77875a 31% 48%,#2e4d33 49% 72%,#1c3527 73%)}
 .reserveCard[data-map="montebranco"]:before{background:radial-gradient(circle at 82% 24%,#e8d9a8 0 9%,transparent 10%),radial-gradient(ellipse 34% 42% at 74% 58%,#31482c 0 58%,transparent 59%),linear-gradient(172deg,#cbb27c 0 34%,#8a9455 35% 58%,#5d6b35 59% 82%,#3c4a26 83%)}
 .reserveCard[data-map="penedofurado"]:before{background:linear-gradient(155deg,transparent 0 42%,#4b4a44 43% 62%,#2c332c 63%),linear-gradient(180deg,#c9a06b 0 34%,#5c6a4c 35% 58%,#26382a 59%)}
+.reserveCard[data-map="olival"]:before{background:radial-gradient(circle at 80% 20%,#f0dcb0 0 8%,transparent 9%),radial-gradient(ellipse 30% 34% at 72% 62%,#5d7350 0 58%,transparent 59%),radial-gradient(ellipse 24% 28% at 90% 74%,#4c6244 0 58%,transparent 59%),linear-gradient(174deg,#d9b47e 0 32%,#8a9455 33% 55%,#6b5636 56% 78%,#3c4a26 79%)}
 .reserveCard .mapKicker{display:block;font-size:9.5px;font-weight:900;letter-spacing:3.5px;color:#d8c08a;margin-bottom:5px}
 .reserveCard .reserveTitle{font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:700;letter-spacing:2.5px;color:#f5eedd;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 .reserveCard .mapMeta{display:block;font-size:10.5px;letter-spacing:1.6px;color:#d5dfd2;margin-top:5px;text-transform:uppercase}
@@ -486,6 +487,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 .lobbyLabel{font-size:10px;font-weight:900;letter-spacing:3px;color:#b49a63;margin:15px 0 8px}
 .segRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
 .segRow.two{grid-template-columns:1fr 1fr}
+#onlineMapChoices{grid-template-columns:1fr 1fr}
 .segRow button{padding:12px 4px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:#101a15;color:#dbe7da;font:inherit;font-size:11.5px;font-weight:900;letter-spacing:1px;cursor:pointer}
 .segRow button.active{border-color:#c49a4a;background:rgba(196,154,74,.16);color:#f0d99a}
 .segRow button:disabled{opacity:.45}
@@ -570,7 +572,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
   <h1 class="cineMainTitle">PATU'S</h1>
   <div class="cineDivider"></div>
   <div class="cineCreator">CRIADO POR <b>KLAUS ALVES</b></div>
-  <div class="cineTagline">PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · TORNEIO · SALA ONLINE</div>
+  <div class="cineTagline">PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · OLIVAL · TORNEIO · SALA ONLINE</div>
 
   <div class="cineActions">
    <button id="pressStartBtn">PRESS START</button>
@@ -604,6 +606,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
     <div class="reserveCard" data-map="pedra"><div><span class="mapKicker">LAGOA E FALÉSIA</span><div class="reserveTitle">PEDRA FERIDA</div><span class="mapMeta">Patos em bandos · 90 segundos</span></div></div>
     <div class="reserveCard" data-map="montebranco"><div><span class="mapKicker">HERDADE ALENTEJANA</span><div class="reserveTitle">MONTE BRANCO</div><span class="mapMeta">Coelhos nas tocas · 90 segundos</span></div></div>
     <div class="reserveCard" data-map="penedofurado"><div><span class="mapKicker">GRANDE CAÇA NA SERRA</span><div class="reserveTitle">PENEDO FURADO</div><span class="mapMeta">Veados e javalis · 120 segundos</span></div></div>
+    <div class="reserveCard" data-map="olival"><div><span class="mapKicker">OLIVEIRAS VELHAS AO FIM DA TARDE</span><div class="reserveTitle">OLIVAL</div><span class="mapMeta">Pombos-bravos em bando · 90 segundos</span></div></div>
    </div>
    <button id="treinoBtn" class="treinoLink" type="button">CAMPO DE TIRO — TREINO</button>
   </div>
@@ -617,6 +620,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
     <button type="button" data-online-map="pedra">PEDRA FERIDA</button>
     <button type="button" data-online-map="montebranco">MONTE BRANCO</button>
     <button type="button" data-online-map="penedofurado">PENEDO FURADO</button>
+    <button type="button" data-online-map="olival">OLIVAL</button>
    </div>
    <div class="lobbyLabel">FORMATO</div>
    <div class="segRow two" id="onlineModeChoices">
@@ -1016,6 +1020,18 @@ const penedoMats={
  windowGlow:new THREE.MeshStandardMaterial({color:0xffcf66,emissive:0xff9d2e,emissiveIntensity:.85,roughness:.45,flatShading:true}),
  terrain:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.97,flatShading:true})
 };
+const olivalAtmo=new THREE.Group();
+const olivalSky=new THREE.Mesh(new THREE.SphereGeometry(430,28,16),new THREE.ShaderMaterial({
+ uniforms:{top:{value:new THREE.Color(0x7fa8c8)},mid:{value:new THREE.Color(0xe8c9a0)},bot:{value:new THREE.Color(0xf2c184)}},
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.25?mix(mid,top,smoothstep(0.25,0.75,h)):mix(bot,mid,smoothstep(-0.08,0.25,h));gl_FragColor=vec4(c,1.0);}',
+ side:THREE.BackSide,depthWrite:false,fog:false}));
+olivalAtmo.add(olivalSky);
+buildFacetedClouds(olivalAtmo,66066,540,430,64,0xfff3df,0xffd9ae);
+const olivalRidges=new THREE.Group();
+buildRidgeRing(216,12,42,6601,0x66754e,0x93a37c,olivalRidges);
+buildRidgeRing(272,24,74,6702,0x71806a,0xaeb69e,olivalRidges);
+olivalAtmo.add(olivalRidges);
 const penedoAtmo=new THREE.Group();
 const penedoSky=new THREE.Mesh(new THREE.SphereGeometry(460,28,16),new THREE.ShaderMaterial({
  side:THREE.BackSide,depthWrite:false,fog:false,
@@ -1042,10 +1058,12 @@ function applyMapAtmosphere(){
  const pedra=(typeof currentMap!=='undefined'&&currentMap==='pedra');
  const monte=(typeof currentMap!=='undefined'&&currentMap==='montebranco');
  const penedo=(typeof currentMap!=='undefined'&&currentMap==='penedofurado');
- legacyAtmo.visible=!pedra&&!monte&&!penedo;
+ const olival=(typeof currentMap!=='undefined'&&currentMap==='olival');
+ legacyAtmo.visible=!pedra&&!monte&&!penedo&&!olival;
  pedraAtmo.visible=pedra;
  monteAtmo.visible=monte;
  penedoAtmo.visible=penedo;
+ olivalAtmo.visible=olival;
  if(pedra){
   renderer.toneMappingExposure=1.18;
   scene.fog.color.setHex(0xe8a06b);scene.fog.near=170;scene.fog.far=620;
@@ -1058,6 +1076,10 @@ function applyMapAtmosphere(){
   renderer.toneMappingExposure=1.08; // fim de tarde na serra, sem lavar
   scene.fog.color.setHex(0xe4b183);scene.fog.near=230;scene.fog.far=760;
   scene.background.setHex(0xeab98c);
+ }else if(olival){
+  renderer.toneMappingExposure=1.08; // fim de tarde no olival, ceu limpo p/ bandos
+  scene.fog.color.setHex(0xe2c49c);scene.fog.near=180;scene.fog.far=620;
+  scene.background.setHex(0xecc79c);
  }else{
   renderer.toneMappingExposure=1.18;
   scene.fog.color.setHex(0xf0b183);scene.fog.near=190;scene.fog.far=680;
@@ -1066,6 +1088,7 @@ function applyMapAtmosphere(){
  document.body.classList.toggle('pedra-lowpoly',pedra);
  document.body.classList.toggle('monte-lowpoly',monte);
  document.body.classList.toggle('penedo-lowpoly',penedo);
+ document.body.classList.toggle('monte-lowpoly',monte||olival);
 }
 
 
@@ -1539,16 +1562,20 @@ const worldTreino=new THREE.Group();
 const worldPedra=new THREE.Group();
 const worldMonteBranco=new THREE.Group();
 const worldPenedoFurado=new THREE.Group();
+const worldOlival=new THREE.Group();
 scene.add(worldTreino);
 scene.add(worldPedra);
 worldPedra.add(pedraAtmo);
 worldMonteBranco.add(monteAtmo);
 worldPenedoFurado.add(penedoAtmo);
+worldOlival.add(olivalAtmo);
 scene.add(worldMonteBranco);
 scene.add(worldPenedoFurado);
+scene.add(worldOlival);
 worldTreino.visible=false;
 worldMonteBranco.visible=false;
 worldPenedoFurado.visible=false;
+worldOlival.visible=false;
 
 // v54: 8 postos em cada mapa (torneio de eliminacao: postos sempre
 // cheios, 1 cacador por posto, rotacao entre rondas).
@@ -1582,11 +1609,15 @@ const PEDRA_POSTS=POST_DEFS.map(p=>({id:p.id,pos:new THREE.Vector3(p.pos.x*2,p.p
 // v46: posto 3 do Monte aproximado do campo de covas (antes atras da
 // casa, a 49-90m das covas; agora junto ao muro, alcance util igual).
 const MONTE_POSTS=POST_DEFS.map(p=>({id:p.id,pos:p.pos.clone()}));
+// v65 Olival: 8 postos entre as fileiras de oliveiras, ceu aberto por
+// cima; bandos altos cruzam o centro do olival.
+const OLIVAL_POSTS=[[-54,42],[-18,54],[18,54],[54,42],[66,0],[36,-54],[-36,-54],[-66,0]]
+ .map(([x,z],i)=>({id:i+1,pos:new THREE.Vector3(x,2.0,z)}));
 MONTE_POSTS[2].pos.set(-2,2.2,-40);
 // Posto 3 aproximado dos setores de voo (antes isolado atrás da Pedra)
 PEDRA_POSTS[2].pos.set(-6,2.2,-84);
 // altura dos postos assente no terreno (posto 3 estava enterrado)
-function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==='pedra'?PEDRA_POSTS:currentMap==='montebranco'?MONTE_POSTS:(currentMap==='treino'&&trainingMode==='clay')?SKEET_POSTS:POST_DEFS;}
+function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==='pedra'?PEDRA_POSTS:currentMap==='montebranco'?MONTE_POSTS:currentMap==='olival'?OLIVAL_POSTS:(currentMap==='treino'&&trainingMode==='clay')?SKEET_POSTS:POST_DEFS;}
 
 const SCAR_X=-52, SCAR_Z=-104;
 const LAKE_X=36, LAKE_Z=-44;
@@ -1823,6 +1854,57 @@ function buildMonteTerrain(targetGroup){
  return mesh;
 }
 
+// v65 Olival: terreno facetado, terra lavrada em faixas entre fileiras
+// de oliveiras (z multiplos de 24), erva seca nas entrelinhas.
+function olivalTerrainHeight(wx,wz){
+ const radial=Math.hypot(wx,wz);
+ let h=Math.sin(wx*0.02+1.2)*Math.cos(wz*0.017)*0.7+Math.sin(wx*0.008)*1.1;
+ if(radial>96)h+=pedraSmooth01((radial-96)/40)*(6+Math.sin(wx*0.04)*2.2);
+ return h;
+}
+OLIVAL_POSTS.forEach(pp=>{pp.pos.y=olivalTerrainHeight(pp.pos.x,pp.pos.z)+2.0;});
+function buildOlivalTerrain(targetGroup){
+ const HALF=132,SEG=88,STEP=(HALF*2)/SEG;
+ const rng=seededRng(66065);
+ const verts=[];
+ for(let gz=0;gz<=SEG;gz++)for(let gx=0;gx<=SEG;gx++){
+  let x=-HALF+gx*STEP,z=-HALF+gz*STEP;
+  if(gx>0&&gx<SEG&&gz>0&&gz<SEG){x+=(rng()-0.5)*STEP*0.55;z+=(rng()-0.5)*STEP*0.55;}
+  verts.push([x,olivalTerrainHeight(x,z),z]);
+ }
+ const at=(gx,gz)=>verts[gz*(SEG+1)+gx];
+ const pos=[],col=[];
+ const cPlough=new THREE.Color(0x7d5a34),cPloughDark=new THREE.Color(0x63452a),
+       cGrass=new THREE.Color(0x667f36),cGrassLight=new THREE.Color(0x86994a),
+       cStraw=new THREE.Color(0xa8a052),cHill=new THREE.Color(0x556e3c),tmp=new THREE.Color();
+ function faceColor(cx,cy,cz){
+  const rowDist=Math.abs(((cz%24)+24)%24);            // 0 na fileira
+  const rowBand=Math.min(rowDist,24-rowDist);
+  const patch=0.5+0.5*Math.sin(cx*0.03+0.8)*Math.cos(cz*0.026-1.1);
+  tmp.copy(cGrass).lerp(patch>0.72?cStraw:cGrassLight,Math.min(1,Math.abs(patch-0.5)*1.6));
+  if(rowBand<4.6)tmp.lerp(cPlough,pedraSmooth01((4.6-rowBand)/4.6)*0.85); // terra lavrada na fileira
+  if(rowBand<1.8)tmp.lerp(cPloughDark,pedraSmooth01((1.8-rowBand)/1.8)*0.6);
+  if(cy>3)tmp.lerp(cHill,pedraSmooth01((cy-3)/7)*0.7);
+  const v=0.9+(((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1)+1)%1*0.13;
+  return [tmp.r*v,tmp.g*v,tmp.b*v];
+ }
+ function tri(a,b,c){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  let ny=uz*vx-ux*vz; if(ny<0){const t=b;b=c;c=t;}
+  const fc=faceColor((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3);
+  for(const q of [a,b,c]){pos.push(q[0],q[1],q[2]);col.push(fc[0],fc[1],fc[2]);}
+ }
+ for(let gz=0;gz<SEG;gz++)for(let gx=0;gx<SEG;gx++){
+  const a=at(gx,gz),b=at(gx+1,gz),c=at(gx,gz+1),d=at(gx+1,gz+1);
+  if((gx+gz)%2===0){tri(a,c,b);tri(b,c,d);}else{tri(a,c,d);tri(a,d,b);}
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,monteMats.terrain);
+ mesh.receiveShadow=true;targetGroup.add(mesh);return mesh;
+}
 function buildTerrainGrid(targetGroup,mode,terrainMat=null){
  const WORLD_HALF=mode==='pedra'?264:132;
  const cellSize=mode==='pedra'?10:5;
@@ -3346,6 +3428,125 @@ batchPenedo.commit();
  worldPenedoFurado.add(inst);
 }
 
+
+// ===== v65 OLIVAL: oliveiras velhas alinhadas, muro de pedra, casa longe =====
+buildOlivalTerrain(worldOlival);
+addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
+{
+ const rngO=seededRng(65065);
+ // Oliveiras em fileiras (z multiplos de 24, x de 24 em 24 com desfasamento):
+ // troncos retorcidos instanciados + copas prateadas facetadas instanciadas.
+ const trees=[];
+ for(let rz=-84;rz<=84;rz+=24){
+  for(let rx=-84;rx<=84;rx+=24){
+   const x=rx+((rz/24)%2===0?0:12)+(rngO()-0.5)*3;
+   const z=rz+(rngO()-0.5)*3;
+   if(Math.abs(x)>92||Math.abs(z)>92)continue;
+   if(OLIVAL_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<11))continue; // ceu aberto no posto
+   if(Math.hypot(x+80,z+80)<17)continue; // terreiro da casa
+   trees.push({x,z,s:0.85+rngO()*0.5,rot:rngO()*Math.PI*2,lean:(rngO()-0.5)*0.24});
+  }
+ }
+ const dummy=new THREE.Object3D();
+ // troncos: 3 segmentos retorcidos por arvore
+ const trunkInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34,0.62,1,7),monteMats.bark,trees.length*3);
+ let ti=0;
+ trees.forEach(t=>{
+  const gy=olivalTerrainHeight(t.x,t.z);
+  let px=t.x,pz=t.z,py=gy;
+  for(let seg=0;seg<3;seg++){
+   const hgt=(1.15-seg*0.22)*t.s;
+   const nx=px+Math.sin(t.rot+seg*1.4)*0.42*t.s+t.lean*seg;
+   const nz=pz+Math.cos(t.rot+seg*1.1)*0.42*t.s;
+   dummy.position.set((px+nx)/2,py+hgt/2,(pz+nz)/2);
+   dummy.rotation.set((nz-pz)*0.55,t.rot,-(nx-px)*0.55);
+   dummy.scale.set(t.s*(1.25-seg*0.3),hgt,t.s*(1.25-seg*0.3));
+   dummy.updateMatrix();trunkInst.setMatrixAt(ti++,dummy.matrix);
+   px=nx;pz=nz;py+=hgt;
+  }
+  t.topX=px;t.topY=py;t.topZ=pz;
+ });
+ trunkInst.castShadow=trunkInst.receiveShadow=true;trunkInst.instanceMatrix.needsUpdate=true;
+ worldOlival.add(trunkInst);
+ // copas: 6 bolas facetadas achatadas por arvore, verde-prateado variado
+ const blobsPer=6;
+ const canopyInst=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),
+  new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,flatShading:true}),trees.length*blobsPer);
+ const cSilver=new THREE.Color(0x77876a),cDeep=new THREE.Color(0x4e6547),cLight=new THREE.Color(0x97a583),tmpC=new THREE.Color();
+ let ci=0;
+ trees.forEach(t=>{
+  for(let b=0;b<blobsPer;b++){
+   const a=rngO()*Math.PI*2,d=b===0?0:(0.9+rngO()*1.5)*t.s;
+   dummy.position.set(t.topX+Math.cos(a)*d,t.topY+(0.55+rngO()*0.95)*t.s,t.topZ+Math.sin(a)*d);
+   dummy.rotation.set(rngO()*0.6,rngO()*Math.PI*2,rngO()*0.6);
+   const w=(2.5+rngO()*1.7)*t.s;
+   dummy.scale.set(w,w*0.52,w*(0.85+rngO()*0.3));
+   dummy.updateMatrix();canopyInst.setMatrixAt(ci,dummy.matrix);
+   tmpC.copy(cDeep).lerp(rngO()<0.5?cSilver:cLight,rngO()*0.85);
+   canopyInst.setColorAt(ci,tmpC);ci++;
+  }
+ });
+ canopyInst.castShadow=canopyInst.receiveShadow=true;
+ canopyInst.instanceMatrix.needsUpdate=true;
+ if(canopyInst.instanceColor)canopyInst.instanceColor.needsUpdate=true;
+ worldOlival.add(canopyInst);
+ // erva seca e pedras soltas entre fileiras
+ const tuftInst=new THREE.InstancedMesh(new THREE.ConeGeometry(0.32,0.75,5),monteMats.grassBlade,420);
+ for(let i=0;i<420;i++){
+  const x=-94+rngO()*188,z=-94+rngO()*188;
+  dummy.position.set(x,olivalTerrainHeight(x,z)+0.3,z);
+  dummy.rotation.set((rngO()-0.5)*0.35,rngO()*Math.PI,(rngO()-0.5)*0.35);
+  const sc=0.7+rngO()*1.1;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
+  tuftInst.setMatrixAt(i,dummy.matrix);
+ }
+ tuftInst.instanceMatrix.needsUpdate=true;worldOlival.add(tuftInst);
+ const rockInst=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),monteMats.rock,90);
+ for(let i=0;i<90;i++){
+  const x=-94+rngO()*188,z=-94+rngO()*188,sc=0.35+rngO()*0.9;
+  dummy.position.set(x,olivalTerrainHeight(x,z)+sc*0.16,z);
+  dummy.rotation.set(rngO()*3,rngO()*3,rngO()*3);dummy.scale.set(sc*1.4,sc*0.8,sc);
+  dummy.updateMatrix();rockInst.setMatrixAt(i,dummy.matrix);
+ }
+ rockInst.castShadow=rockInst.receiveShadow=true;rockInst.instanceMatrix.needsUpdate=true;
+ worldOlival.add(rockInst);
+ // muro de pedra seca a volta do olival (com portao a sul)
+ const wallSegs=[];
+ for(let x=-96;x<=96;x+=4){if(Math.abs(x)>7)wallSegs.push([x,96,0]);wallSegs.push([x,-96,0]);}
+ for(let z=-92;z<=92;z+=4){wallSegs.push([-96,z,1]);wallSegs.push([96,z,1]);}
+ const wallInst=new THREE.InstancedMesh(new THREE.BoxGeometry(4.05,1.05,0.85),
+  new THREE.MeshStandardMaterial({color:0x8a7f6e,roughness:.97,flatShading:true}),wallSegs.length);
+ wallSegs.forEach(([x,z,side],i)=>{
+  dummy.position.set(x,olivalTerrainHeight(x,z)+0.5,z);
+  dummy.rotation.set(0,side?Math.PI/2:0,(rngO()-0.5)*0.03);
+  dummy.scale.set(1,0.9+rngO()*0.25,1);dummy.updateMatrix();
+  wallInst.setMatrixAt(i,dummy.matrix);
+ });
+ wallInst.castShadow=wallInst.receiveShadow=true;wallInst.instanceMatrix.needsUpdate=true;
+ worldOlival.add(wallInst);
+ // casa/curral longe no canto noroeste, decorativo (pombal ao lado:
+ // os mansos ficam la, fora do jogo — so se cacam bravos no olival)
+ const casa=new THREE.Group();casa.position.set(-80,olivalTerrainHeight(-80,-80),-80);casa.rotation.y=0.5;
+ const cw=new THREE.Mesh(new THREE.BoxGeometry(9,3.6,6.5),monteMats.whiteWall);cw.position.y=1.8;cw.castShadow=cw.receiveShadow=true;casa.add(cw);
+ const ct=new THREE.Mesh(new THREE.BoxGeometry(10,0.24,4.4),monteMats.roof);ct.position.set(0,4.55,-1.7);ct.rotation.x=0.5;ct.castShadow=true;casa.add(ct);
+ const ct2=ct.clone();ct2.position.z=1.7;ct2.rotation.x=-0.5;casa.add(ct2);
+ const ctrim=new THREE.Mesh(new THREE.BoxGeometry(9.15,0.5,6.65),monteMats.blueTrim);ctrim.position.y=0.25;casa.add(ctrim);
+ const cdoor=new THREE.Mesh(new THREE.BoxGeometry(1.3,2.3,0.16),monteMats.door);cdoor.position.set(0,1.15,3.3);casa.add(cdoor);
+ const cwin=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.0,0.16),monteMats.windowGlow);cwin.position.set(-2.6,2.1,3.3);casa.add(cwin);
+ const cwin2=cwin.clone();cwin2.position.x=2.6;casa.add(cwin2);
+ // pombal: torre caiada com telhado e furos (mansos proibidos, so decoracao)
+ const pombal=new THREE.Group();pombal.position.set(7.5,0,2.5);
+ const pw=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,4.6,8),monteMats.whiteWall);pw.position.y=2.3;pw.castShadow=pw.receiveShadow=true;pombal.add(pw);
+ const pt=new THREE.Mesh(new THREE.ConeGeometry(2.1,1.5,8),monteMats.roof);pt.position.y=5.35;pt.castShadow=true;pombal.add(pt);
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2;
+  const hole=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.42,0.1),monteMats.door);
+  hole.position.set(Math.cos(a)*1.52,3.6+(i%2)*0.55,Math.sin(a)*1.52);
+  hole.rotation.y=-a+Math.PI/2;pombal.add(hole);
+ }
+ casa.add(pombal);
+ worldOlival.add(casa);
+}
+
 // Ponta da arma em primeiro plano
 const gunView=new THREE.Group();
 gunView.position.set(0.28,-0.25,-0.52);
@@ -3388,6 +3589,15 @@ const RABBIT_TYPES={
  agil:{kind:'rabbit',sub:'agil',label:'COELHO ÁGIL',pts:25,fur:0x6b533b,belly:0xcbb79c,ear:0x4f3c29},
  branco:{kind:'rabbit',sub:'branco',label:'COELHO MONTE BRANCO',pts:40,fur:0xf2f0ea,belly:0xffffff,ear:0xe3b8b8}
 };
+// v65 Olival: pombos-bravos PEQUENOS (bem menores que os patos),
+// cinzento-azulados, faixa branca na asa, pescoco iridescente.
+// O manso branco e proibido (-25): ensina a regra, como a toupeira/o lobo.
+const PIGEON_TYPES={
+ bravo:{kind:'pigeon',sub:'bravo',label:'POMBO-BRAVO',pts:20,body:0x7d8fa3,belly:0xb9c4cf,wing:0x5d7186,accent:0xd96a4a,neck:0x2e8a6e,head:0x5f7488,patch:0xf2f4f2,scale:0.52,w:62},
+ torcaz:{kind:'pigeon',sub:'torcaz',label:'POMBO-TORCAZ',pts:30,body:0x8b9bb0,belly:0xd3c3c8,wing:0x66788e,accent:0xe08a3a,neck:0x3a9a7a,head:0x6d8098,patch:0xffffff,scale:0.62,w:18},
+ juvenil:{kind:'pigeon',sub:'juvenil',label:'POMBO-BRAVO JOVEM',pts:15,body:0x93a3b5,belly:0xc6d0da,wing:0x74879c,accent:0xc9a24d,neck:0x5a8a7a,head:0x7d8fa3,patch:0xe8ecea,scale:0.44,w:20}
+};
+const MANSO_SPEC={kind:'forbidden',sub:'manso',label:'POMBO MANSO (PROIBIDO!)',pts:-25,body:0xf4f4f0,belly:0xffffff,wing:0xe2e2da,accent:0xd96a4a,neck:0xf0f0ea,head:0xf7f7f2,patch:0xffffff,scale:0.52};
 const MOLE_SPEC={kind:'mole',sub:'toupeira',label:'TOUPEIRA PROTEGIDA!',pts:-25,fur:0x2b2827,snout:0xe39696,paw:0xd9a79c};
 
 const PENEDO_SPECIES={
@@ -3424,7 +3634,7 @@ function birdMats(spec){
   const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
   BIRD_MAT_CACHE[k]=spec.kind==='duck'
    ?{bodyM:M(spec.body,.85),darkM:M(spec.bodyDark,.88),headM:M(spec.head,.55),collarM:M(spec.collar,.65),breastM:M(spec.breast||spec.body,.8),wingM:M(spec.wing,.75),specM:M(spec.speculum||spec.wing,.45),billM:M(spec.bill,.5)}
-   :{bodyM:M(spec.body,.85),bellyM:M(spec.belly,.85),wingM:M(spec.wing,.85),accM:M(spec.accent,.5),neckM:M(spec.neck||spec.body,.6),headM:M(spec.head||spec.body,.7),faceM:M(spec.face||spec.belly,.85)};
+   :{bodyM:M(spec.body,.85),bellyM:M(spec.belly,.85),wingM:M(spec.wing,.85),accM:M(spec.accent,.5),neckM:M(spec.neck||spec.body,.45),headM:M(spec.head||spec.body,.7),faceM:M(spec.face||spec.belly,.85),patchM:M(spec.patch||spec.body,.6)};
  }
  return BIRD_MAT_CACHE[k];
 }
@@ -3445,7 +3655,7 @@ function buildBirdMesh(spec){
  const g=new THREE.Group();
  const isDuck=spec.kind==='duck';
  const mats=birdMats(spec);
- const stork=spec.sub==='cegonha', owl=spec.sub==='coruja', pigeon=spec.sub==='pombo';
+ const stork=spec.sub==='cegonha', owl=spec.sub==='coruja', pigeon=(spec.sub==='pombo'||spec.kind==='pigeon'||spec.sub==='manso');
  // Asa facetada articulada: parte interna + externa varrida p/ trás + penas da ponta.
  // O grupo roda em rotation.x (flap/glide como antes); envergadura ~2.2, como a antiga.
  function makeWing(side,mainM,tipM,patchM,lenF,chordF){
@@ -3476,7 +3686,7 @@ function buildBirdMesh(spec){
   const wingR=makeWing(-1,wingM,darkM,specM,1,1);
   g.userData={wingL,wingR,spec};
  }else{
-  const {bodyM,bellyM,wingM,accM,neckM,headM,faceM}=mats;
+  const {bodyM,bellyM,wingM,accM,neckM,headM,faceM,patchM}=mats;
   addFacet(g,BIRD_GEO.ico,bodyM,-0.04,0,0,stork?1.30:1.14,stork?0.52:0.58,0.72);
   addFacet(g,BIRD_GEO.ico,bellyM,0.30,-0.14,0,0.62,0.40,0.58);
   // cauda: leque do pombo/coruja, curta na cegonha
@@ -3505,8 +3715,8 @@ function buildBirdMesh(spec){
    addFacet(g,BIRD_GEO.ico,eyeMat,0.76,0.62,-0.17,0.08,0.08,0.08);
   }
   const lenF=stork?1.28:owl?1.05:0.95, chordF=owl?1.30:stork?0.95:1;
-  const wingL=makeWing(1,stork?bodyM:wingM,wingM,pigeon?bodyM:null,lenF,chordF);
-  const wingR=makeWing(-1,stork?bodyM:wingM,wingM,pigeon?bodyM:null,lenF,chordF);
+  const wingL=makeWing(1,stork?bodyM:wingM,wingM,pigeon?(patchM||bodyM):null,lenF,chordF);
+  const wingR=makeWing(-1,stork?bodyM:wingM,wingM,pigeon?(patchM||bodyM):null,lenF,chordF);
   g.userData={wingL,wingR,spec};
  }
  return g;
@@ -3772,7 +3982,8 @@ function triggerHitReaction(obj){
   spawnBirdInSector(SECTORS[Math.floor(Math.random()*SECTORS.length)]);
  }
 
- if(spec.kind==='duck' || spec.kind==='forbidden'){
+ if(currentMap==='olival'&&spec.kind==='pigeon')olivalRemaining=Math.max(0,olivalRemaining-1);
+ if(spec.kind==='duck' || spec.kind==='forbidden' || spec.kind==='pigeon'){
   fallingTargets.push({
    mesh:obj,
    vy:1.5,
@@ -4157,6 +4368,127 @@ function seedPedraFlocks(){
  });
  spawnBirdInSector(SECTORS[1],DUCK_TYPES.dourado,0.12,1.6);
  spawnBirdInSector(SECTORS[0],FORBIDDEN_TYPES.pombo,0.35,0.5);
+}
+
+
+// --- MAPA 4 (OLIVAL - POMBOS-BRAVOS EM BANDO LA NO ALTO) ---
+// Bandos pequenos e rapidos a cruzar/virar juntos como uma nuvem,
+// mergulhos ocasionais; populacao finita; manso branco raro proibido.
+const OLIVAL_TOTAL=84; // 8 cacadores, 90s: nao esgota a meio
+let olivalRemaining=OLIVAL_TOTAL;   // vivos + ainda por entrar
+let olivalUnspawned=OLIVAL_TOTAL;
+let olivalNextFlockAt=0;
+const pigeonList=Object.values(PIGEON_TYPES);
+function pigeonPoints(obj,fromPos){
+ // pontos conforme distancia e altura: longe e alto vale mais (15-45)
+ const spec=obj.userData.spec;
+ if(spec.kind!=='pigeon')return spec.pts;
+ const d=fromPos?Math.hypot(obj.position.x-fromPos.x,obj.position.z-fromPos.z):60;
+ const distBonus=Math.max(0,Math.min(15,Math.round((d-35)/4)));
+ const altBonus=Math.max(0,Math.min(10,Math.round((obj.position.y-30)/2.2)));
+ return Math.max(15,Math.min(45,(spec.pts-5)+distBonus+altBonus));
+}
+function spawnPigeonFlock(initial=false){
+ if(currentMap!=='olival')return 0;
+ if(olivalUnspawned<=0)return 0;
+ const size=Math.min(olivalUnspawned,initial?9:7+Math.floor(onlineRand()*5)); // 7-11, bando sem encher o ceu
+ const angle=onlineRand()*Math.PI*2;
+ const R=215;
+ const startX=Math.cos(angle)*R,startZ=Math.sin(angle)*R;
+ // rumo a um ponto perto do centro (desvio ate 42), sai pela orla oposta
+ const offA=onlineRand()*Math.PI*2,offR=onlineRand()*42;
+ const tx=Math.cos(offA)*offR,tz=Math.sin(offA)*offR;
+ let dx=tx-startX,dz=tz-startZ;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
+ const jitter=(onlineRand()-0.5)*0.22,ca=Math.cos(jitter),sa=Math.sin(jitter);
+ const rx=dx*ca-dz*sa,rz=dx*sa+dz*ca;
+ const tExit=-2*(startX*rx+startZ*rz);
+ const endX=startX+rx*tExit,endZ=startZ+rz*tExit;
+ const dist=Math.hypot(endX-startX,endZ-startZ);
+ const speed=21+onlineRand()*7;                    // rapidos: 21-28 u/s
+ const flock={
+  startX,startZ,endX,endZ,dist,
+  duration:dist/speed,
+  baseY:36+onlineRand()*17,                        // la no alto: 36-53
+  curve:(onlineRand()-0.5)*95,                     // viragem larga do bando
+  diveAmp:onlineRand()<0.55?7+onlineRand()*8:0,    // mergulho ocasional
+  divePhase:onlineRand()*Math.PI*2,
+  bobPhase:onlineRand()*Math.PI*2
+ };
+ let spawned=0;
+ for(let i=0;i<size;i++){
+  if(olivalUnspawned<=0)break;
+  olivalUnspawned--;spawned++;
+  const spec=pickWeighted(pigeonList);
+  const b=buildBirdMesh(spec);
+  b.scale.setScalar(spec.scale||0.52);             // bem menores que os patos (1.35)
+  // formacao de nuvem: atras/lado/altura com dispersao organica
+  const row=Math.floor(i/3),col=(i%3)-1;
+  Object.assign(b.userData,{
+   spec,flock,
+   t:initial?0.30+onlineRand()*0.25-row*0.012:-row*0.014-onlineRand()*0.01,
+   offBack:row*2.6+onlineRand()*1.6,
+   offSide:col*2.9+(onlineRand()-0.5)*2.2,
+   offY:(onlineRand()-0.5)*2.6,
+   phase:onlineRand()*Math.PI*2,
+   birdId:online.active?('b'+(online.spawnSeq++)):null,
+   preyId:online.active?('b'+(online.spawnSeq-1)):null
+  });
+  b.position.set(startX,flock.baseY,startZ);
+  scene.add(b);targets.push(b);
+ }
+ // manso branco raro junto ao bando (proibido -25), nao conta na populacao
+ if(onlineRand()<0.18&&!targets.some(t=>t.userData.spec.sub==='manso')){
+  const b=buildBirdMesh(MANSO_SPEC);
+  b.scale.setScalar(MANSO_SPEC.scale);
+  Object.assign(b.userData,{spec:MANSO_SPEC,flock,t:initial?0.34:-0.02,
+   offBack:4.5,offSide:5.5,offY:1.6,phase:onlineRand()*Math.PI*2,
+   birdId:online.active?('b'+(online.spawnSeq++)):null,
+   preyId:online.active?('b'+(online.spawnSeq-1)):null});
+  b.position.set(startX,flock.baseY+1.6,startZ);
+  scene.add(b);targets.push(b);
+ }
+ return spawned;
+}
+function seedOlivalFlocks(){
+ olivalRemaining=OLIVAL_TOTAL;olivalUnspawned=OLIVAL_TOTAL;
+ spawnPigeonFlock(true);
+ spawnPigeonFlock(true);
+ olivalNextFlockAt=gameNow+6500;
+}
+function stepOlivalEntities(dt,gnow){
+ if(playing&&olivalUnspawned>0&&gnow>=olivalNextFlockAt){
+  spawnPigeonFlock(false);
+  olivalNextFlockAt=gnow+8500+onlineRand()*5000;
+ }
+ for(let bi=targets.length-1;bi>=0;bi--){
+  const b=targets[bi],ud=b.userData,f=ud.flock;
+  if(!f)continue;
+  ud.t+=dt/f.duration;
+  if(ud.t<0){b.visible=false;continue;}
+  b.visible=true;
+  if(ud.t>=1){
+   scene.remove(b);targets.splice(bi,1);
+   if(ud.spec.kind==='pigeon'){olivalRemaining=Math.max(0,olivalRemaining-1);updateHUD();}
+   continue;
+  }
+  const dx=f.endX-f.startX,dz=f.endZ-f.startZ,len=f.dist||1;
+  const px=-dz/len,pz=dx/len;
+  const sway=Math.sin(ud.t*Math.PI)*f.curve;
+  const dive=Math.pow(Math.max(0,Math.sin(ud.t*Math.PI*2.4+f.divePhase)),3)*f.diveAmp;
+  const nx=f.startX+dx*ud.t+px*(sway+ud.offSide)-(dx/len)*ud.offBack;
+  const nz=f.startZ+dz*ud.t+pz*(sway+ud.offSide)-(dz/len)*ud.offBack;
+  const ny=Math.max(17,f.baseY+Math.sin(ud.t*Math.PI*2+f.bobPhase)*2.6-dive+ud.offY
+             +Math.sin(gnow*0.002+ud.phase)*0.35);
+  const vx=dx/f.duration+px*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
+  const vz=dz/f.duration+pz*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
+  b.position.set(nx,ny,nz);
+  b.rotation.y=Math.atan2(-vz,vx);
+  b.rotation.z=Math.max(-0.85,Math.min(0.85,Math.cos(ud.t*Math.PI)*f.curve*0.011)); // inclina na viragem
+  const glide=(Math.sin(gnow*0.0006+ud.phase*3)+1)/2;
+  const flap=Math.sin(gnow*0.030+ud.phase)*(0.25+glide*0.75); // batida rapida de pombo
+  if(ud.wingL){ud.wingL.rotation.x=flap;ud.wingR.rotation.x=-flap;}
+  b.rotation.x=Math.sin(gnow*0.0024+ud.phase)*0.06;
+ }
 }
 
 // --- MAPA 2 (HERDADE DO MONTE BRANCO - COELHOS FINITOS + TOUPEIRA PROTEGIDA) ---
@@ -5086,11 +5418,11 @@ function drawFreeRoundPosts(aiList){
 }
 // --- TORNEIO DE ELIMINACAO v54: 8 cacadores, 7 rondas, ultimo sai ---
 const TOURNAMENT_KEY='patus_tournament_v1';
-const TOURNAMENT_MAPS=['pedra','montebranco','penedofurado'];
-const TOURNAMENT_MAP_NAMES={pedra:'Pedra Ferida',montebranco:'Monte Branco',penedofurado:'Penedo Furado'};
+const TOURNAMENT_MAPS=['pedra','montebranco','penedofurado','olival'];
+const TOURNAMENT_MAP_NAMES={pedra:'Pedra Ferida',montebranco:'Monte Branco',penedofurado:'Penedo Furado',olival:'Olival'};
 let tournament=null;          // estado guardado (pode estar em pausa no hub)
 let tournamentRoundActive=false; // true so durante uma ronda do torneio
-function tournamentMapForRound(r){return TOURNAMENT_MAPS[(r-1)%3];}
+function tournamentMapForRound(r){return TOURNAMENT_MAPS[(r-1)%TOURNAMENT_MAPS.length];}
 function tournamentAliveNames(){return tournament?tournament.alive.slice():[];}
 // v58: postos do torneio sempre sorteados em cada ronda (vivos apenas);
 // o jogador nao repete o posto da ronda anterior se houver alternativa.
@@ -5655,7 +5987,7 @@ function hostStartOnline(auto){
  const rematch=online.finished;
  if(online.mode==='tournament'&&rematch&&online.tournamentAlive&&online.tournamentAlive.length>1){
   online.round=(online.round||1)+1;
-  online.map=TOURNAMENT_MAPS[(online.round-1)%3];
+  online.map=TOURNAMENT_MAPS[(online.round-1)%TOURNAMENT_MAPS.length];
  }else if(!rematch||online.mode!=='tournament'||!online.tournamentAlive||online.tournamentAlive.length<=1){
   online.round=1;online.tournamentAlive=null;
  }
@@ -5752,7 +6084,7 @@ function hostValidateClaim(msg,shooterId){
  }
  online.deadPrey.add(msg.preyId);
  const combo=(spec.pts>0&&msg.comboBonus===10)?10:0;
- let pts=spec.pts+combo+((msg.vital&&spec.kind==='deer'&&(prey.userData.hp??100)>50)?15:0);
+ let pts=(currentMap==='olival'?pigeonPoints(prey,camera.position):spec.pts)+combo+((msg.vital&&spec.kind==='deer'&&(prey.userData.hp??100)>50)?15:0);
  // presa ferida por outro: metade para quem acaba, metade para quem feriu
  const wounderId=prey.userData.woundedBy;
  if(spec.kind==='deer'&&wounderId&&wounderId!==shooterId){
@@ -6055,6 +6387,15 @@ function updateRulesPane(){
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda vai até ao fim do tempo mesmo que fiques sem munições.<br>
    • Estás num posto alto da serra e a presa pasta longe no vale: usa a <b>MIRA 2.2X</b> (ou tecla <b>Z</b>).<br>• <b>Tiro vital</b> (cabeça/coração) mata logo e dá +15. Tiro ao corpo tira meia barra de vida e o animal foge ferido e rápido — acaba-o em corrida, a adiantar a mira!
   `;
+ }else if(currentMap==='olival'){
+  pane.innerHTML=`
+   <b>Olival (Pombos-Bravos em Bando · 90s):</b><br>
+   • Bandos de <b>pombos-bravos</b> pequenos e rápidos cruzam lá no alto entre as oliveiras velhas e viram juntos como uma nuvem, com mergulhos ocasionais. População finita de <b>${OLIVAL_TOTAL}</b> por ronda.<br>
+   • <b>Pombo-Bravo:</b> 15–45 pts conforme a distância e a altura · <b>Pombo-Torcaz:</b> vale mais · <b>Jovem:</b> mais pequeno e rápido.<br>
+   • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do olival.<br>
+   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). Adianta a mira: são pequenos, altos e velozes.<br>
+   • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
+  `;
  }else{
   pane.innerHTML=`
    <b>Herdade do Monte Branco (População Finita de ${MONTE_TOTAL_RABBITS} Coelhos):</b><br>
@@ -6081,7 +6422,7 @@ function syncEntitiesToPosts(){
    if(!body)return;
    const pd=defs.find(pp=>pp.id===slot.post)||defs[0];
    body.visible=true;
-   body.position.set(pd.pos.x+0.85,((currentMap==='penedofurado'||currentMap==='pedra')?pd.pos.y-2.2:0)+0.24,pd.pos.z+0.5);
+   body.position.set(pd.pos.x+0.85,((currentMap==='penedofurado'||currentMap==='pedra')?pd.pos.y-2.2:currentMap==='olival'?pd.pos.y-2.0:0)+0.24,pd.pos.z+0.5);
    body.rotation.y=facingYaw(slot.post)+Math.PI;
    body.userData.postId=slot.post;
    setHunterPose(body,pose);
@@ -6095,7 +6436,7 @@ function syncEntitiesToPosts(){
  // rivais nos outros postos, a escala normal.
  camera.position.set(pDef.pos.x,pDef.pos.y,pDef.pos.z);
  PLAYER_HUNTER.visible=false;
- PLAYER_HUNTER.position.set(pDef.pos.x,((currentMap==='penedofurado'||currentMap==='pedra')?pDef.pos.y-2.2:0)+0.24,pDef.pos.z);
+ PLAYER_HUNTER.position.set(pDef.pos.x,((currentMap==='penedofurado'||currentMap==='pedra')?pDef.pos.y-2.2:currentMap==='olival'?pDef.pos.y-2.0:0)+0.24,pDef.pos.z);
  PLAYER_HUNTER.rotation.y=facingYaw(activePostId)+Math.PI;
  setHunterPose(PLAYER_HUNTER,pose);
 
@@ -6108,7 +6449,7 @@ function syncEntitiesToPosts(){
   }
   const pd=defs.find(p=>p.id===foundPost)||defs[0];
   const sx=(slot<=0?-0.85:0.85);
-  ai.position.set(pd.pos.x+sx,((currentMap==='penedofurado'||currentMap==='pedra')?pd.pos.y-2.2:0)+0.24,pd.pos.z+0.5);
+  ai.position.set(pd.pos.x+sx,((currentMap==='penedofurado'||currentMap==='pedra')?pd.pos.y-2.2:currentMap==='olival'?pd.pos.y-2.0:0)+0.24,pd.pos.z+0.5);
   ai.userData.postId=foundPost;
   setHunterPose(ai,pose);
  });
@@ -6117,7 +6458,7 @@ function syncEntitiesToPosts(){
 }
 function facingYaw(postId){
  const pd=postDefs().find(p=>p.id===postId)||postDefs()[0];
- const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?(trainingMode==='clay'?[SKEET_CENTER.x,SKEET_CENTER.z]:[0,-24]):currentMap==='penedofurado'?[0,-104]:[2,-2] // Monte: centro do campo de covas;
+ const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?(trainingMode==='clay'?[SKEET_CENTER.x,SKEET_CENTER.z]:[0,-24]):currentMap==='penedofurado'?[0,-104]:currentMap==='olival'?[0,0]:[2,-2] // Monte: covas; Olival: centro do olival (bandos altos);
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
 function selectPost(postId){
@@ -6155,17 +6496,18 @@ function selectPost(postId){
  const swappedAi=rival?activeAI.find(ai=>ai.userData.name===rival):null;
  if(swappedAi){swappedAi.userData.currentTarget=null;swappedAi.userData.targetSince=0;}
  yaw=targetYaw=facingYaw(postId);
- pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:0.02;
+ pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:currentMap==='olival'?0.34:0.02;
  syncEntitiesToPosts();
  updateHUD();
  say(rival?('TROCASTE COM '+rival.toUpperCase()+' · AGORA POSTO '+postId):('POSTO '+postId+' ATIVO'),1500);
 }
 
-function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:242;} // Penedo v51: vale longe, mira telescopica
+function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:currentMap==='olival'?150:242;} // Penedo v51: vale longe, mira telescopica
 const OCCLUDERS={
  pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12},{x:PEDRA_BOAT.x,z:PEDRA_BOAT.z,r:4.2,h:1.5,gy:-0.4}],
  montebranco:[{x:0,z:-48,r:8,h:7},{x:-18,z:-28,r:3.4,h:3.5},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
- penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-106,z:74,r:6,h:34}]
+ penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-106,z:74,r:6,h:34}],
+ olival:[{x:-80,z:-80,r:8,h:7}]
 };
 function segmentBlocked(ax,az,ay,bx,bz,by,o){
  const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1;
@@ -6176,7 +6518,9 @@ function segmentBlocked(ax,az,ay,bx,bz,by,o){
  return lineY<o.h+(o.gy||0);
 }
 function aiCanSee(ai,t){
- const d=Math.hypot(t.position.x-ai.position.x,t.position.z-ai.position.z);
+ const d=currentMap==='olival'
+  ?Math.hypot(t.position.x-ai.position.x,t.position.y-(ai.position.y+1.7),t.position.z-ai.position.z)
+  :Math.hypot(t.position.x-ai.position.x,t.position.z-ai.position.z);
  if(d>aiMaxRange())return false;
  // v52: cache curta por par rival/presa — sem isto eram ~400 oclusores
  // x presas x rivais a cada frame no Penedo (peso no telemovel).
@@ -6196,7 +6540,7 @@ function aiCanSee(ai,t){
  }
  if(!aiCanSee._cache)aiCanSee._cache={};
  if(!aiCanSee._cache[currentMap]){
-  const grp=currentMap==='pedra'?worldPedra:currentMap==='montebranco'?worldMonteBranco:worldPenedoFurado;
+  const grp=currentMap==='pedra'?worldPedra:currentMap==='montebranco'?worldMonteBranco:currentMap==='olival'?worldOlival:worldPenedoFurado;
   aiCanSee._cache[currentMap]=(OCCLUDERS[currentMap]||[]).concat(TREE_OCCLUDERS.filter(o=>o.group===grp));
  }
  const occ=aiCanSee._cache[currentMap];
@@ -6235,7 +6579,7 @@ function stepAIHunters(dt,now){
   const validTargets=targets.filter(t=>
    t.visible &&
    t.userData.spec &&
-   (t.userData.spec.kind==='duck' || t.userData.spec.kind==='rabbit' || t.userData.spec.kind==='deer') &&
+   (t.userData.spec.kind==='duck' || t.userData.spec.kind==='rabbit' || t.userData.spec.kind==='deer' || t.userData.spec.kind==='pigeon') &&
    aiCanSee(ai,t)
   );
   // Recarga inteligente: vazia recarrega ja; com 1-2 tiros e sem presa a vista,
@@ -6287,7 +6631,7 @@ function stepAIHunters(dt,now){
   }else{
    aimPoint.set(
     Math.sin(now*0.001+ai.userData.postId)*22,
-    currentMap==='pedra'?14:1.2,
+    currentMap==='pedra'?14:currentMap==='olival'?38:1.2,
     Math.cos(now*0.0008+ai.userData.postId)*22
    );
   }
@@ -6328,7 +6672,7 @@ function stepAIHunters(dt,now){
    ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad*levelCfg().cad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
    const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
-   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:0.52; // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
+   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:currentMap==='olival'?0.34:0.52; // pombos pequenos/rapidos/alto: rivais menos certeiros, sem batota // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
@@ -6352,7 +6696,7 @@ function stepAIHunters(dt,now){
      ai.userData.currentTarget=null;updateHUD();
      return;
     }
-    let aiPts=pick.userData.spec.pts+((currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50)?15:0);
+    let aiPts=(currentMap==='olival'?pigeonPoints(pick,ai.position):pick.userData.spec.pts)+((currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50)?15:0);
     if(!online.active&&currentMap==='penedofurado'&&pick.userData.woundedBy==='PLAYER'){
      aiPts=Math.ceil(aiPts/2);playerScore+=Math.floor(pick.userData.spec.pts/2);
      say('PRESA PARTILHADA CONTIGO!',1100);
@@ -6413,6 +6757,9 @@ function renderPostsUI(){
  }else if(currentMap==='pedra'){
   document.getElementById('extraStatLbl').textContent='CAÇAD.';
   document.getElementById('extraStatVal').textContent=totalActive+'/8';
+ }else if(currentMap==='olival'){
+  document.getElementById('extraStatLbl').textContent='POMBOS';
+  document.getElementById('extraStatVal').textContent=olivalRemaining+'/'+OLIVAL_TOTAL;
  }else if(currentMap==='penedofurado'){
   document.getElementById('extraStatLbl').textContent='SERRA';
   document.getElementById('extraStatVal').textContent=(targets.length+penedoPoolLeft)+'/'+PENEDO_TOTAL;
@@ -6455,6 +6802,11 @@ function updateHUD(){
   updatePullButton();
  }else if(currentMap==='pedra'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PEDRA FERIDA";
+  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):online.active?('SALA ONLINE '+online.code+' · POSTO '+online.myPost+' · 8 CAÇADORES'):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 90S');
+  document.getElementById('time').textContent=timeLeft;
+  document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+ }else if(currentMap==='olival'){
+  document.getElementById('hudReserveTitle').textContent="PATU'S · OLIVAL";
   document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):online.active?('SALA ONLINE '+online.code+' · POSTO '+online.myPost+' · 8 CAÇADORES'):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
@@ -6610,7 +6962,7 @@ document.getElementById('endRound').onclick=()=>{
 };
 
 // ---------- HUB v55: home minima + painel do mapa (Comecar/Nivel/Informacoes) ----------
-const MAP_META={pedra:{name:'PEDRA FERIDA'},montebranco:{name:'MONTE BRANCO'},penedofurado:{name:'PENEDO FURADO'},treino:{name:'CAMPO DE TIRO'}};
+const MAP_META={pedra:{name:'PEDRA FERIDA'},montebranco:{name:'MONTE BRANCO'},penedofurado:{name:'PENEDO FURADO'},olival:{name:'OLIVAL'},treino:{name:'CAMPO DE TIRO'}};
 function refreshLevelUI(){
  document.getElementById('levelBtn').textContent='NÍVEL · '+levelCfg().label;
  document.querySelectorAll('.levelChoices button').forEach(b=>b.classList.toggle('active',b.dataset.level===gameLevel));
@@ -6633,7 +6985,7 @@ function openMapPanel(map,opts={}){
  currentMap=map;setZoomState(false);
  document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c.dataset.map===map));
  worldTreino.visible=(map==='treino');worldPedra.visible=(map==='pedra');
- worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');
+ worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');worldOlival.visible=(map==='olival');
  applyMapAtmosphere();
  const meta=MAP_META[map]||MAP_META.pedra;
  document.getElementById('mapPanelTitle').textContent=meta.name;
@@ -6742,7 +7094,7 @@ function setMapUI(map){
  currentMap=map;setZoomState(false);
  document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c.dataset.map===map));
  worldTreino.visible=(map==='treino');worldPedra.visible=(map==='pedra');
- worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');
+ worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');worldOlival.visible=(map==='olival');
  applyMapAtmosphere();
  document.getElementById('play').textContent='COMEÇAR';
  updateRulesPane();renderRankingUI();updateHUD();
@@ -7060,7 +7412,7 @@ function shoot(){
     return;
    }
    const vitalBonus=vital?15:0;
-   let killPts=spec.pts;
+   let killPts=currentMap==='olival'?pigeonPoints(obj,camera.position):spec.pts;
    let popupDetail=null;
    if(spec.kind==='popup'){popupDetail=popupPoints(obj,hits[0].point);killPts=popupDetail.pts;}
    if(currentMap==='penedofurado'&&spec.kind==='deer'&&obj.userData.woundedBy&&obj.userData.woundedBy!=='PLAYER'){
@@ -7082,14 +7434,14 @@ function shoot(){
     resolveSkeetClay(obj,true);
     say('PRATO PARTIDO · '+clayState.hit+'/'+SKEET_TOTAL,900);
     tone(720,0.1,'triangle',0.1);
-   }else if(spec.kind==='duck' || spec.kind==='rabbit' || spec.kind==='deer'){
+   }else if(spec.kind==='duck' || spec.kind==='rabbit' || spec.kind==='deer' || spec.kind==='pigeon'){
     crossEl.classList.add('hit');
     setTimeout(()=>crossEl.classList.remove('hit'),160);
     if(spec.jamsOthers && currentMap!=='treino'){
      ALL_AI.forEach(o=>o.userData.jammedUntil=gameNow+3500);
      say(spec.label+' +'+spec.pts+' · MIRA DOS RIVAIS INIBIDA!',1350);
     }else{
-     say(vital?('TIRO VITAL · '+spec.label+' +'+(spec.pts+15)+' PTS!'):(spec.label+' +'+spec.pts+' PTS!'),vital?1500:1050);
+     say(vital?('TIRO VITAL · '+spec.label+' +'+(spec.pts+15)+' PTS!'):(spec.label+' +'+killPts+' PTS!'),vital?1500:1050);
     }
     if(spec.kind==='rabbit' && currentMap==='montebranco'){
      remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
@@ -7193,6 +7545,7 @@ function resetRound(){
  worldPedra.visible=(currentMap==='pedra');
  worldMonteBranco.visible=(currentMap==='montebranco');
  worldPenedoFurado.visible=(currentMap==='penedofurado');
+ worldOlival.visible=(currentMap==='olival');
 
  if(currentMap==='treino'){
   seedTreinoTargets();
@@ -7200,6 +7553,8 @@ function resetRound(){
   seedPedraFlocks();
  }else if(currentMap==='penedofurado'){
   seedPenedoPopulation();
+ }else if(currentMap==='olival'){
+  seedOlivalFlocks();
  }else{
   seedMonteBrancoPopulation();
  }
@@ -7258,7 +7613,7 @@ function resetRound(){
   activePostId=1;
  }
  yaw=targetYaw=facingYaw(activePostId);
- pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:0.02;
+ pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:currentMap==='olival'?0.34:0.02;
  shotsFired=0;shotsHit=0;streak=0;bestStreak=0;updateCombo();
  syncEntitiesToPosts();
  updateHUD();
@@ -7303,6 +7658,7 @@ document.getElementById('play').onclick=()=>{
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
+ else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · OLIVAL · POMBOS-BRAVOS NO ALTO · 90S',2200);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
 };
 
@@ -7408,6 +7764,8 @@ function loop(now){
   }
  }else if(playing&&currentMap==='penedofurado'){
   stepPenedoEntities(dt,gnow);
+ }else if(playing&&currentMap==='olival'){
+  stepOlivalEntities(dt,gnow);
  }else if(playing){
   stepMonteBrancoEntities(dt,gnow);
  }
