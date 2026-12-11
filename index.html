@@ -735,7 +735,7 @@ const pedraMats={
  postWood:new THREE.MeshStandardMaterial({color:0x5c4028,roughness:.94,flatShading:true}),
  postMoss:new THREE.MeshStandardMaterial({color:0x4a6b35,roughness:.94,flatShading:true}),
  water:new THREE.MeshStandardMaterial({color:0x2e7f8c,roughness:.14,metalness:.18,transparent:true,opacity:.9,flatShading:true}),
- terrain:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,flatShading:true})
+ terrain:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96,flatShading:true})
 };
 function applyMapAtmosphere(){
  const pedra=(typeof currentMap!=='undefined'&&currentMap==='pedra');
@@ -900,7 +900,8 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
  function setGroundY(y){groundY=y||0;}
  function pushBox(matKey,x,y,z,sx,sy,sz,tintHex=0xffffff,cast=true,rotY=0,shape='box',rotX=0,rotZ=0){
   const key=matKey+'|'+shape;
-  if(!buckets.has(key))buckets.set(key,{mat:(matOverrides&&matOverrides[matKey])||mats[matKey],cast,shape,items:[]});
+  // Rede de seguranca: chave sem material nunca nasce branca ("neve")
+  if(!buckets.has(key))buckets.set(key,{mat:(matOverrides&&matOverrides[matKey])||mats[matKey]||(matOverrides&&matOverrides.leafOak)||mats.leafOak,cast,shape,items:[]});
   buckets.get(key).items.push({x,y:y+groundY,z,sx,sy,sz,tintHex,rotY,rotX,rotZ});
  }
 
@@ -1074,17 +1075,18 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
  }
 
  function addTuft(x,z,variant=0){
+  const blade=rounded?'cone':'box', bloom=rounded?'ico':'box', bw=rounded?0.3:0.22, fw=rounded?0.3:0.24;
   if(variant===0){
-   pushBox('grassBlade',x,0.3,z,0.22,0.62,0.22,0xffffff,false);
+   pushBox('grassBlade',x,0.3,z,bw,0.62,bw,0xffffff,false,0,blade);
   }else if(variant===1){
-   pushBox('grassBlade',x,0.26,z,0.2,0.52,0.2,0xffffff,false);
-   pushBox('flowerRed',x,0.58,z,0.24,0.18,0.24,0xffffff,false);
+   pushBox('grassBlade',x,0.26,z,bw*0.93,0.52,bw*0.93,0xffffff,false,0,blade);
+   pushBox('flowerRed',x,0.58,z,fw,0.24,fw,0xffffff,false,0,bloom);
   }else if(variant===2){
-   pushBox('grassBlade',x,0.26,z,0.2,0.52,0.2,0xffffff,false);
-   pushBox('flowerGold',x,0.58,z,0.24,0.18,0.24,0xffffff,false);
+   pushBox('grassBlade',x,0.26,z,bw*0.93,0.52,bw*0.93,0xffffff,false,0,blade);
+   pushBox('flowerGold',x,0.58,z,fw,0.24,fw,0xffffff,false,0,bloom);
   }else{
-   pushBox('grassBlade',x,0.28,z,0.22,0.56,0.22,0xffffff,false);
-   pushBox('flowerHeather',x,0.6,z,0.26,0.22,0.26,0xffffff,false);
+   pushBox('grassBlade',x,0.28,z,bw,0.56,bw,0xffffff,false,0,blade);
+   pushBox('flowerHeather',x,0.6,z,fw*1.07,0.28,fw*1.07,0xffffff,false,0,bloom);
   }
  }
 
@@ -1120,7 +1122,7 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
   const rot=rng()*Math.PI*2, cosR=Math.cos(rot), sinR=Math.sin(rot);
   const wS=scale*(0.75+rng()*0.7), hS=scale*(0.7+rng()*0.65);
   const matsB=rounded?['leafOak','leafOlive']:['leafOak','leafOlive','leafPine'];
-  const m=matsB[Math.floor(rng()*3)];
+  const m=matsB[Math.floor(rng()*matsB.length)]; // era *3 com lista de 2: 1/3 dos arbustos sem material = brancos
   const blobs=2+Math.floor(rng()*3);
   for(let b=0;b<blobs;b++){
    const a=rng()*Math.PI*2, d=b===0?0:rng()*0.85;
@@ -1179,22 +1181,48 @@ function inPedraWater(x,z,margin=0){
  const px=(x-POND2_X)/(POND2_RX+margin), pz=(z-POND2_Z)/(POND2_RZ+margin);
  return px*px+pz*pz<=1;
 }
-// Altura do terreno da Pedra Ferida (mesma fórmula da grelha) para assentar objetos
-function pedraTerrainHeight(wx,wz){
+// Altura do terreno da Pedra Ferida: fonte unica para a malha facetada
+// e para assentar objetos (postos, arvores, cabana, oclusores).
+// Fase 2: margens das lagoas em rampa suave eliptica (sem degraus),
+// monte da Pedra com curva suave e clareiras planas nos postos/cabana.
+function pedraSmooth01(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
+function pedraBaseHeight(wx,wz){
  const radial=Math.hypot(wx,wz);
  const valleyWave=0.5+0.5*Math.sin(wx*0.042)*Math.cos(wz*0.042);
- let h=Math.sin(wx*0.032)*Math.cos(wz*0.032)*0.85;
+ let h=Math.sin(wx*0.032)*Math.cos(wz*0.032)*0.85
+      +Math.sin(wx*0.011+1.7)*Math.cos(wz*0.013-0.6)*0.55; // ondulacao larga do prado
  if(radial>140){
   const t=Math.min(1,(radial-140)/124);
-  const smoothCurve=t*t*(3-2*t);
-  h+=smoothCurve*((10+valleyWave*17)+Math.sin(wx*0.055+wz*0.04)*2.8);
+  h+=pedraSmooth01(t)*((10+valleyWave*17)+Math.sin(wx*0.055+wz*0.04)*2.8);
  }
  const distScar=Math.hypot(wx-SCAR_X,wz-SCAR_Z);
- const distLake=Math.hypot(wx-LAKE_X,wz-LAKE_Z);
- const distPond=Math.hypot(wx-POND2_X,wz-POND2_Z);
- if(distScar<52)h+=(1-distScar/52)*9.5; // monte da Pedra mais baixo (era 16)
- if(distLake<44)h=-1.8;else if(distLake<53)h=-0.3;
- if(distPond<17)h=-1.1;else if(distPond<22)h=Math.min(h,-0.2);
+ if(distScar<52)h+=pedraSmooth01(1-distScar/52)*9.5; // monte da Pedra, curva suave
+ // Lagoa principal: fundo plano, margem em rampa ate ao prado
+ const eLake=Math.hypot((wx-LAKE_X)/LAKE_RX,(wz-LAKE_Z)/LAKE_RZ);
+ if(eLake<1.22){
+  const t=pedraSmooth01((eLake-0.9)/0.32);
+  h=-1.95+(Math.max(h,0.12)+1.95)*t;
+ }
+ // Segunda lagoa: idem, mais rasa
+ const ePond=Math.hypot((wx-POND2_X)/POND2_RX,(wz-POND2_Z)/POND2_RZ);
+ if(ePond<1.3){
+  const t=pedraSmooth01((ePond-0.88)/0.42);
+  h=-1.55+(Math.max(h,0.05)+1.55)*t;
+ }
+ return h;
+}
+const PEDRA_FLAT_SPOTS=[ // [x,z,raio]: postos + cabana assentam em clareira plana
+ [-44,72,9],[-84,-36,9],[-6,-84,9],[88,-32,9],[72,64,9],[-56,-48,11]
+];
+function pedraTerrainHeight(wx,wz){
+ let h=pedraBaseHeight(wx,wz);
+ for(const [fx,fz,fr] of PEDRA_FLAT_SPOTS){
+  const d=Math.hypot(wx-fx,wz-fz);
+  if(d<fr){
+   const t=pedraSmooth01((d-fr*0.45)/(fr*0.55)); // plano no centro, funde na borda
+   h=pedraBaseHeight(fx,fz)+(h-pedraBaseHeight(fx,fz))*t;
+  }
+ }
  return h;
 }
 
@@ -1275,6 +1303,74 @@ function buildTerrainGrid(targetGroup,mode,terrainMat=null){
  targetGroup.add(terrainInst);
 }
 
+// Fase 2 (so Pedra Ferida): terreno low-poly facetado numa malha unica.
+// Vertices com jitter deterministico (sem grelha visivel), triangulos
+// planos (flatShading) e cor por faceta: altura, declive e humidade.
+// 1 draw call em vez de ~2.800 caixas; alturas = pedraTerrainHeight,
+// por isso postos/arvores/cabana/lagoas continuam assentes.
+function buildPedraTerrain(targetGroup){
+ const HALF=264, SEG=88, STEP=(HALF*2)/SEG;
+ const rng=seededRng(35035);
+ const verts=[]; // grelha partilhada [x,y,z]
+ for(let gz=0;gz<=SEG;gz++){
+  for(let gx=0;gx<=SEG;gx++){
+   let x=-HALF+gx*STEP, z=-HALF+gz*STEP;
+   if(gx>0&&gx<SEG&&gz>0&&gz<SEG){x+=(rng()-0.5)*STEP*0.62;z+=(rng()-0.5)*STEP*0.62;}
+   verts.push([x,pedraTerrainHeight(x,z),z]);
+  }
+ }
+ const at=(gx,gz)=>verts[gz*(SEG+1)+gx];
+ const pos=[],col=[];
+ const cMeadow=new THREE.Color(0x4c8434), cMeadowLight=new THREE.Color(0x639c3e),
+       cDry=new THREE.Color(0x7d9c46), cWet=new THREE.Color(0x3d7038),
+       cSand=new THREE.Color(0xc2a66f), cWetSand=new THREE.Color(0x9a7f52),
+       cBed=new THREE.Color(0x6f7a4e), cScar=new THREE.Color(0x6b5546),
+       cRock=new THREE.Color(0x6e6a60), cPeak=new THREE.Color(0x3a5c34),
+       cHighRock=new THREE.Color(0x7c7668), tmp=new THREE.Color();
+ function faceColor(cx,cy,cz,slope){
+  const eLake=Math.hypot((cx-LAKE_X)/LAKE_RX,(cz-LAKE_Z)/LAKE_RZ);
+  const ePond=Math.hypot((cx-POND2_X)/POND2_RX,(cz-POND2_Z)/POND2_RZ);
+  const eWater=Math.min(eLake,ePond*1.06);
+  const dScar=Math.hypot(cx-SCAR_X,cz-SCAR_Z);
+  // manchas largas de prado (ruido suave, nunca xadrez)
+  const patch=0.5+0.5*Math.sin(cx*0.021+2.1)*Math.cos(cz*0.019-1.3)
+             +0.22*Math.sin(cx*0.052)*Math.sin(cz*0.047+0.8);
+  tmp.copy(cMeadow).lerp(patch>0.62?cDry:cMeadowLight,Math.min(1,Math.abs(patch-0.5)*1.7));
+  if(eWater<1.45)tmp.lerp(cWet,pedraSmooth01((1.45-eWater)/0.45)*0.65);      // humidade junto a agua
+  if(eWater<1.2)tmp.lerp(cSand,pedraSmooth01((1.2-eWater)/0.16));             // praia/margem areenta
+  if(eWater<1.04)tmp.lerp(cWetSand,pedraSmooth01((1.04-eWater)/0.1)*0.8);     // areia molhada
+  if(cy<-0.75)tmp.lerp(cBed,pedraSmooth01((-0.75-cy)/0.9));                   // fundo da lagoa
+  if(dScar<54)tmp.lerp(cScar,pedraSmooth01((54-dScar)/26)*(0.45+slope*0.55)); // monte da Pedra rochoso
+  if(cy>7)tmp.lerp(cPeak,pedraSmooth01((cy-7)/7)*0.75);                       // encosta alta verde-escura
+  if(cy>15)tmp.lerp(cHighRock,pedraSmooth01((cy-15)/9)*0.8);                  // crista rochosa
+  if(slope>0.34)tmp.lerp(cRock,Math.min(1,(slope-0.34)*1.9));                 // declive forte = pedra
+  const v=0.94+((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1+1)%1*0.12;      // variacao fina por faceta
+  return [tmp.r*v,tmp.g*v,tmp.b*v];
+ }
+ function tri(a,b,c){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+  const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const len=Math.hypot(nx,ny,nz)||1; nx/=len;ny/=len;nz/=len;
+  if(ny<0){const t=b;b=c;c=t;ny=-ny;} // normal sempre para cima
+  const slope=1-Math.abs(ny);
+  const fc=faceColor((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3,slope);
+  for(const p of [a,b,c]){pos.push(p[0],p[1],p[2]);col.push(fc[0],fc[1],fc[2]);}
+ }
+ for(let gz=0;gz<SEG;gz++)for(let gx=0;gx<SEG;gx++){
+  const a=at(gx,gz),b=at(gx+1,gz),c=at(gx,gz+1),d=at(gx+1,gz+1);
+  if((gx+gz)%2===0){tri(a,c,b);tri(b,c,d);}else{tri(a,c,d);tri(a,d,b);}
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.computeVertexNormals(); // vertices nao partilhados => facetas planas
+ const mesh=new THREE.Mesh(geo,pedraMats.terrain);
+ mesh.receiveShadow=true;
+ targetGroup.add(mesh);
+ return mesh;
+}
+
 function addPostPlatforms(targetGroup,defs=POST_DEFS,groundFn=null){
  defs.forEach(p=>{
   const g=new THREE.Group();
@@ -1322,7 +1418,7 @@ const batchTreino=createInstancedFoliageBatch(worldTreino);
 batchTreino.commit();
 
 // --- MAPA 1: RESERVA DA PEDRA FERIDA ---
-buildTerrainGrid(worldPedra,'pedra',pedraMats.terrain);
+buildPedraTerrain(worldPedra); // Fase 2: malha facetada (outros mapas: grelha voxel)
 addPostPlatforms(worldPedra,PEDRA_POSTS,pedraTerrainHeight);
 
 const lakeWater=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.6,56),mats.water);
@@ -1489,8 +1585,13 @@ batchPedra.commit();
 // Diversidade da Pedra Ferida grande: ilhas, caniçais, segunda lagoa, prado e rochas
 const pedraIslands=[[LAKE_X-18,LAKE_Z+10,7],[LAKE_X+16,LAKE_Z-14,5.5],[LAKE_X+4,LAKE_Z+22,4.5]];
 pedraIslands.forEach(([ix,iz,ir])=>{
- addVoxel(worldPedra,ix,-0.1,iz,ir*2,1.1,ir*1.6,mats.sand||mats.rock);
- addVoxel(worldPedra,ix,0.55,iz,ir*1.5,0.5,ir*1.15,mats.grass||mats.reed);
+ // ilhas arredondadas facetadas (cilindros baixos de 9 lados), sem caixas
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.18,1.1,9),pedraMats.sand);
+ base.scale.set(ir,1,ir*0.8);base.position.set(ix,-0.1,iz);
+ base.rotation.y=ix*0.37;base.castShadow=base.receiveShadow=true;worldPedra.add(base);
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(0.78,0.95,0.55,9),pedraMats.leafOlive);
+ top.scale.set(ir,1,ir*0.8);top.position.set(ix,0.55,iz);
+ top.rotation.y=ix*0.37+0.3;top.castShadow=top.receiveShadow=true;worldPedra.add(top);
  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;addVoxel(worldPedra,ix+Math.cos(a)*ir*0.95,0.7,iz+Math.sin(a)*ir*0.75,0.22,1.5,0.22,mats.reed);}
 });
 for(let c=0;c<7;c++){
@@ -1506,10 +1607,16 @@ const pond2=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.6,44),mats.water);
 pond2.scale.set(POND2_RX,1,POND2_RZ);
 pond2.position.set(POND2_X,-0.85,POND2_Z);pond2.receiveShadow=true;worldPedra.add(pond2);
 for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const f=1.03+((i%3)*0.03);const rx=POND2_X+Math.cos(a)*POND2_RX*f,rz=POND2_Z+Math.sin(a)*POND2_RZ*f;addVoxel(worldPedra,rx,pedraTerrainHeight(rx,rz)+0.7,rz,0.22,1.4,0.22,mats.reed);}
-[[88,74,5],[-96,-38,6],[64,-118,4.5],[-30,112,5.5],[118,-20,4]].forEach(([rx,rz,rs])=>{
+[[88,74,5],[-96,-38,6],[64,-118,4.5],[-30,112,5.5],[118,-20,4]].forEach(([rx,rz,rs],ri)=>{
  const gy=pedraTerrainHeight(rx,rz);
- addVoxel(worldPedra,rx,gy+rs*0.32,rz,rs*1.7,rs*0.65,rs*1.3,mats.rock);
- addVoxel(worldPedra,rx+rs*0.5,gy+rs*0.62,rz-rs*0.3,rs*0.9,rs*0.55,rs*0.8,mats.rock);
+ // afloramentos arredondados facetados (icosaedros achatados), sem caixas
+ [[0,0.3,0,1.7,0.72,1.3],[0.5,0.58,-0.3,0.95,0.6,0.85],[-0.55,0.42,0.35,0.8,0.5,0.7]].forEach(([ox,oy,oz,sx,sy,sz],bi)=>{
+  const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(0.5,0),bi===1?pedraMats.scarRockWarm:pedraMats.rock);
+  rock.scale.set(rs*sx,rs*sy,rs*sz);
+  rock.position.set(rx+rs*ox,gy+rs*oy,rz+rs*oz);
+  rock.rotation.set(ri*0.7+bi,ri*1.3+bi*2.1,bi*0.5);
+  rock.castShadow=rock.receiveShadow=true;worldPedra.add(rock);
+ });
 });
 for(let i=0;i<40;i++)addVoxel(worldPedra,52+((i*41)%70),0.35,86+((i*29)%44),0.3,0.7,0.3,i%3?mats.reed:mats.targetGold);
 
