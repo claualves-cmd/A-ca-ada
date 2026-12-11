@@ -979,49 +979,60 @@ function createInstancedFoliageBatch(targetGroup,matOverrides=null,rounded=false
      0.22*wS,0.9*hS,0.22*wS,0xf2e8dc,true,ba);
    }
   }
-  if(scale>=1.25)TREE_OCCLUDERS.push({x,z,r:1.45*wS,h:6.4*hS,group:targetGroup});
+  if(scale>=1.25)TREE_OCCLUDERS.push({x,z,r:(rounded?2.05:1.45)*wS,h:6.4*hS,group:targetGroup});
   if(rounded){
    // ===== Pedra Ferida: formas arredondadas facetadas (tentativa low-poly) =====
    if(species===0){
-    // Pinheiro: cones irregulares empilhados com jitter, silhueta conica
+    // Pinheiro: cones mais largos e sobrepostos, copa cheia sem subir o topo
     const hT=3.5+rng()*0.9;
     trunk('barkPine',hT,0.54);
-    const tiers=4+Math.floor(rng()*2); // 4-5 cones sobrepostos
+    const tiers=5+Math.floor(rng()*2); // 5-6 cones sobrepostos
     for(let t=0;t<tiers;t++){
      const f=t/(tiers-1||1);
-     const wdt=3.0*(1-f*0.6)*(0.92+rng()*0.18);
-     blob('leafPine',(rng()-0.5)*0.34,hT*0.72+f*2.55,(rng()-0.5)*0.34,
-      wdt,1.65,wdt,undefined,'cone');
+     const wdt=4.05*(1-f*0.58)*(0.92+rng()*0.18);
+     blob('leafPine',(rng()-0.5)*0.38,hT*0.72+f*2.55,(rng()-0.5)*0.38,
+      wdt,1.9,wdt,undefined,'cone');
     }
    }else if(species===2){
-    // Betula: copa oval estreita facetada, 2-3 icosaedros alongados
+    // Betula: oval mais cheia (3-4 formas), mantendo a elegancia esguia
     const hT=3.9+rng()*0.8;
     trunk('barkBirch',hT,0.44);
-    const blobs=2+Math.floor(rng()*2);
+    const blobs=3+Math.floor(rng()*2);
     for(let b=0;b<blobs;b++){
-     const f=blobs===1?0:b/(blobs-1);
-     blob('leafBirch',(rng()-0.5)*0.36,hT+0.55+f*1.35,(rng()-0.5)*0.36,
-      1.85-f*0.45,2.35-f*0.5,1.85-f*0.45,
+     const f=b/(blobs-1);
+     blob('leafBirch',(rng()-0.5)*0.5,hT-0.05+f*1.35,(rng()-0.5)*0.5,
+      2.5-f*0.6,2.85-f*0.5,2.5-f*0.6,
       [0xffffff,0xfff3c4,0xffe89e][Math.floor(rng()*3)],'ico');
     }
    }else{
-    // Carvalho (1) / Castanheiro (3): 3-4 icosaedros irregulares achatados
+    // Carvalho (1) / Castanheiro (3): copa cheia, 5-7 icosaedros sobrepostos,
+    // ~1,4x mais larga e volumosa na parte de cima, tronco visivel em baixo
+    // como arvore real; se tapar a mira as vezes, e floresta. Topo igual.
     const oak=species===1;
     const hT=(oak?3.0:3.15)+rng()*0.75;
     trunk('bark',hT,oak?0.66:0.62);
     const coreMat=oak?'leafOak':'leafAutumn';
     const coreTint=oak?undefined:[0xffffff,0xffcfa8][Math.floor(rng()*2)];
-    blob(coreMat,0,hT+0.62,0,2.45,1.95,2.45,coreTint,'ico'); // nucleo ligado ao tronco/ramos
-    const sats=2+Math.floor(rng()*2); // total 3-4 formas por copa
-    for(let b=0;b<sats;b++){
-     const a=rot+b*(Math.PI*2/sats)+(rng()-0.5)*0.9;
-     const d=0.62+rng()*0.28, top=b===sats-1;
-     const mat=oak?(rng()<0.5?'leafOak':'leafOlive'):(rng()<0.68?'leafAutumn':'leafBirch');
-     const tint=oak?undefined:[0xffffff,0xffcfa8,0xffb86c,0xffe0c2][Math.floor(rng()*4)];
-     blob(mat,top?(rng()-0.5)*0.35:Math.cos(a)*d,
-      hT+(top?1.72:0.85+rng()*0.55),top?(rng()-0.5)*0.35:Math.sin(a)*d,
-      top?1.65:1.55+rng()*0.4,top?1.45:1.3+rng()*0.35,top?1.65:1.55+rng()*0.4,tint,'ico');
+    const pickMat=()=>oak?(rng()<0.5?'leafOak':'leafOlive'):(rng()<0.68?'leafAutumn':'leafBirch');
+    const pickTint=()=>oak?undefined:[0xffffff,0xffcfa8,0xffb86c,0xffe0c2][Math.floor(rng()*4)];
+    blob(coreMat,0,hT*0.94,0,3.45,2.3,3.45,coreTint,'ico'); // nucleo largo no terco superior
+    const lower=2+Math.floor(rng()*2); // anel inferior: enche a saia da copa
+    for(let b=0;b<lower;b++){
+     const a=rot+b*(Math.PI*2/lower)+(rng()-0.5)*0.8;
+     const d=1.05+rng()*0.25, wdt=2.0+rng()*0.3;
+     blob(pickMat(),Math.cos(a)*d,hT*(0.88+rng()*0.12),Math.sin(a)*d,
+      wdt,1.7+rng()*0.3,wdt,pickTint(),'ico');
     }
+    const mid=1+Math.floor(rng()*2); // anel medio: fecha os vazios
+    for(let b=0;b<mid;b++){
+     const a=rot+0.7+b*(Math.PI*2/mid)+(rng()-0.5)*0.8;
+     const d=0.68+rng()*0.25, wdt=1.95+rng()*0.3;
+     blob(pickMat(),Math.cos(a)*d,hT+0.68+rng()*0.3,Math.sin(a)*d,
+      wdt,1.65+rng()*0.3,wdt,pickTint(),'ico');
+    }
+    // topo arredondado irregular, sem passar a altura anterior
+    blob(pickMat(),(rng()-0.5)*0.4,hT+1.5+rng()*0.15,(rng()-0.5)*0.4,
+     1.8,1.35,1.8,pickTint(),'ico');
    }
   }else if(species===0){
    // Pinheiro conico em camadas, topo nem sempre centrado
@@ -1540,10 +1551,10 @@ const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // form
 {
  const rngP=seededRng(2201);
  // Bosquetes naturais com clareiras: um terco no centro, o resto nas encostas.
- const pedraPts=[...naturalScatter(315,8,60,2202,0.72),...naturalScatter(630,52,224,2203,0.8)];
+ const pedraPts=[...naturalScatter(390,8,60,2202,0.72),...naturalScatter(780,52,224,2203,0.8)]; // bosque denso
  pedraPts.forEach((pt,i)=>{
   const {x,z}=pt;
-  const nearPost=PEDRA_POSTS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<22);
+  const nearPost=PEDRA_POSTS.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<12); // so o minimo: nao nascer dentro da camara
   const inWater=inPedraWater(x,z,4); // copa nao entra na agua
   const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<36;
   const nearCabin=Math.hypot(x+56,z+48)<13.0;
@@ -1559,11 +1570,11 @@ const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // form
  for(let i=0;i<750;i++){
   const x=-112+rngP()*224, z=-112+rngP()*224;
   if(inPedraWater(x,z,2.5) || Math.hypot(x-SCAR_X,z-SCAR_Z)<38)continue;
-  if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<16))continue;
+  if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<7))continue;
   batchPedra.setGroundY(pedraTerrainHeight(x,z));batchPedra.addTuft(x,z,Math.floor(rngP()*4));
  }
  naturalScatter(680,20,216,2204,0.82).forEach((pt,i)=>{
-  const nearPost=PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-pt.x,pp.pos.z-pt.z)<18);
+  const nearPost=PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-pt.x,pp.pos.z-pt.z)<9);
   if(!nearPost && !inPedraWater(pt.x,pt.z,3.5)){
    batchPedra.setGroundY(pedraTerrainHeight(pt.x,pt.z));
    batchPedra.addBush(pt.x,pt.z,0.65+rngP()*1.05,i+3);
@@ -1577,7 +1588,7 @@ const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // form
   const f=1.14+rngP()*0.16;
   const bx=LAKE_X+Math.cos(a)*LAKE_RX*f,bz=LAKE_Z+Math.sin(a)*LAKE_RZ*f;
   if(inPedraWater(bx,bz,3))continue;
-  if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-bx,pp.pos.z-bz)<18))continue;
+  if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-bx,pp.pos.z-bz)<9))continue;
   batchPedra.setGroundY(pedraTerrainHeight(bx,bz));batchPedra.addBush(bx,bz,0.6+rngP()*0.85,i+9);
  }
 }
