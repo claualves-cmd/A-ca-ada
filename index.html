@@ -2679,12 +2679,24 @@ function buildRabbitMesh(spec){
   head.add(ear);return ear;
  }
  const earL=makeEar(1), earR=makeEar(-1);
- // patas traseiras grandes + patas dianteiras
- addFacet(g,BIRD_GEO.ico,furM,-0.34,0.20,0.30,0.62,0.30,0.24,0,0.25,0);
- addFacet(g,BIRD_GEO.ico,furM,-0.34,0.20,-0.30,0.62,0.30,0.24,0,-0.25,0);
- addFacet(g,BIRD_GEO.cyl,furM,0.42,0.16,0.20,0.20,0.34,0.20);
- addFacet(g,BIRD_GEO.cyl,furM,0.42,0.16,-0.20,0.20,0.34,0.20);
- g.userData={spec,earL,earR,head,tail};
+ // v47 patas articuladas com pivo: traseiras grandes empurram o salto
+ // (esticam atras no ar, recolhem ao aterrar), dianteiras acompanham.
+ function makeHindLeg(side){
+  const leg=new THREE.Group();leg.position.set(-0.28,0.36,side*0.30);
+  addFacet(leg,BIRD_GEO.ico,furM,-0.10,-0.08,0,0.56,0.34,0.24,0,side*0.18,0.25); // coxa
+  const foot=new THREE.Group();foot.position.set(-0.30,-0.20,0);leg.add(foot);
+  addFacet(foot,BIRD_GEO.ico,bellyM,-0.16,-0.03,0,0.52,0.13,0.18); // pe comprido
+  g.add(leg);return {leg,foot};
+ }
+ function makeFrontLeg(side){
+  const leg=new THREE.Group();leg.position.set(0.42,0.34,side*0.20);
+  addFacet(leg,BIRD_GEO.cyl,furM,0,-0.15,0,0.19,0.34,0.19);
+  addFacet(leg,BIRD_GEO.ico,bellyM,0.07,-0.32,0,0.28,0.11,0.16); // pata
+  g.add(leg);return leg;
+ }
+ const hindL=makeHindLeg(1),hindR=makeHindLeg(-1);
+ const frontL=makeFrontLeg(1),frontR=makeFrontLeg(-1);
+ g.userData={spec,earL,earR,head,tail,hindL,hindR,frontL,frontR};
  return g;
 }
 
@@ -3109,6 +3121,16 @@ function monteHopPose(ent,gnow,freq,height){
  if(ent.userData.earR)ent.userData.earR.rotation.z=earLag;
  if(ent.userData.head)ent.userData.head.rotation.z=Math.sin(ph-0.4)*0.10;
  if(ent.userData.tail)ent.userData.tail.position.y=0.52+hop*0.08;
+ // patas sincronizadas com o squash: traseiras esticam atras no ar
+ // (empurrao) e recolhem ao aterrar; dianteiras alcancam a frente
+ const ud=ent.userData, dashK=ud.dash?1.25:1;
+ const hindAng=(0.32*(1-hop)-0.98*hop*hop)*dashK;
+ const footAng=(-0.25*(1-hop)-0.55*hop)*dashK;
+ const frontAng=(0.62*hop-0.18*(1-hop))*dashK;
+ if(ud.hindL){ud.hindL.leg.rotation.z=hindAng;ud.hindL.foot.rotation.z=footAng;}
+ if(ud.hindR){ud.hindR.leg.rotation.z=hindAng;ud.hindR.foot.rotation.z=footAng;}
+ if(ud.frontL)ud.frontL.rotation.z=frontAng;
+ if(ud.frontR)ud.frontR.rotation.z=frontAng;
 }
 function monteResetPose(ent){
  ent.scale.set(1,1,1);ent.rotation.z=0;ent.position.y=0;
@@ -3116,6 +3138,11 @@ function monteResetPose(ent){
  if(ent.userData.earR){ent.userData.earR.rotation.z=0;ent.userData.earR.rotation.x=-0.10;}
  if(ent.userData.head){ent.userData.head.rotation.set(0,0,0);}
  if(ent.userData.tail){ent.userData.tail.position.set(-0.68,0.52,0);ent.userData.tail.scale.set(0.34,0.34,0.34);}
+ const ud=ent.userData;
+ if(ud.hindL){ud.hindL.leg.rotation.z=0.08;ud.hindL.foot.rotation.z=-0.08;}
+ if(ud.hindR){ud.hindR.leg.rotation.z=0.08;ud.hindR.foot.rotation.z=-0.08;}
+ if(ud.frontL)ud.frontL.rotation.z=0;
+ if(ud.frontR)ud.frontR.rotation.z=0;
 }
 // v45 vida dos coelhos: pastar (cabeca baixa a roer, orelhas a abanar,
 // cauda a tremer), vigiar erguido nas patas traseiras, saltos curtos
@@ -3149,6 +3176,12 @@ function monteIdlePose(ent,dt,gnow,mode){
   if(ud.earL)ud.earL.rotation.z=0.12+twitchL;
   if(ud.earR)ud.earR.rotation.z=0.12+twitchR;
  }
+ // patas assentes: vigiar = traseiras plantadas, dianteiras recolhidas
+ const hindT=mode==='vigilant'?0.16:0.08, frontT=mode==='vigilant'?-0.72:0;
+ if(ud.hindL){ud.hindL.leg.rotation.z+=(hindT-ud.hindL.leg.rotation.z)*k;ud.hindL.foot.rotation.z+=(-0.08-ud.hindL.foot.rotation.z)*k;}
+ if(ud.hindR){ud.hindR.leg.rotation.z+=(hindT-ud.hindR.leg.rotation.z)*k;ud.hindR.foot.rotation.z+=(-0.08-ud.hindR.foot.rotation.z)*k;}
+ if(ud.frontL)ud.frontL.rotation.z+=(frontT-ud.frontL.rotation.z)*k;
+ if(ud.frontR)ud.frontR.rotation.z+=(frontT-ud.frontR.rotation.z)*k;
  if(ud.tail){ // cauda a tremer
   const tr=0.34+Math.sin(gnow*0.045+seed)*0.035;
   ud.tail.scale.set(tr,tr,tr);
