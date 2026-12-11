@@ -4317,6 +4317,27 @@ let lastShotAt=0;
 let aiAimBlockedUntil=0;
 
 let activePostId=1;
+// --- MODO LIVRE v57: 8 cacadores, postos sempre sorteados ---
+const FREE_POST_KEY='patus_last_free_post_v1';
+let lastFreePostId=0;
+try{const n=Number(localStorage.getItem(FREE_POST_KEY));if(n>=1&&n<=8)lastFreePostId=n;}catch(_){}
+function drawFreeRoundPosts(aiList){
+ const posts=[1,2,3,4,5,6,7,8];
+ // Fisher-Yates: sorteio uniforme dos 8 postos.
+ for(let i=posts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[posts[i],posts[j]]=[posts[j],posts[i]];}
+ // Nunca repetir o posto do jogador em rondas livres consecutivas:
+ // se o sorteio calhar no anterior, troca com outro posto sorteado.
+ if(posts[0]===lastFreePostId){
+  const k=1+Math.floor(Math.random()*7);
+  [posts[0],posts[k]]=[posts[k],posts[0]];
+ }
+ const playerPost=posts[0];
+ lastFreePostId=playerPost;
+ try{localStorage.setItem(FREE_POST_KEY,String(playerPost));}catch(_){}
+ const rivals=(aiList||[]).slice();
+ for(let i=rivals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rivals[i],rivals[j]]=[rivals[j],rivals[i]];}
+ return {playerPost,assignments:rivals.map((ai,i)=>({ai,post:posts[i+1]}))};
+}
 // --- TORNEIO DE ELIMINACAO v54: 8 cacadores, 7 rondas, ultimo sai ---
 const TOURNAMENT_KEY='patus_tournament_v1';
 const TOURNAMENT_MAPS=['pedra','montebranco','penedofurado'];
@@ -5335,7 +5356,7 @@ function renderPostsUI(){
  });
  const curCnt=getPostCount(activePostId);
  postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+maxPerPost()+' caçadores aqui';
- const pt=document.getElementById('postsTitle');if(pt)pt.textContent=tournamentRoundActive?'POSTOS DO TORNEIO (1/POSTO)':'POSTOS (1 CAÇADOR/POSTO)';
+ const pt=document.getElementById('postsTitle');if(pt)pt.textContent=tournamentRoundActive?'POSTOS DO TORNEIO (1/POSTO)':'POSTOS SORTEADOS (1 CAÇADOR/POSTO)';
 }
 
 function updateHUD(){
@@ -5349,17 +5370,17 @@ function updateHUD(){
   document.getElementById('ammo').textContent=clipAmmo+'/∞';
  }else if(currentMap==='pedra'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PEDRA FERIDA";
-  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):online.active?('ONLINE 1 VS 1 · SALA '+online.code+' · POSTO '+online.myPost):('8 CAÇADORES · RONDA 90S');
+  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):online.active?('ONLINE 1 VS 1 · SALA '+online.code+' · POSTO '+online.myPost):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }else if(currentMap==='penedofurado'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PENEDO FURADO";
-  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):('8 CAÇADORES · RONDA 120S');
+  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 120S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }else{
   document.getElementById('hudReserveTitle').textContent="PATU'S · MONTE BRANCO";
-  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):('8 CAÇADORES · RONDA 90S');
+  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }
@@ -6058,11 +6079,15 @@ function resetRound(){
    postOccupants[pid].push(id);
    if(id==='PLAYER')activePostId=pid;
   });
+ }else if(isCompetitive){
+  // Modo livre: 8 cacadores, todos os postos sorteados em cada ronda.
+  const draw=drawFreeRoundPosts(activeAI);
+  activePostId=draw.playerPost;
+  postOccupants[activePostId].push('PLAYER');
+  draw.assignments.forEach(a=>{postOccupants[a.post].push(a.ai.userData.name);});
  }else{
   postOccupants[1].push('PLAYER');
   activePostId=1;
-  const shuffled=activeAI.slice().sort(()=>Math.random()-0.5);
-  shuffled.forEach((ai,i)=>{postOccupants[i+2].push(ai.userData.name);});
  }
  yaw=targetYaw=facingYaw(activePostId);
  pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:0.02;
@@ -6107,9 +6132,9 @@ document.getElementById('play').onclick=()=>{
  overlay.style.display='none';
  startCountdown(3);
  if(currentMap==='treino')say('CAMPO DE INICIAÇÃO · TREINO LIVRE');
- else if(currentMap==='pedra')say('RESERVA DA PEDRA FERIDA · 90S');
- else if(currentMap==='penedofurado')say('RESERVA DO PENEDO FURADO · 120S');
- else say('HERDADE DO MONTE BRANCO · 36 COELHOS');
+ else if(currentMap==='pedra')say('🎲 POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
+ else if(currentMap==='penedofurado')say('🎲 POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
+ else say('🎲 POSTO '+activePostId+' SORTEADO · MONTE BRANCO · 36 COELHOS',2200);
 };
 
 setInterval(()=>{
