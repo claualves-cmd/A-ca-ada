@@ -572,7 +572,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
   <h1 class="cineMainTitle">PATU'S</h1>
   <div class="cineDivider"></div>
   <div class="cineCreator">CRIADO POR <b>KLAUS ALVES</b></div>
-  <div class="cineTagline">PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · OLIVAL · TORNEIO · SALA ONLINE</div>
+  <div class="cineTagline">PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · MONTE DO OLIVAL · TORNEIO · SALA ONLINE</div>
 
   <div class="cineActions">
    <button id="pressStartBtn">PRESS START</button>
@@ -606,7 +606,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
     <div class="reserveCard" data-map="pedra"><div><span class="mapKicker">LAGOA E FALÉSIA</span><div class="reserveTitle">PEDRA FERIDA</div><span class="mapMeta">Patos em bandos · 90 segundos</span></div></div>
     <div class="reserveCard" data-map="montebranco"><div><span class="mapKicker">HERDADE ALENTEJANA</span><div class="reserveTitle">MONTE BRANCO</div><span class="mapMeta">Coelhos nas tocas · 90 segundos</span></div></div>
     <div class="reserveCard" data-map="penedofurado"><div><span class="mapKicker">GRANDE CAÇA NA SERRA</span><div class="reserveTitle">PENEDO FURADO</div><span class="mapMeta">Veados e javalis · 120 segundos</span></div></div>
-    <div class="reserveCard" data-map="olival"><div><span class="mapKicker">OLIVEIRAS VELHAS AO FIM DA TARDE</span><div class="reserveTitle">OLIVAL</div><span class="mapMeta">Pombos-bravos em bando · 90 segundos</span></div></div>
+    <div class="reserveCard" data-map="olival"><div><span class="mapKicker">OLIVEIRAS VELHAS AO FIM DA TARDE</span><div class="reserveTitle">MONTE DO OLIVAL</div><span class="mapMeta">Pombos-bravos em bando · 90 segundos</span></div></div>
    </div>
    <button id="treinoBtn" class="treinoLink" type="button">CAMPO DE TIRO — TREINO</button>
   </div>
@@ -620,7 +620,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
     <button type="button" data-online-map="pedra">PEDRA FERIDA</button>
     <button type="button" data-online-map="montebranco">MONTE BRANCO</button>
     <button type="button" data-online-map="penedofurado">PENEDO FURADO</button>
-    <button type="button" data-online-map="olival">OLIVAL</button>
+    <button type="button" data-online-map="olival">MONTE DO OLIVAL</button>
    </div>
    <div class="lobbyLabel">FORMATO</div>
    <div class="segRow two" id="onlineModeChoices">
@@ -3593,11 +3593,11 @@ const RABBIT_TYPES={
 // cinzento-azulados, faixa branca na asa, pescoco iridescente.
 // O manso branco e proibido (-25): ensina a regra, como a toupeira/o lobo.
 const PIGEON_TYPES={
- bravo:{kind:'pigeon',sub:'bravo',label:'POMBO-BRAVO',pts:20,body:0x7d8fa3,belly:0xb9c4cf,wing:0x5d7186,accent:0xd96a4a,neck:0x2e8a6e,head:0x5f7488,patch:0xf2f4f2,scale:0.52,w:62},
- torcaz:{kind:'pigeon',sub:'torcaz',label:'POMBO-TORCAZ',pts:30,body:0x8b9bb0,belly:0xd3c3c8,wing:0x66788e,accent:0xe08a3a,neck:0x3a9a7a,head:0x6d8098,patch:0xffffff,scale:0.62,w:18},
- juvenil:{kind:'pigeon',sub:'juvenil',label:'POMBO-BRAVO JOVEM',pts:15,body:0x93a3b5,belly:0xc6d0da,wing:0x74879c,accent:0xc9a24d,neck:0x5a8a7a,head:0x7d8fa3,patch:0xe8ecea,scale:0.44,w:20}
+ bravo:{kind:'pigeon',sub:'bravo',label:'POMBO-BRAVO',pts:20,body:0x7d8fa3,belly:0xb9c4cf,wing:0x5d7186,accent:0xd96a4a,neck:0x2e8a6e,head:0x5f7488,patch:0xf2f4f2,scale:0.62,w:62},
+ torcaz:{kind:'pigeon',sub:'torcaz',label:'POMBO-TORCAZ',pts:30,body:0x8b9bb0,belly:0xd3c3c8,wing:0x66788e,accent:0xe08a3a,neck:0x3a9a7a,head:0x6d8098,patch:0xffffff,scale:0.72,w:18},
+ juvenil:{kind:'pigeon',sub:'juvenil',label:'POMBO-BRAVO JOVEM',pts:15,body:0x93a3b5,belly:0xc6d0da,wing:0x74879c,accent:0xc9a24d,neck:0x5a8a7a,head:0x7d8fa3,patch:0xe8ecea,scale:0.52,w:20}
 };
-const MANSO_SPEC={kind:'forbidden',sub:'manso',label:'POMBO MANSO (PROIBIDO!)',pts:-25,body:0xf4f4f0,belly:0xffffff,wing:0xe2e2da,accent:0xd96a4a,neck:0xf0f0ea,head:0xf7f7f2,patch:0xffffff,scale:0.52};
+const MANSO_SPEC={kind:'forbidden',sub:'manso',label:'POMBO MANSO (PROIBIDO!)',pts:-25,body:0xf4f4f0,belly:0xffffff,wing:0xe2e2da,accent:0xd96a4a,neck:0xf0f0ea,head:0xf7f7f2,patch:0xffffff,scale:0.62};
 const MOLE_SPEC={kind:'mole',sub:'toupeira',label:'TOUPEIRA PROTEGIDA!',pts:-25,fur:0x2b2827,snout:0xe39696,paw:0xd9a79c};
 
 const PENEDO_SPECIES={
@@ -4404,13 +4404,13 @@ function spawnPigeonFlock(initial=false){
  const tExit=-2*(startX*rx+startZ*rz);
  const endX=startX+rx*tExit,endZ=startZ+rz*tExit;
  const dist=Math.hypot(endX-startX,endZ-startZ);
- const speed=21+onlineRand()*7;                    // rapidos: 21-28 u/s
+ const speed=13+onlineRand()*4.5;                  // v67: 13-17.5 u/s (-38%; Claudio so acertou 1 a 21-28)
  const flock={
   startX,startZ,endX,endZ,dist,
   duration:dist/speed,
-  baseY:36+onlineRand()*17,                        // la no alto: 36-53
-  curve:(onlineRand()-0.5)*95,                     // viragem larga do bando
-  diveAmp:onlineRand()<0.55?7+onlineRand()*8:0,    // mergulho ocasional
+  baseY:30+onlineRand()*14,                        // v67: alto mas legivel: 30-44 (antes 36-53)
+  curve:(onlineRand()-0.5)*55,                     // v67: viragem mais larga e previsivel (antes 95)
+  diveAmp:onlineRand()<0.45?5+onlineRand()*5:0,    // v67: mergulho mais suave
   divePhase:onlineRand()*Math.PI*2,
   bobPhase:onlineRand()*Math.PI*2
  };
@@ -4420,7 +4420,7 @@ function spawnPigeonFlock(initial=false){
   olivalUnspawned--;spawned++;
   const spec=pickWeighted(pigeonList);
   const b=buildBirdMesh(spec);
-  b.scale.setScalar(spec.scale||0.52);             // bem menores que os patos (1.35)
+  b.scale.setScalar(spec.scale||0.62);             // v67: alvo legivel, ainda bem menor que os patos (1.35)
   // formacao de nuvem: atras/lado/altura com dispersao organica
   const row=Math.floor(i/3),col=(i%3)-1;
   Object.assign(b.userData,{
@@ -4458,7 +4458,7 @@ function seedOlivalFlocks(){
 function stepOlivalEntities(dt,gnow){
  if(playing&&olivalUnspawned>0&&gnow>=olivalNextFlockAt){
   spawnPigeonFlock(false);
-  olivalNextFlockAt=gnow+7500+onlineRand()*4000; // v66: menos buracos sem bando
+  olivalNextFlockAt=gnow+9000+onlineRand()*4000; // v67: bandos mais lentos ficam mais tempo no ceu
  }
  for(let bi=targets.length-1;bi>=0;bi--){
   const b=targets[bi],ud=b.userData,f=ud.flock;
@@ -4477,7 +4477,7 @@ function stepOlivalEntities(dt,gnow){
   const dive=Math.pow(Math.max(0,Math.sin(ud.t*Math.PI*2.4+f.divePhase)),3)*f.diveAmp;
   const nx=f.startX+dx*ud.t+px*(sway+ud.offSide)-(dx/len)*ud.offBack;
   const nz=f.startZ+dz*ud.t+pz*(sway+ud.offSide)-(dz/len)*ud.offBack;
-  const ny=Math.max(17,f.baseY+Math.sin(ud.t*Math.PI*2+f.bobPhase)*2.6-dive+ud.offY
+  const ny=Math.max(15,f.baseY+Math.sin(ud.t*Math.PI*2+f.bobPhase)*1.8-dive+ud.offY
              +Math.sin(gnow*0.002+ud.phase)*0.35);
   const vx=dx/f.duration+px*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
   const vz=dz/f.duration+pz*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
@@ -4485,7 +4485,7 @@ function stepOlivalEntities(dt,gnow){
   b.rotation.y=Math.atan2(-vz,vx);
   b.rotation.z=Math.max(-0.85,Math.min(0.85,Math.cos(ud.t*Math.PI)*f.curve*0.011)); // inclina na viragem
   const glide=(Math.sin(gnow*0.0006+ud.phase*3)+1)/2;
-  const flap=Math.sin(gnow*0.030+ud.phase)*(0.25+glide*0.75); // batida rapida de pombo
+  const flap=Math.sin(gnow*0.021+ud.phase)*(0.25+glide*0.75); // v67: batida ao ritmo do voo mais lento
   if(ud.wingL){ud.wingL.rotation.x=flap;ud.wingR.rotation.x=-flap;}
   b.rotation.x=Math.sin(gnow*0.0024+ud.phase)*0.06;
  }
@@ -5419,7 +5419,7 @@ function drawFreeRoundPosts(aiList){
 // --- TORNEIO DE ELIMINACAO v54: 8 cacadores, 7 rondas, ultimo sai ---
 const TOURNAMENT_KEY='patus_tournament_v1';
 const TOURNAMENT_MAPS=['pedra','montebranco','penedofurado','olival'];
-const TOURNAMENT_MAP_NAMES={pedra:'Pedra Ferida',montebranco:'Monte Branco',penedofurado:'Penedo Furado',olival:'Olival'};
+const TOURNAMENT_MAP_NAMES={pedra:'Pedra Ferida',montebranco:'Monte Branco',penedofurado:'Penedo Furado',olival:'Monte do Olival'};
 let tournament=null;          // estado guardado (pode estar em pausa no hub)
 let tournamentRoundActive=false; // true so durante uma ronda do torneio
 function tournamentMapForRound(r){return TOURNAMENT_MAPS[(r-1)%TOURNAMENT_MAPS.length];}
@@ -6389,10 +6389,10 @@ function updateRulesPane(){
   `;
  }else if(currentMap==='olival'){
   pane.innerHTML=`
-   <b>Olival (Pombos-Bravos em Bando · 90s):</b><br>
-   • Bandos de <b>pombos-bravos</b> pequenos e rápidos cruzam lá no alto entre as oliveiras velhas e viram juntos como uma nuvem, com mergulhos ocasionais. População finita de <b>${OLIVAL_TOTAL}</b> por ronda.<br>
+   <b>Monte do Olival (Pombos-Bravos em Bando · 90s):</b><br>
+   • Bandos de <b>pombos-bravos</b> pequenos cruzam lá no alto entre as oliveiras velhas e viram juntos como uma nuvem, com mergulhos ocasionais. População finita de <b>${OLIVAL_TOTAL}</b> por ronda.<br>
    • <b>Pombo-Bravo:</b> 15–45 pts conforme a distância e a altura · <b>Pombo-Torcaz:</b> vale mais · <b>Jovem:</b> mais pequeno e rápido.<br>
-   • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do olival.<br>
+   • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do Monte do Olival.<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). Adianta a mira: são pequenos, altos e velozes.<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
@@ -6668,11 +6668,11 @@ function stepAIHunters(dt,now){
     ai.userData.shotTimer=0.25;
    }else{
    const cad=prof.cadencia||[2.4,3.4];
-   const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:currentMap==='olival'?1.12:1; // v66: alvo pequeno/rapido/alto
+   const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:currentMap==='olival'?1.18:1; // v67: rivais acompanham o abrandamento, sem batota
    ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad*levelCfg().cad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
    const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
-   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:currentMap==='olival'?0.24:0.52; // v66: 0.34 era certeiro demais p/ alvo 0.52 a 24u/s (melhor rival ~360 vs jogador ~220) // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
+   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:currentMap==='olival'?0.21:0.52; // v67: alvo maior/lento/baixo nao pode inflacionar rivais (formula nao ve velocidade) // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
@@ -6806,7 +6806,7 @@ function updateHUD(){
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }else if(currentMap==='olival'){
-  document.getElementById('hudReserveTitle').textContent="PATU'S · OLIVAL";
+  document.getElementById('hudReserveTitle').textContent="PATU'S · MONTE DO OLIVAL";
   document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):online.active?('SALA ONLINE '+online.code+' · POSTO '+online.myPost+' · 8 CAÇADORES'):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
@@ -6962,7 +6962,7 @@ document.getElementById('endRound').onclick=()=>{
 };
 
 // ---------- HUB v55: home minima + painel do mapa (Comecar/Nivel/Informacoes) ----------
-const MAP_META={pedra:{name:'PEDRA FERIDA'},montebranco:{name:'MONTE BRANCO'},penedofurado:{name:'PENEDO FURADO'},olival:{name:'OLIVAL'},treino:{name:'CAMPO DE TIRO'}};
+const MAP_META={pedra:{name:'PEDRA FERIDA'},montebranco:{name:'MONTE BRANCO'},penedofurado:{name:'PENEDO FURADO'},olival:{name:'MONTE DO OLIVAL'},treino:{name:'CAMPO DE TIRO'}};
 function refreshLevelUI(){
  document.getElementById('levelBtn').textContent='NÍVEL · '+levelCfg().label;
  document.querySelectorAll('.levelChoices button').forEach(b=>b.classList.toggle('active',b.dataset.level===gameLevel));
@@ -7658,7 +7658,7 @@ document.getElementById('play').onclick=()=>{
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
- else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · OLIVAL · POMBOS-BRAVOS NO ALTO · 90S',2200);
+ else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · POMBOS-BRAVOS NO ALTO · 90S',2200);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
 };
 
