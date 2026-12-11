@@ -734,8 +734,8 @@ const pedraMats={
  sand:new THREE.MeshStandardMaterial({color:0xbfa26e,roughness:.94,flatShading:true}),
  postWood:new THREE.MeshStandardMaterial({color:0x5c4028,roughness:.94,flatShading:true}),
  postMoss:new THREE.MeshStandardMaterial({color:0x4a6b35,roughness:.94,flatShading:true}),
- water:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.16,metalness:.22,transparent:true,opacity:.93,flatShading:true}),
- waterFall:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.22,metalness:.08,transparent:true,opacity:.9,flatShading:true,side:THREE.DoubleSide}),
+ water:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.16,metalness:.22,transparent:true,opacity:.97,flatShading:true}),
+ waterFall:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.3,metalness:.05,transparent:true,opacity:.55,flatShading:true,side:THREE.DoubleSide,depthWrite:false}),
  reedTip:new THREE.MeshStandardMaterial({color:0x8a5a2e,roughness:.92,flatShading:true}),
  logEnd:new THREE.MeshStandardMaterial({color:0xd9b47e,roughness:.9,flatShading:true}),
  door:new THREE.MeshStandardMaterial({color:0x4c3018,roughness:.94,flatShading:true}),
@@ -1261,18 +1261,23 @@ function pedraBaseHeight(wx,wz){
  }
  const distScar=Math.hypot(wx-SCAR_X,wz-SCAR_Z);
  if(distScar<52)h+=pedraSmooth01(1-distScar/52)*9.5; // monte da Pedra, curva suave
- // Lagoa principal: fundo plano, margem em rampa ate ao prado
+ // v39: perfil de margem deterministico (posto 3: agua misturada com
+ // areia). A fronteira e a elipse e=1: dentro, terreno sempre abaixo
+ // da superficie; fora, faixa estreita de areia molhada e praia curta
+ // antes de fundir no prado. Sem facetas de areia dentro da lagoa.
+ const shore=(e,deep,waterY,meadow)=>{
+  if(e<=0.45)return deep;
+  if(e<1)return deep+(waterY-0.18-deep)*pedraSmooth01((e-0.45)/0.55); // rampa suave, sem poco
+  if(e<1.07)return (waterY-0.18)+(waterY+0.05-(waterY-0.18))*pedraSmooth01((e-1)/0.07);
+  const beach=Math.max(meadow,0.15);
+  if(e<1.18)return (waterY+0.05)+(beach-(waterY+0.05))*pedraSmooth01((e-1.07)/0.11);
+  if(e<1.34)return beach+(meadow-beach)*pedraSmooth01((e-1.18)/0.16);
+  return meadow;
+ };
  const eLake=Math.hypot((wx-LAKE_X)/LAKE_RX,(wz-LAKE_Z)/LAKE_RZ);
- if(eLake<1.22){
-  const t=pedraSmooth01((eLake-0.9)/0.32);
-  h=-1.95+(Math.max(h,0.12)+1.95)*t;
- }
- // Segunda lagoa: idem, mais rasa
+ if(eLake<1.34)h=shore(eLake,-1.35,-0.62,h);
  const ePond=Math.hypot((wx-POND2_X)/POND2_RX,(wz-POND2_Z)/POND2_RZ);
- if(ePond<1.3){
-  const t=pedraSmooth01((ePond-0.88)/0.42);
-  h=-1.55+(Math.max(h,0.05)+1.55)*t;
- }
+ if(ePond<1.34)h=shore(ePond,-1.15,-0.58,h);
  return h;
 }
 const PEDRA_FLAT_SPOTS=[ // [x,z,raio]: postos + cabana assentam em clareira plana
@@ -1373,7 +1378,7 @@ function buildTerrainGrid(targetGroup,mode,terrainMat=null){
 // 1 draw call em vez de ~2.800 caixas; alturas = pedraTerrainHeight,
 // por isso postos/arvores/cabana/lagoas continuam assentes.
 function buildPedraTerrain(targetGroup){
- const HALF=264, SEG=88, STEP=(HALF*2)/SEG;
+ const HALF=264, SEG=132, STEP=(HALF*2)/SEG;
  const rng=seededRng(35035);
  const verts=[]; // grelha partilhada [x,y,z]
  for(let gz=0;gz<=SEG;gz++){
@@ -1388,22 +1393,22 @@ function buildPedraTerrain(targetGroup){
  const cMeadow=new THREE.Color(0x4c8434), cMeadowLight=new THREE.Color(0x639c3e),
        cDry=new THREE.Color(0x7d9c46), cWet=new THREE.Color(0x3d7038),
        cSand=new THREE.Color(0xc2a66f), cWetSand=new THREE.Color(0x9a7f52),
-       cBed=new THREE.Color(0x6f7a4e), cScar=new THREE.Color(0x6b5546),
+       cBed=new THREE.Color(0x82915f), cScar=new THREE.Color(0x6b5546),
        cRock=new THREE.Color(0x6e6a60), cPeak=new THREE.Color(0x3a5c34),
        cHighRock=new THREE.Color(0x7c7668), tmp=new THREE.Color();
  function faceColor(cx,cy,cz,slope){
   const eLake=Math.hypot((cx-LAKE_X)/LAKE_RX,(cz-LAKE_Z)/LAKE_RZ);
   const ePond=Math.hypot((cx-POND2_X)/POND2_RX,(cz-POND2_Z)/POND2_RZ);
-  const eWater=Math.min(eLake,ePond*1.06);
+  const eWater=Math.min(eLake,ePond);
   const dScar=Math.hypot(cx-SCAR_X,cz-SCAR_Z);
   // manchas largas de prado (ruido suave, nunca xadrez)
   const patch=0.5+0.5*Math.sin(cx*0.021+2.1)*Math.cos(cz*0.019-1.3)
              +0.22*Math.sin(cx*0.052)*Math.sin(cz*0.047+0.8);
   tmp.copy(cMeadow).lerp(patch>0.62?cDry:cMeadowLight,Math.min(1,Math.abs(patch-0.5)*1.7));
   if(eWater<1.45)tmp.lerp(cWet,pedraSmooth01((1.45-eWater)/0.45)*0.65);      // humidade junto a agua
-  if(eWater<1.2)tmp.lerp(cSand,pedraSmooth01((1.2-eWater)/0.16));             // praia/margem areenta
-  if(eWater<1.04)tmp.lerp(cWetSand,pedraSmooth01((1.04-eWater)/0.1)*0.8);     // areia molhada
-  if(cy<-0.75)tmp.lerp(cBed,pedraSmooth01((-0.75-cy)/0.9));                   // fundo da lagoa
+  if(eWater<1.24)tmp.lerp(cSand,pedraSmooth01((1.24-eWater)/0.08));           // praia curta, fronteira limpa
+  if(eWater<1.07)tmp.copy(cWetSand);                                          // faixa estreita areia molhada
+  if(eWater<1)tmp.copy(cBed);                                                 // dentro da elipse: so fundo, nunca areia
   if(dScar<54)tmp.lerp(cScar,pedraSmooth01((54-dScar)/26)*(0.45+slope*0.55)); // monte da Pedra rochoso
   if(cy>7)tmp.lerp(cPeak,pedraSmooth01((cy-7)/7)*0.75);                       // encosta alta verde-escura
   if(cy>15)tmp.lerp(cHighRock,pedraSmooth01((cy-15)/9)*0.8);                  // crista rochosa
@@ -1469,7 +1474,7 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
   verts.push(ring);
  });
  const pos=[],col=[];
- const cDeep=new THREE.Color(0x15586e),cMid=new THREE.Color(0x247b8c),
+ const cDeep=new THREE.Color(0x1f6d80),cMid=new THREE.Color(0x2e8a96),
        cShallow=new THREE.Color(0x4aa39b),cEdge=new THREE.Color(0x8fc0a6),
        cSun=new THREE.Color(0xe9a15c),tmp=new THREE.Color();
  function tri(a,b,c){
@@ -1497,7 +1502,7 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
  const edge=verts[rings.length-1];
  for(let i=0;i<seg;i++){
   const a=edge[i],b=edge[(i+1)%seg];
-  const a2=[a[0],y-0.62,a[2]],b2=[b[0],y-0.62,b[2]];
+  const a2=[a[0],y-0.3,a[2]],b2=[b[0],y-0.3,b[2]];
   tri(a,b2,a2);tri(a,b,b2);
  }
  const geo=new THREE.BufferGeometry();
@@ -1507,26 +1512,32 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
  const mesh=new THREE.Mesh(geo,pedraMats.water);
  mesh.receiveShadow=true;
  group.add(mesh);
- // anéis de margem facetados (espuma/areia molhada), dois tons
- [[1.008,1.038,0xf3dfae,0.5],[1.055,1.075,0xd9c28e,0.26]].forEach(([f0,f1,hex,op],ringIdx)=>{
+ // v39: margem limpa — faixa estreita continua de areia molhada
+ // (anel opaco exacto na elipse, sem jitter) + linha fina de espuma
+ // do lado da agua. Nada de facetas alternadas areia/agua.
+ const wetW=1+2.1/rx; // ~2,1 m de faixa nas duas lagoas
+ [[0.992,1.0,0xe8f2e4,0.75,false],
+  [1.0,wetW,0x9a7f52,1,true]].forEach(([f0,f1,hex,op,opaque])=>{
   const rp=[],rc=[],cc=new THREE.Color(hex);
+  const gy=(x,z,f)=>f<=1?y+0.012:Math.max(pedraTerrainHeight(x,z)+0.02,y+0.02);
   for(let i=0;i<seg;i++){
    const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
-   const j=()=>0.995+rng()*0.01;
-   const quad=[
-    [cx+Math.cos(a0)*rx*f0*j(),y+0.018+ringIdx*0.006,cz+Math.sin(a0)*rz*f0*j()],
-    [cx+Math.cos(a1)*rx*f0*j(),y+0.018+ringIdx*0.006,cz+Math.sin(a1)*rz*f0*j()],
-    [cx+Math.cos(a1)*rx*f1*j(),y+0.012+ringIdx*0.006,cz+Math.sin(a1)*rz*f1*j()],
-    [cx+Math.cos(a0)*rx*f1*j(),y+0.012+ringIdx*0.006,cz+Math.sin(a0)*rz*f1*j()]];
+   const p00=[cx+Math.cos(a0)*rx*f0,0,cz+Math.sin(a0)*rz*f0];
+   const p10=[cx+Math.cos(a1)*rx*f0,0,cz+Math.sin(a1)*rz*f0];
+   const p11=[cx+Math.cos(a1)*rx*f1,0,cz+Math.sin(a1)*rz*f1];
+   const p01=[cx+Math.cos(a0)*rx*f1,0,cz+Math.sin(a0)*rz*f1];
+   p00[1]=gy(p00[0],p00[2],f0);p10[1]=gy(p10[0],p10[2],f0);
+   p11[1]=gy(p11[0],p11[2],f1);p01[1]=gy(p01[0],p01[2],f1);
+   const quad=[p00,p10,p11,p01];
    [quad[0],quad[2],quad[1],quad[0],quad[3],quad[2]].forEach(q=>{
-    rp.push(q[0],q[1],q[2]);const v=0.92+rng()*0.16;rc.push(cc.r*v,cc.g*v,cc.b*v);
+    rp.push(q[0],q[1],q[2]);const v=0.96+rng()*0.08;rc.push(cc.r*v,cc.g*v,cc.b*v);
    });
   }
   const rg=new THREE.BufferGeometry();
   rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));
   rg.setAttribute('color',new THREE.Float32BufferAttribute(rc,3));
   rg.computeVertexNormals();
-  const rm=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:op,roughness:.55,flatShading:true,depthWrite:false}));
+  const rm=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({vertexColors:true,transparent:!opaque,opacity:op,roughness:.7,flatShading:true,depthWrite:opaque}));
   rm.receiveShadow=true;
   group.add(rm);
  });
@@ -1664,27 +1675,32 @@ waterfall.position.set(LAKE_X+8,pedraTerrainHeight(LAKE_X+8,LAKE_Z-52),LAKE_Z-52
   rock.castShadow=rock.receiveShadow=true;
   waterfall.add(rock);
  });
- // lâmina da cascata: tiras facetadas a descer e a abrir na base
+ // v39: cascata natural — tres fitas estreitas, segmentadas e
+ // translucidas azuladas, coladas a rocha e a serpentear; sem
+ // silhueta de torre branca (apontamento do posto 4).
  const pos=[],col=[];
- const cTop=new THREE.Color(0xdff4ef),cMid=new THREE.Color(0x8fc8c4),cFoam=new THREE.Color(0xfff3d8),tmp=new THREE.Color();
- const rows=9,cols=5;
- const grid=[];
- for(let rI=0;rI<=rows;rI++){
-  const f=rI/rows,row=[];
-  for(let cI=0;cI<=cols;cI++){
-   const u=cI/cols-0.5;
-   row.push([u*(2.5+f*1.7)+(rngW()-0.5)*0.16,8.55-f*8.35,0.55+f*f*2.15+Math.abs(u)*0.35+(rngW()-0.5)*0.1]);
+ const cTop=new THREE.Color(0xbfe3e8),cMid=new THREE.Color(0x6faeb8),cFoam=new THREE.Color(0xdff0ea),tmp=new THREE.Color();
+ const ribbons=[{x:-1.15,w:0.62,ph:0.0},{x:0.05,w:0.85,ph:2.1},{x:1.2,w:0.55,ph:4.2}];
+ ribbons.forEach(rb=>{
+  const rows=11;
+  let prev=null;
+  for(let rI=0;rI<=rows;rI++){
+   const f=rI/rows;
+   const cxr=rb.x+Math.sin(f*5.2+rb.ph)*0.34*(0.4+f);
+   const half=rb.w*(0.75+f*0.55)/2;
+   const yy=8.35-f*8.05;
+   const zz=0.15+f*1.55+Math.sin(f*4.0+rb.ph)*0.14; // colada a face da rocha
+   const row=[[cxr-half,yy,zz+0.1],[cxr+half,yy,zz+0.1]];
+   if(prev&&rngW()>0.16){ // segmentos com falhas: nao e uma chapa continua
+    tmp.copy(cTop).lerp(cMid,f);
+    if(f>0.78)tmp.lerp(cFoam,(f-0.78)/0.22*0.6);
+    [prev[0],row[1],prev[1],prev[0],row[0],row[1]].forEach(q=>{
+     pos.push(q[0],q[1],q[2]);const v=0.92+rngW()*0.16;col.push(tmp.r*v,tmp.g*v,tmp.b*v);
+    });
+   }
+   prev=row;
   }
-  grid.push(row);
- }
- for(let rI=0;rI<rows;rI++)for(let cI=0;cI<cols;cI++){
-  const quad=[grid[rI][cI],grid[rI][cI+1],grid[rI+1][cI+1],grid[rI+1][cI]];
-  tmp.copy(cTop).lerp(cMid,rI/rows);
-  if(rI>rows-3)tmp.lerp(cFoam,(rI-(rows-3))/2*0.75);
-  [quad[0],quad[2],quad[1],quad[0],quad[3],quad[2]].forEach(q=>{
-   pos.push(q[0],q[1],q[2]);const v=0.9+rngW()*0.2;col.push(tmp.r*v,tmp.g*v,tmp.b*v);
-  });
- }
+ });
  const sheetGeo=new THREE.BufferGeometry();
  sheetGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  sheetGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
@@ -1692,11 +1708,19 @@ waterfall.position.set(LAKE_X+8,pedraTerrainHeight(LAKE_X+8,LAKE_Z-52),LAKE_Z-52
  const sheet=new THREE.Mesh(sheetGeo,pedraMats.waterFall);
  sheet.receiveShadow=true;
  waterfall.add(sheet);
+ // patamares de rocha a atravessar as fitas: quebram a vertical
+ [[-0.9,5.6,1.15,2.6,1.1,1.6],[1.0,3.4,1.55,2.9,1.2,1.7],[-0.4,1.5,2.0,3.2,1.0,1.8]].forEach(([x,y,z,sx,sy,sz],i)=>{
+  const ledge=new THREE.Mesh(rockGeo,wMats[(i+1)%wMats.length]);
+  ledge.position.set(x,y,z);ledge.scale.set(sx,sy,sz);
+  ledge.rotation.set((rngW()-0.5)*0.5,rngW()*Math.PI,(rngW()-0.5)*0.5);
+  ledge.castShadow=ledge.receiveShadow=true;
+  waterfall.add(ledge);
+ });
  // espuma facetada onde a água bate
  for(let i=0;i<9;i++){
-  const foam=new THREE.Mesh(rockGeo,new THREE.MeshStandardMaterial({color:0xfff3d8,roughness:.5,flatShading:true,transparent:true,opacity:.92}));
-  foam.position.set((rngW()-0.5)*5.2,0.22+rngW()*0.22,2.5+rngW()*1.5);
-  foam.scale.set(1.2+rngW()*1.8,0.32+rngW()*0.3,0.8+rngW()*0.9);
+  const foam=new THREE.Mesh(rockGeo,new THREE.MeshStandardMaterial({color:0xdff0ea,roughness:.5,flatShading:true,transparent:true,opacity:.72}));
+  foam.position.set((rngW()-0.5)*3.6,0.18+rngW()*0.18,2.1+rngW()*1.1);
+  foam.scale.set(0.8+rngW()*1.1,0.24+rngW()*0.22,0.6+rngW()*0.6);
   foam.rotation.y=rngW()*Math.PI;
   foam.receiveShadow=true;
   waterfall.add(foam);
@@ -1942,6 +1966,10 @@ batchPedra.commit();
 const pedraIslands=[[LAKE_X-18,LAKE_Z+10,7],[LAKE_X+16,LAKE_Z-14,5.5],[LAKE_X+4,LAKE_Z+22,4.5]];
 pedraIslands.forEach(([ix,iz,ir])=>{
  // ilhas arredondadas facetadas (cilindros baixos de 9 lados), sem caixas
+ const wetRing=new THREE.Mesh(new THREE.CylinderGeometry(1.08,1.2,0.14,24),
+  new THREE.MeshStandardMaterial({color:0x9a7f52,roughness:.75,flatShading:true}));
+ wetRing.scale.set(ir,1,ir*0.8);wetRing.position.set(ix,-0.62,iz);
+ wetRing.rotation.y=ix*0.37;wetRing.receiveShadow=true;worldPedra.add(wetRing);
  const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.18,1.1,9),pedraMats.sand);
  base.scale.set(ir,1,ir*0.8);base.position.set(ix,-0.1,iz);
  base.rotation.y=ix*0.37;base.castShadow=base.receiveShadow=true;worldPedra.add(base);
