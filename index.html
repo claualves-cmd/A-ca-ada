@@ -1615,6 +1615,11 @@ const LAKE_X=36, LAKE_Z=-44;
 const POND2_X=-72, POND2_Z=58;
 // Elipses reais da agua: vegetacao terrestre fica fora, com margem.
 const LAKE_RX=47, LAKE_RZ=43, POND2_RX=17.5, POND2_RZ=13.5;
+// v63: barco encalhado na margem sudoeste da lagoa (elipse ~120 graus).
+// Deste ponto fica dentro de 35 graus do rumo inicial dos 8 postos
+// (79-124 m), baixo (nao tapa patos em voo nem a mira) e com a proa
+// na agua e a popa na areia.
+const PEDRA_BOAT={x:11.6,z:-5.3,r:4.2};
 function inPedraWater(x,z,margin=0){
  const lx=(x-LAKE_X)/(LAKE_RX+margin), lz=(z-LAKE_Z)/(LAKE_RZ+margin);
  if(lx*lx+lz*lz<=1)return true;
@@ -2324,6 +2329,7 @@ worldPedra.add(waterfall);
   const ang=c/34*Math.PI*2+(rngJ()-0.5)*0.12;
   const f=0.985+rngJ()*0.075;
   const cx=LAKE_X+Math.cos(ang)*LAKE_RX*f,cz=LAKE_Z+Math.sin(ang)*LAKE_RZ*f;
+  if(Math.hypot(cx-PEDRA_BOAT.x,cz-PEDRA_BOAT.z)<10)continue; // clareira do barco
   addReedCluster(cx,cz,5+Math.floor(rngJ()*6),1.15+rngJ()*0.9,37100+c,
    (x,z)=>Math.max(pedraTerrainHeight(x,z),-0.72));
  }
@@ -2503,6 +2509,219 @@ cabin.rotation.y=0.22;
 }
 worldPedra.add(cabin);
 
+
+// Barco de caca/pesca encalhado na margem (v63, pedido do Claudio):
+// casco de madeira facetado com proa levantada, tabuas gastas em verde
+// desbotado com faixa creme, bancos, remos, rede com boias, caixas,
+// corda de amarracao a um poste na areia e reflexo/ondulacao simples.
+// Proa na agua, popa na areia; baixo, nao tapa patos nem a mira.
+{
+ const boat=new THREE.Group();
+ boat.position.set(PEDRA_BOAT.x,-0.42,PEDRA_BOAT.z);
+ boat.rotation.y=Math.PI/3; // proa (+x local) para dentro da lagoa (NE)
+ const hullG=new THREE.Group();
+ hullG.rotation.set(0.055,0,-0.045); // adernado e com a proa assentada na agua
+ boat.add(hullG);
+ const bTeal=new THREE.MeshStandardMaterial({color:0x3e6b5c,roughness:.82,flatShading:true});
+ const bTealDark=new THREE.MeshStandardMaterial({color:0x2c4f43,roughness:.88,flatShading:true});
+ const bCream=new THREE.MeshStandardMaterial({color:0xe3d5b8,roughness:.85,flatShading:true});
+ const bWood=new THREE.MeshStandardMaterial({color:0x8a6238,roughness:.92,flatShading:true});
+ const bWoodDark=new THREE.MeshStandardMaterial({color:0x5f4023,roughness:.94,flatShading:true});
+ const bWoodPale=new THREE.MeshStandardMaterial({color:0xb08b57,roughness:.9,flatShading:true});
+ const bRope=new THREE.MeshStandardMaterial({color:0xc9b083,roughness:.98,flatShading:true});
+ const bNet=new THREE.MeshStandardMaterial({color:0x9aa78c,roughness:.95,flatShading:true});
+ const bCork=new THREE.MeshStandardMaterial({color:0xd8c49a,roughness:.9,flatShading:true});
+ const bIron=new THREE.MeshStandardMaterial({color:0x3c4147,roughness:.6,metalness:.35,flatShading:true});
+ const bLamp=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:0xffb84d,emissiveIntensity:.5,roughness:.4,flatShading:true});
+ function bBox(w,h,d,x,y,z,mat,rx=0,ry=0,rz=0,parent=hullG){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);
+  m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+ }
+ function bBeam(p1,p2,r,mat,parent=hullG){
+  const a=new THREE.Vector3(...p1),b=new THREE.Vector3(...p2);
+  const dir=b.clone().sub(a),len=dir.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,7),mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+ }
+ // Casco por secoes: [x, meia-largura, altura da borda, altura da quilha]
+ const secs=[[-3.7,1.02,0.80,0.20],[-2.6,1.28,0.72,0.02],[-1.0,1.38,0.70,-0.04],
+             [0.8,1.34,0.72,-0.02],[2.2,1.12,0.84,0.12],[3.3,0.62,1.00,0.36],[4.0,0.06,1.14,0.64]];
+ const secPts=secs.map(([x,w,top,bot])=>[
+  [x,top,-w],[x,0.30+(top-0.7)*0.4,-w*0.84],[x,bot,0],[x,0.30+(top-0.7)*0.4,w*0.84],[x,top,w]
+ ]);
+ {
+  const pos=[],col=[];
+  const cUpper=new THREE.Color(0x46735f),cUpper2=new THREE.Color(0x3a6350),
+        cLower=new THREE.Color(0x2c4a3a),cBottom=new THREE.Color(0x24382c),
+        cTransom=new THREE.Color(0x35594a),tmp=new THREE.Color();
+  const bandCol=[cUpper,cLower,cLower,cUpper];
+  function tri(a,b,c,cc){[a,b,c].forEach(q=>{pos.push(q[0],q[1],q[2]);col.push(cc.r,cc.g,cc.b);});}
+  for(let s=0;s<secPts.length-1;s++){
+   for(let b=0;b<4;b++){
+    tmp.copy(bandCol[b]);if((s+b)%2)tmp.lerp(cUpper2,0.45); // tabuas desencontradas
+    if(b===1||b===2)tmp.lerp(cBottom,0.35);
+    const a=secPts[s][b],bb=secPts[s][b+1],c=secPts[s+1][b+1],d=secPts[s+1][b];
+    tri(a,bb,c,tmp);tri(a,c,d,tmp);
+   }
+  }
+  // espelho da popa
+  const st=secPts[0];
+  tri(st[0],st[2],st[1],cTransom);tri(st[0],st[4],st[2],cTransom);tri(st[2],st[4],st[3],cTransom);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.computeVertexNormals();
+  const hull=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+   vertexColors:true,roughness:.84,flatShading:true,side:THREE.DoubleSide}));
+  hull.castShadow=hull.receiveShadow=true;hullG.add(hull);
+ }
+ // Faixa creme gasta e verdugo ao longo das bordas + cintas do casco
+ [-1,1].forEach(side=>{
+  for(let s=0;s<secPts.length-1;s++){
+   const a=secPts[s][side<0?0:4],b=secPts[s+1][side<0?0:4];
+   bBeam([a[0],a[1]+0.03,a[2]],[b[0],b[1]+0.03,b[2]],0.085,bWoodDark); // verdugo
+   bBeam([a[0],a[1]-0.20,a[2]*1.005],[b[0],b[1]-0.20,b[2]*1.005],0.055,bCream); // faixa
+   const ca=secPts[s][side<0?1:3],cb=secPts[s+1][side<0?1:3];
+   bBeam(ca,cb,0.045,bTealDark); // cinta inferior
+  }
+ });
+ bBeam([-3.7,0.83,-1.02],[-3.7,0.83,1.02],0.085,bWoodDark); // verdugo da popa
+ // Interior: estrado de tabuas, cavernas e tres bancos
+ for(let i=0;i<5;i++)bBox(6.4-Math.abs(i-2)*0.55,0.07,0.34,0.05,0.24,-0.68+i*0.34,i%2?bWood:bWoodPale);
+ secs.slice(1,6).forEach(([x,w])=>{
+  bBox(0.12,0.42,0.10,x,0.46,-w*0.88,bWoodDark,0.35);
+  bBox(0.12,0.42,0.10,x,0.46,w*0.88,bWoodDark,-0.35);
+ });
+ [[-2.7,1.95],[-0.7,2.35],[1.35,2.05]].forEach(([x,w],i)=>{
+  bBox(0.52,0.09,w,x,0.58,0,i===1?bWoodPale:bWood);
+  bBox(0.40,0.30,0.12,x,0.40,-w/2+0.18,bWoodDark);
+  bBox(0.40,0.30,0.12,x,0.40,w/2-0.18,bWoodDark);
+ });
+ bBox(0.85,0.08,1.15,3.15,0.78,0,bWoodPale,0,0,-0.18); // convesinho da proa
+ bBox(0.55,0.08,1.55,-3.35,0.66,0,bWood);               // convesinho da popa
+ // Remos cruzados dentro do barco: cabo, punho e pa achatada
+ [[-0.55,-0.55,2.45,0.62],[ -0.35,0.72,2.65,-0.45]].forEach(([x1,z1,x2,z2],i)=>{
+  bBeam([x1,0.66+i*0.07,z1],[x2,0.72+i*0.07,z2],0.045,bWoodPale);
+  const blade=bBox(0.95,0.05,0.30,x2+0.42,0.73+i*0.07,z2+(z2>0?0.16:-0.16),bWoodPale);
+  blade.rotation.y=Math.atan2(-(z2-z1),x2-x1);
+  bBeam([x1-0.28,0.65+i*0.07,z1-(z2-z1)*0.09],[x1,0.66+i*0.07,z1],0.055,bWoodDark);
+ });
+ // Caixas de peixe/isco com ripas, balde e rolo de corda
+ [[-3.05,0.48,-0.48,0.12],[-2.95,0.48,0.52,-0.08],[-3.0,1.02,0.02,0.28]].forEach(([x,y,z,ry])=>{
+  const crate=new THREE.Group();crate.position.set(x,y,z);crate.rotation.y=ry;hullG.add(crate);
+  bBox(0.78,0.46,0.62,0,0,0,bWood,0,0,0,crate);
+  [-0.16,0,0.16].forEach(dy=>{
+   bBox(0.84,0.07,0.68,0,dy,0,bWoodDark,0,0,0,crate);
+  });
+  [-0.34,0.34].forEach(dx=>bBox(0.08,0.50,0.68,dx,0,0,bWoodDark,0,0,0,crate));
+ });
+ {
+  const bucket=new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.23,0.46,10),bIron);
+  bucket.position.set(0.55,0.52,-0.78);bucket.castShadow=bucket.receiveShadow=true;hullG.add(bucket);
+  const coil=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.10,7,16),bRope);
+  coil.rotation.x=Math.PI/2;coil.position.set(2.55,0.72,0.38);
+  coil.castShadow=coil.receiveShadow=true;hullG.add(coil);
+  const coil2=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.08,7,14),bRope);
+  coil2.rotation.x=Math.PI/2;coil2.position.set(2.55,0.84,0.38);hullG.add(coil2);
+ }
+ // Rede de pesca estendida sobre o banco da popa, com boias de cortica
+ {
+  const netTop=[-1.95,1.02,-0.85],netBot=[-1.35,0.42,0.85];
+  for(let i=0;i<=6;i++){
+   const f=i/6;
+   bBeam([-1.95+f*0.55,1.02-f*0.10,-0.85+f*1.7],[-1.35+f*0.55,0.42,-0.85+f*1.7],0.016,bNet);
+   bBeam([-1.95,1.02-f*0.60,-0.85+f*0.28],[-1.40,0.92-f*0.50,0.85-f*0.10],0.016,bNet);
+  }
+  for(let i=0;i<6;i++){
+   const f=i/5;
+   const float=new THREE.Mesh(new THREE.IcosahedronGeometry(0.09,0),bCork);
+   float.position.set(-1.92+f*0.52,1.06-f*0.08,-0.82+f*1.64);
+   float.castShadow=true;hullG.add(float);
+  }
+ }
+ // Chamariz de madeira no banco do meio e lanterna na popa
+ {
+  const decoy=new THREE.Group();decoy.position.set(-0.72,0.66,0.72);decoy.rotation.y=-0.5;hullG.add(decoy);
+  const body=new THREE.Mesh(new THREE.IcosahedronGeometry(0.30,0),bWood);
+  body.scale.set(1.45,0.72,0.85);body.castShadow=true;decoy.add(body);
+  const head=new THREE.Mesh(new THREE.IcosahedronGeometry(0.16,0),
+   new THREE.MeshStandardMaterial({color:0x146b45,roughness:.8,flatShading:true}));
+  head.position.set(0.42,0.24,0);head.castShadow=true;decoy.add(head);
+  bBox(0.24,0.05,0.13,0.62,0.20,0,new THREE.MeshStandardMaterial({color:0xe0a52e,roughness:.8,flatShading:true}),0,0,0,decoy);
+  bBeam([-3.55,0.70,0.82],[-3.55,1.55,0.82],0.04,bWoodDark);
+  bBox(0.24,0.30,0.24,-3.55,1.68,0.82,bIron);
+  bBox(0.17,0.20,0.17,-3.55,1.68,0.82,bLamp);
+  bBox(0.32,0.06,0.32,-3.55,1.86,0.82,bIron);
+ }
+ // Poste de amarracao na areia, corda ate a popa e pedra-ancora na agua
+ {
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.15,1.55,8),bWoodDark);
+  post.position.set(-5.55,0.35,1.05);post.rotation.z=0.10;
+  post.castShadow=post.receiveShadow=true;boat.add(post);
+  bBeam([-3.72,0.42,0.25],[-5.50,1.02,1.02],0.035,bRope,boat);
+  bBeam([-3.72,0.42,-0.30],[-5.50,0.92,1.08],0.030,bRope,boat);
+  const anchor=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42,0),pedraMats.stone);
+  anchor.scale.set(1.25,0.62,0.9);anchor.position.set(4.75,-0.28,-0.85);
+  anchor.castShadow=anchor.receiveShadow=true;boat.add(anchor);
+  bBeam([3.95,0.62,0],[4.70,-0.10,-0.82],0.032,bRope,boat);
+ }
+ // Reflexo escuro e ondulacao simples junto a proa (sem shader novo)
+ {
+  const refl=new THREE.Mesh(new THREE.CircleGeometry(1,24),
+   new THREE.MeshBasicMaterial({color:0x173b36,transparent:true,opacity:.30,depthWrite:false}));
+  refl.rotation.x=-Math.PI/2;refl.position.set(1.15,-0.185,0);refl.scale.set(3.9,1.45,1);
+  refl.renderOrder=2;boat.add(refl);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,24),
+   new THREE.MeshBasicMaterial({color:0x2e2416,transparent:true,opacity:.20,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.set(-1.7,-0.10,0.35);shadow.scale.set(2.7,1.35,1);
+  shadow.renderOrder=2;boat.add(shadow);
+  [[3.15,1.15,1.55,.34],[3.55,1.75,2.15,.22]].forEach(([x,sx,sz,op])=>{
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.022,6,36),
+    new THREE.MeshBasicMaterial({color:0xe8f2e4,transparent:true,opacity:op,depthWrite:false}));
+   ring.rotation.x=Math.PI/2;ring.position.set(x,-0.175,0);ring.scale.set(sx,sz,1);
+   ring.renderOrder=3;boat.add(ring);
+  });
+ }
+ // Funde as pecas opacas numa so malha com cores nos vertices
+ {
+  boat.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(boat.matrixWorld).invert();
+  const parts=[];
+  boat.traverse(o=>{
+   if(o.isMesh&&!o.isInstancedMesh&&!o.material.transparent&&o.material!==bLamp)parts.push(o);
+  });
+  const pos=[],nor=[],col=[],cTmp=new THREE.Color(),rel=new THREE.Matrix4();
+  for(const m of parts){
+   rel.multiplyMatrices(inv,m.matrixWorld);
+   const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
+   geo.applyMatrix4(rel);
+   const pa=geo.attributes.position,na=geo.attributes.normal,ca=geo.attributes.color;
+   cTmp.copy(m.material.color||new THREE.Color(0xffffff));
+   for(let i=0;i<pa.count;i++){
+    pos.push(pa.getX(i),pa.getY(i),pa.getZ(i));
+    nor.push(na.getX(i),na.getY(i),na.getZ(i));
+    if(ca)col.push(ca.getX(i),ca.getY(i),ca.getZ(i));
+    else col.push(cTmp.r,cTmp.g,cTmp.b);
+   }
+   geo.dispose();
+   m.parent.remove(m);
+  }
+  const mergedGeo=new THREE.BufferGeometry();
+  mergedGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  mergedGeo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  mergedGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const merged=new THREE.Mesh(mergedGeo,
+   new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,flatShading:true,side:THREE.DoubleSide}));
+  merged.castShadow=merged.receiveShadow=true;merged.name='barco-pedra';
+  boat.add(merged);
+ }
+ worldPedra.add(boat);
+}
+
+
 const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // formas arredondadas facetadas
 {
  const rngP=seededRng(2201);
@@ -2514,7 +2733,8 @@ const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // form
   const inWater=inPedraWater(x,z,4); // copa nao entra na agua
   const inScar=Math.hypot(x-SCAR_X,z-SCAR_Z)<36;
   const nearCabin=Math.hypot(x+56,z+48)<13.0;
-  if(nearPost||inWater||inScar||nearCabin)return;
+  const nearBoat=Math.hypot(x-PEDRA_BOAT.x,z-PEDRA_BOAT.z)<11;
+  if(nearPost||inWater||inScar||nearCabin||nearBoat)return;
   // Perto da lagoa: mais betulas douradas e carvalhos; nas encostas: pinheiros e outono
   const nearWater=Math.hypot(x-LAKE_X,z-LAKE_Z)<74;
   const rad=Math.hypot(x,z), roll=rngP();
@@ -2527,11 +2747,13 @@ const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // form
   const x=-112+rngP()*224, z=-112+rngP()*224;
   if(inPedraWater(x,z,2.5) || Math.hypot(x-SCAR_X,z-SCAR_Z)<38)continue;
   if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<7))continue;
+  if(Math.hypot(x-PEDRA_BOAT.x,z-PEDRA_BOAT.z)<6)continue;
   batchPedra.setGroundY(pedraTerrainHeight(x,z));batchPedra.addTuft(x,z,Math.floor(rngP()*4));
  }
  naturalScatter(680,20,216,2204,0.82).forEach((pt,i)=>{
   const nearPost=PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-pt.x,pp.pos.z-pt.z)<9);
-  if(!nearPost && !inPedraWater(pt.x,pt.z,3.5)){
+  const nearBoat=Math.hypot(pt.x-PEDRA_BOAT.x,pt.z-PEDRA_BOAT.z)<10;
+  if(!nearPost && !nearBoat && !inPedraWater(pt.x,pt.z,3.5)){
    batchPedra.setGroundY(pedraTerrainHeight(pt.x,pt.z));
    batchPedra.addBush(pt.x,pt.z,0.65+rngP()*1.05,i+3);
   }
@@ -2545,6 +2767,7 @@ const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // form
   const bx=LAKE_X+Math.cos(a)*LAKE_RX*f,bz=LAKE_Z+Math.sin(a)*LAKE_RZ*f;
   if(inPedraWater(bx,bz,3))continue;
   if(PEDRA_POSTS.some(pp=>Math.hypot(pp.pos.x-bx,pp.pos.z-bz)<9))continue;
+  if(Math.hypot(bx-PEDRA_BOAT.x,bz-PEDRA_BOAT.z)<10)continue;
   batchPedra.setGroundY(pedraTerrainHeight(bx,bz));batchPedra.addBush(bx,bz,0.6+rngP()*0.85,i+9);
  }
 }
@@ -2570,6 +2793,7 @@ for(let c=0;c<7;c++){
  // canicais encostados a margem (elipse fator ~1,02), nao no meio da lagoa
  const a=c/7*Math.PI*2+0.4;
  const cx=LAKE_X+Math.cos(a)*LAKE_RX*1.02, cz=LAKE_Z+Math.sin(a)*LAKE_RZ*1.02;
+ if(Math.hypot(cx-PEDRA_BOAT.x,cz-PEDRA_BOAT.z)>=10)
  addReedCluster(cx,cz,17,2.35,37300+c,(x,z)=>Math.max(pedraTerrainHeight(x,z),-0.72));
 }
 // (a segunda lagoa já entrou no grupo lakeWater facetado, acima)
@@ -5961,7 +6185,7 @@ function selectPost(postId){
 
 function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:242;} // Penedo v51: vale longe, mira telescopica
 const OCCLUDERS={
- pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12}],
+ pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12},{x:PEDRA_BOAT.x,z:PEDRA_BOAT.z,r:4.2,h:1.5,gy:-0.4}],
  montebranco:[{x:0,z:-48,r:8,h:7},{x:-18,z:-28,r:3.4,h:3.5},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
  penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-106,z:74,r:6,h:34}]
 };
