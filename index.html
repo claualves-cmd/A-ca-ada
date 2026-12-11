@@ -501,6 +501,13 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 @media(max-width:640px){#overlay h1{font-size:44px;letter-spacing:8px}.reserveCard{min-height:96px}.reserveCard .reserveTitle{font-size:20px}}
 #trainingChoices .segRow{grid-template-columns:1fr}
 #trainingChoices .segRow button{padding:16px 10px;font-size:13px;letter-spacing:1.6px}
+#pullBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:5;display:none;
+ min-width:190px;padding:16px 28px;border-radius:8px;border:1px solid #e8c877;cursor:pointer;
+ background:linear-gradient(180deg,#8a6420,#5f4212);color:#fff3cf;font:inherit;font-size:22px;
+ font-weight:950;letter-spacing:5px;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+#pullBtn small{display:block;margin-top:4px;font-size:10px;letter-spacing:1.6px;color:#f4dfae}
+#pullBtn:active{transform:translateX(-50%) scale(.96)}
+@media(max-width:640px){#pullBtn{bottom:126px;min-width:168px;padding:14px 22px;font-size:20px}}
 </style>
 </head>
 <body>
@@ -516,7 +523,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  </div>
  <div class="stats">
   <div class="panel stat"><b id="score">0</b><small>PONTOS</small></div>
-  <div class="panel stat"><b id="time">90</b><small>TEMPO</small></div>
+  <div class="panel stat"><b id="time">90</b><small id="timeLabel">TEMPO</small></div>
   <div class="panel stat"><b id="ammo">5/35</b><small>CARREG.</small></div>
   <div class="panel stat" id="extraStatBox"><b id="extraStatVal">4/5</b><small id="extraStatLbl">CAÇAD.</small></div>
  </div>
@@ -548,6 +555,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 <div id="reloadBarWrap"><div id="reloadBar"></div></div>
 <div id="message"></div>
 <div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–8</div>
+<button id="pullBtn" type="button">PULL<small id="pullSub">POSTO 1 · CASA ALTA</small></button>
 
 <!-- Ecrã de Intro Cinematográfica estilo Hollywood -->
 <div id="introScreen">
@@ -645,7 +653,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
    <div id="trainingChoices" style="display:none">
     <div class="lobbyLabel">ESCOLHE O CAMPO DE TREINO</div>
     <div class="segRow two">
-     <button type="button" data-training="clay">CAMPO 1 — TIRO AOS PRATOS</button>
+     <button type="button" data-training="clay">CAMPO 1 — SKEET · TIRO AOS PRATOS</button>
      <button type="button" data-training="popup">CAMPO 2 — ALVOS AO LONGE</button>
     </div>
    </div>
@@ -1580,6 +1588,18 @@ const POST_DEFS=[
 // encosta a sul (z=72), uma so frente de caca para norte: vale e
 // floresta longe em frente, nada de floresta atras nem dos dois lados.
 const PENEDO_POSTS=[-84,-60,-36,-12,12,36,60,84].map((x,i)=>({id:i+1,pos:new THREE.Vector3(x,26,72)}));
+// v60 Campo 1 = skeet a serio: semicirculo de 19,2 m, casa alta a
+// esquerda (junto ao posto 1), casa baixa a direita (posto 7) e
+// posto 8 no meio das casas. As trajetorias cruzam o centro.
+var trainingMode='clay';
+try{const tm0=localStorage.getItem('patus-training-mode');if(tm0==='clay'||tm0==='popup')trainingMode=tm0;}catch(_){}
+const SKEET_CENTER={x:0,z:-20};
+const SKEET_RADIUS=19.2;
+const SKEET_POSTS=[180,150,120,90,60,30,0].map((deg,i)=>{
+ const a=deg*Math.PI/180;
+ return {id:i+1,pos:new THREE.Vector3(SKEET_CENTER.x+Math.cos(a)*SKEET_RADIUS,1.7,SKEET_CENTER.z+Math.sin(a)*SKEET_RADIUS)};
+});
+SKEET_POSTS.push({id:8,pos:new THREE.Vector3(SKEET_CENTER.x,1.7,SKEET_CENTER.z)});
 const PEDRA_POSTS=POST_DEFS.map(p=>({id:p.id,pos:new THREE.Vector3(p.pos.x*2,p.pos.y,p.pos.z*2)}));
 // v46: posto 3 do Monte aproximado do campo de covas (antes atras da
 // casa, a 49-90m das covas; agora junto ao muro, alcance util igual).
@@ -1588,7 +1608,7 @@ MONTE_POSTS[2].pos.set(-2,2.2,-40);
 // Posto 3 aproximado dos setores de voo (antes isolado atrás da Pedra)
 PEDRA_POSTS[2].pos.set(-6,2.2,-84);
 // altura dos postos assente no terreno (posto 3 estava enterrado)
-function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==='pedra'?PEDRA_POSTS:currentMap==='montebranco'?MONTE_POSTS:POST_DEFS;}
+function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==='pedra'?PEDRA_POSTS:currentMap==='montebranco'?MONTE_POSTS:(currentMap==='treino'&&trainingMode==='clay')?SKEET_POSTS:POST_DEFS;}
 
 const SCAR_X=-52, SCAR_Z=-104;
 const LAKE_X=36, LAKE_Z=-44;
@@ -2147,29 +2167,64 @@ addVoxel(rangeShelter,2.2,1.6,-1.8,0.26,3.2,0.26,mats.postWood);
 addVoxel(rangeShelter,-2.2,1.6,1.8,0.26,3.2,0.26,mats.postWood);
 addVoxel(rangeShelter,2.2,1.6,1.8,0.26,3.2,0.26,mats.postWood);
 worldTreino.add(rangeShelter);
-// v59 tiro aos pratos: duas casas de lancamento, esquerda e direita
-[-36,36].forEach(tx=>{
- const trap=new THREE.Group();trap.position.set(tx,0,-30);
- addVoxel(trap,0,1.1,0,4.6,2.2,3.4,mats.logSide);
- addVoxel(trap,0,2.45,0,5.2,0.5,4.0,mats.postWood);
- addVoxel(trap,tx<0?2.6:-2.6,2.0,0,1.8,0.35,0.7,mats.targetGold);
- worldTreino.add(trap);
-});
-
-[-10,-28,-46].forEach(zLine=>{
- for(let x=-28;x<=24;x+=13){
-  addVoxel(worldTreino,x,0.45,zLine,4.5,0.9,0.7,mats.logSide);
-  addVoxel(worldTreino,x+2.4,0.9,zLine,0.3,1.8,0.3,mats.postWood);
+// v60 skeet: campo semicircular visivel, linha casa alta-casa baixa,
+// pads numerados 1-8 e casas com aberturas a alturas reais adaptadas.
+function skeetSign(text,w=2.6,h=0.72,bg='#10231a',fg='#f0d99a'){
+ const c=document.createElement('canvas');c.width=512;c.height=144;
+ const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,144);
+ g.strokeStyle='#c49a4a';g.lineWidth=8;g.strokeRect(8,8,496,128);
+ g.fillStyle=fg;g.font='900 58px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
+ g.fillText(text,256,76);
+ const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+ m.castShadow=false;m.receiveShadow=false;return m;
+}
+{
+ const lineMat=new THREE.MeshStandardMaterial({color:0xf3ead2,roughness:.8});
+ const goldMat=new THREE.MeshStandardMaterial({color:0xc49a4a,roughness:.65});
+ // arco do semicirculo (postos 1-7)
+ for(let deg=0;deg<180;deg+=6){
+  const a=(deg+3)*Math.PI/180;
+  const seg=addVoxel(worldTreino,SKEET_CENTER.x+Math.cos(a)*SKEET_RADIUS,0.06,SKEET_CENTER.z+Math.sin(a)*SKEET_RADIUS,2.05,0.1,0.34,lineMat,false,true);
+  seg.rotation.y=-a-Math.PI/2;
  }
- addVoxel(worldTreino,-32,1.2,zLine,0.4,2.4,0.4,mats.targetGold);
- addVoxel(worldTreino,28,1.2,zLine,0.4,2.4,0.4,mats.targetGold);
-});
+ // linha de voo entre casas, pelo centro/posto 8
+ addVoxel(worldTreino,0,0.055,SKEET_CENTER.z,SKEET_RADIUS*2,0.09,0.3,lineMat,false,true);
+ addVoxel(worldTreino,0,0.09,SKEET_CENTER.z,1.15,0.14,1.15,goldMat,false,true);
+ // pads e numeros
+ SKEET_POSTS.forEach(p=>{
+  const pad=addVoxel(worldTreino,p.pos.x,0.1,p.pos.z,2.5,0.2,2.5,mats.postWood,false,true);
+  pad.rotation.y=p.id===8?0:Math.atan2(p.pos.x-SKEET_CENTER.x,p.pos.z-SKEET_CENTER.z);
+  const out=p.id===8?{x:0,z:1}:{x:(p.pos.x-SKEET_CENTER.x)/SKEET_RADIUS,z:(p.pos.z-SKEET_CENTER.z)/SKEET_RADIUS};
+  const sign=skeetSign(String(p.id),0.82,0.62,'#241a0d','#ffe6a3');
+  sign.position.set(p.pos.x+out.x*1.55,0.52,p.pos.z+out.z*1.55);
+  sign.rotation.y=Math.atan2(out.x,out.z);
+  worldTreino.add(sign);
+  addVoxel(worldTreino,sign.position.x,0.22,sign.position.z,0.12,0.45,0.12,mats.postWood,false,true);
+ });
+ // Casa alta: esquerda, abertura ~3,05 m virada para o centro.
+ const high=new THREE.Group();high.position.set(-22.4,0,SKEET_CENTER.z);
+ addVoxel(high,0,1.7,0,3.4,3.4,3.6,mats.logSide);
+ addVoxel(high,0,3.62,0,4.1,0.42,4.3,mats.roof);
+ addVoxel(high,1.74,3.05,0,0.16,0.78,1.15,mats.burrowHole,false,false);
+ addVoxel(high,2.05,2.58,0,0.75,0.18,0.5,mats.targetGold,false,false);
+ const highSign=skeetSign('CASA ALTA',3.0,0.72);highSign.position.set(0,1.35,1.86);high.add(highSign);
+ worldTreino.add(high);
+ // Casa baixa: direita, abertura ~0,95 m virada para o centro.
+ const low=new THREE.Group();low.position.set(22.4,0,SKEET_CENTER.z);
+ addVoxel(low,0,0.72,0,3.4,1.45,3.6,mats.logSide);
+ addVoxel(low,0,1.66,0,4.1,0.42,4.3,mats.roof);
+ addVoxel(low,-1.74,0.95,0,0.16,0.72,1.15,mats.burrowHole,false,false);
+ addVoxel(low,-2.05,0.55,0,0.75,0.18,0.5,mats.targetGold,false,false);
+ const lowSign=skeetSign('CASA BAIXA',3.0,0.72);lowSign.position.set(0,0.72,1.86);low.add(lowSign);
+ worldTreino.add(low);
+}
 
 const batchTreino=createInstancedFoliageBatch(worldTreino);
 {
  const rngT=seededRng(1101);
  naturalScatter(155,42,122,1102).forEach((pt,i)=>{
-  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<13);
+  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<13)||SKEET_POSTS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<8)||(Math.abs(pt.x)<30&&pt.z>-34&&pt.z<8);
   if(!nearPost)batchTreino.addTree(pt.x,pt.z,0.78+rngT()*0.75,i+11,Math.floor(rngT()*4));
  });
  for(let i=0;i<140;i++)batchTreino.addTuft(-46+rngT()*92,-50+rngT()*96,Math.floor(rngT()*4));
@@ -3165,14 +3220,25 @@ function buildMoleMesh(){
  return g;
 }
 
+const PENEDO_ANIMAL_MAT_CACHE={};
+function penedoAnimalMats(spec){
+ const k=spec.kind+':'+spec.sub;
+ if(!PENEDO_ANIMAL_MAT_CACHE[k]){
+  PENEDO_ANIMAL_MAT_CACHE[k]={
+   coatM:new THREE.MeshStandardMaterial({color:spec.coat,roughness:.88,flatShading:true}),
+   bellyM:new THREE.MeshStandardMaterial({color:spec.belly,roughness:.86,flatShading:true}),
+   accM:new THREE.MeshStandardMaterial({color:spec.accent,roughness:.9,flatShading:true})
+  };
+ }
+ return PENEDO_ANIMAL_MAT_CACHE[k];
+}
+const HP_BAR_MAT=new THREE.SpriteMaterial({color:0x101812,depthTest:false,transparent:true,opacity:.8});
 function buildPenedoAnimalMesh(spec){
  // v51: animal facetado low-poly (icosaedros/cones/cilindros), patas
  // articuladas com pivo na anca/ombro e cabeca com pivo para pastar.
  // Proporcoes iguais as antigas: zonas vitais (cabeca/coracao) intactas.
  const g=new THREE.Group();
- const coatM=new THREE.MeshStandardMaterial({color:spec.coat,roughness:.88,flatShading:true});
- const bellyM=new THREE.MeshStandardMaterial({color:spec.belly,roughness:.86,flatShading:true});
- const accM=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.9,flatShading:true});
+ const {coatM,bellyM,accM}=penedoAnimalMats(spec);
  const legs=[];
  function leg(x,z,len,thick,mat){
   const pivot=new THREE.Group();pivot.position.set(x,len,z);
@@ -3254,13 +3320,14 @@ const pMatLight=new THREE.MeshBasicMaterial({color:0xf2f6f4,transparent:true,opa
 const pMatGold=new THREE.MeshBasicMaterial({color:0xffe07d,transparent:true,opacity:.9});
 const pMatWarn=new THREE.MeshBasicMaterial({color:0xe86b58,transparent:true,opacity:.9});
 const pMatEarth=new THREE.MeshBasicMaterial({color:0xd8c3a5,transparent:true,opacity:.9});
+const pMatClay=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.95});
 
 function spawnImpactCloud(pos,spec){
  let mat=pMatLight;
  if(spec.sub==='dourado')mat=pMatGold;
  else if(spec.kind==='forbidden'||spec.kind==='mole')mat=pMatWarn;
  else if(spec.kind==='rabbit'||spec.kind==='deer')mat=pMatEarth;
- else if(spec.kind==='clay')mat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.95});
+ else if(spec.kind==='clay')mat=pMatClay;
 
  for(let i=0;i<14;i++){
   const p=new THREE.Mesh(boxGeo,mat);
@@ -3348,92 +3415,198 @@ function triggerHitReaction(obj){
  }
 }
 
-// --- MAPA 0: CAMPO DE TIRO AOS PRATOS v59 ---
-// Lancamentos muito rapidos dos dois lados (direita->esquerda e
-// esquerda->direita), velocidade progressiva, pares cruzados no fim.
-// Serie de 25 pratos, 30 tiros, 75 segundos.
-const CLAY_TOTAL=25,CLAY_AMMO=30,CLAY_SECONDS=75;
-const clayState={launched:0,hit:0,nextAt:0,lastDir:0,sameDir:0,finished:false};
-function claySpeedFor(n){return Math.min(46,27+n*0.85);} // progressiva
-function clayNextDirection(){
- // alternado/aleatorio, nunca mais de 2 seguidos do mesmo lado
- let dir=Math.random()<0.5?-1:1;
- if(dir===clayState.lastDir&&clayState.sameDir>=2)dir=-dir;
- if(dir===clayState.lastDir)clayState.sameDir++;else{clayState.lastDir=dir;clayState.sameDir=1;}
- return dir;
+// --- CAMPO 1 v60: SKEET A SERIO ---
+// Conceito real adaptado ao telemovel: semicirculo com 8 postos,
+// casa alta a esquerda (~3,05 m), casa baixa a direita (~0,95 m),
+// trajetorias fixas a cruzar o centro a ~4,6 m. Serie de 25:
+// simples alta+baixa em todos os postos, duplos simultaneos nos
+// postos 1, 2, 6 e 7, e o prato de opcao repete o primeiro falhado
+// (sem falhas ate ao fim, opcao = casa baixa do posto 8).
+// Um tiro por prato: carrega-se 1 no simples e 2 no duplo; no duplo
+// o primeiro tiro so parte o prato de saida e o segundo so o outro.
+// Sem relogio artificial: o jogador chama cada apresentacao com PULL.
+// SKEET_SEQUENCE_START
+const SKEET_TOTAL=25;
+function skeetPresentation(station,houses,option=false){
+ return {station,houses:houses.slice(),option:!!option,
+  kind:houses.length>1?'double':'single'};
 }
+const SKEET_SEQUENCE=[
+ skeetPresentation(1,['high']),skeetPresentation(1,['low']),skeetPresentation(1,['high','low']),
+ skeetPresentation(2,['high']),skeetPresentation(2,['low']),skeetPresentation(2,['high','low']),
+ skeetPresentation(3,['high']),skeetPresentation(3,['low']),
+ skeetPresentation(4,['high']),skeetPresentation(4,['low']),
+ skeetPresentation(5,['high']),skeetPresentation(5,['low']),
+ skeetPresentation(6,['high']),skeetPresentation(6,['low']),skeetPresentation(6,['low','high']),
+ skeetPresentation(7,['high']),skeetPresentation(7,['low']),skeetPresentation(7,['low','high']),
+ skeetPresentation(8,['high']),skeetPresentation(8,['low'])
+]; // 24 pratos; o 25.o e a opcao
+function skeetHouseLabel(house){return house==='high'?'CASA ALTA':'CASA BAIXA';}
+function skeetPresentationLabel(pres){
+ if(!pres)return 'FIM DA SÉRIE';
+ if(pres.option)return 'OPÇÃO · POSTO '+pres.station+' · '+skeetHouseLabel(pres.houses[0]);
+ if(pres.kind==='double')return 'POSTO '+pres.station+' · DUPLO · '+(pres.houses[0]==='high'?'ALTA → BAIXA':'BAIXA → ALTA');
+ return 'POSTO '+pres.station+' · SIMPLES · '+skeetHouseLabel(pres.houses[0]);
+}
+// Fisica adaptada: velocidade rapida e sustentacao do prato (gravidade
+// efetiva menor), para cruzar o centro a cerca de 4,6 m.
+const SKEET_SPEED=23,SKEET_GRAVITY=4.5,SKEET_CENTER_HEIGHT=4.57;
+function skeetLaunchSpec(house){
+ const high=house==='high';
+ return {house,x:high?-SKEET_RADIUS:SKEET_RADIUS,y:high?3.05:0.95,z:SKEET_CENTER.z,
+  vx:high?SKEET_SPEED:-SKEET_SPEED,vy:high?3.7:6.3,vz:0};
+}
+function skeetHeightAtCenter(house){
+ const l=skeetLaunchSpec(house),t=SKEET_RADIUS/SKEET_SPEED;
+ return l.y+l.vy*t-0.5*SKEET_GRAVITY*t*t;
+}
+// SKEET_SEQUENCE_END
+const CLAY_TOTAL=SKEET_TOTAL,CLAY_AMMO=SKEET_TOTAL,CLAY_SECONDS=0;
+const clayState={launched:0,hit:0,finished:false,index:0,current:null,
+ waitingPull:false,active:false,shotsThis:0,resolvedThis:0,missesThis:[],
+ optionTaken:false,optionPending:null,station:1};
+const CLAY_DISC_GEO=new THREE.CylinderGeometry(0.56,0.46,0.13,16);
+const CLAY_RIM_GEO=new THREE.TorusGeometry(0.52,0.06,6,20);
+const CLAY_CENTRE_GEO=new THREE.CylinderGeometry(0.2,0.2,0.16,10);
+const CLAY_DISC_MAT=new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:.55,flatShading:true});
+const CLAY_RIM_MAT=new THREE.MeshStandardMaterial({color:0xd94f04,roughness:.6,flatShading:true});
+const CLAY_CENTRE_MAT=new THREE.MeshStandardMaterial({color:0xffa03c,roughness:.5,flatShading:true});
 function buildClayMesh(){
  const g=new THREE.Group();
- const disc=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.5,0.14,14),
-  new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:.55,flatShading:true}));
- disc.rotation.x=Math.PI/2;disc.castShadow=true;g.add(disc);
- const rim=new THREE.Mesh(new THREE.TorusGeometry(0.58,0.07,6,18),
-  new THREE.MeshStandardMaterial({color:0xd94f04,roughness:.6,flatShading:true}));
- g.add(rim);
- const centre=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.17,10),
-  new THREE.MeshStandardMaterial({color:0xffa03c,roughness:.5,flatShading:true}));
- centre.rotation.x=Math.PI/2;g.add(centre);
- g.userData={spec:{kind:'clay',sub:'prato',label:'PRATO',pts:10},trainType:'clay'};
+ const disc=new THREE.Mesh(CLAY_DISC_GEO,CLAY_DISC_MAT);
+ disc.castShadow=true;g.add(disc);
+ const rim=new THREE.Mesh(CLAY_RIM_GEO,CLAY_RIM_MAT);
+ rim.rotation.x=Math.PI/2;g.add(rim);
+ const centre=new THREE.Mesh(CLAY_CENTRE_GEO,CLAY_CENTRE_MAT);
+ g.add(centre);
+ g.userData={spec:{kind:'clay',sub:'prato',label:'PRATO',pts:1},trainType:'clay'};
  return g;
 }
-function launchClay(dir){
- if(clayState.launched>=CLAY_TOTAL)return;
+function skeetFacingYaw(pres){
+ const pd=SKEET_POSTS.find(p=>p.id===pres.station)||SKEET_POSTS[0];
+ let tx=SKEET_CENTER.x,tz=SKEET_CENTER.z;
+ if(pres.station===8){tx=pres.houses[0]==='high'?-SKEET_RADIUS:SKEET_RADIUS;tz=SKEET_CENTER.z;}
+ return Math.atan2(-(tx-pd.pos.x),-(tz-pd.pos.z));
+}
+function updatePullButton(){
+ const btn=document.getElementById('pullBtn');
+ const show=playing&&currentMap==='treino'&&trainingMode==='clay'&&clayState.waitingPull&&!clayState.finished;
+ btn.style.display=show?'block':'none';
+ if(show)document.getElementById('pullSub').textContent=skeetPresentationLabel(clayState.current);
+ const rb=document.getElementById('reloadBtn');
+ if(rb)rb.style.display=(currentMap==='treino'&&trainingMode==='clay')?'none':'inline-block';
+}
+function prepareSkeetPresentation(){
+ if(clayState.finished)return;
+ let pres=clayState.optionPending||SKEET_SEQUENCE[clayState.index]||null;
+ if(!pres&&!clayState.optionTaken){
+  // Serie limpa ate aos 24: a opcao e outro prato da casa baixa no 8.
+  pres=skeetPresentation(8,['low'],true);clayState.optionTaken=true;clayState.optionPending=pres;
+ }
+ if(!pres){finishClayTraining();return;}
+ clayState.current=pres;clayState.station=pres.station;
+ clayState.waitingPull=true;clayState.active=false;
+ clayState.shotsThis=0;clayState.resolvedThis=0;clayState.missesThis=[];
+ activePostId=pres.station;
+ for(const k of [1,2,3,4,5,6,7,8])postOccupants[k]=[];
+ postOccupants[pres.station].push('PLAYER');
+ // Um tiro por prato: 1 cartucho no simples, 2 no duplo.
+ clipAmmo=Math.min(pres.houses.length,SKEET_TOTAL-clayState.launched);
+ reserveAmmo=Math.max(0,SKEET_TOTAL-clayState.launched-clipAmmo);
+ reloading=false;reloadWrap.style.opacity=0;
+ yaw=targetYaw=skeetFacingYaw(pres);
+ pitch=targetPitch=pres.station===8?0.24:0.13;
+ syncEntitiesToPosts();updateHUD();updatePullButton();
+ say(skeetPresentationLabel(pres)+' · CHAMA PULL',1700);
+}
+function launchSkeetClay(house,order){
+ const spec=skeetLaunchSpec(house);
  const m=buildClayMesh();
- const speed=claySpeedFor(clayState.launched)*(0.94+Math.random()*0.12);
- const z=-25-Math.random()*13;
- m.position.set(dir<0?36:-36,5.5+Math.random()*2.5,z);
- Object.assign(m.userData,{vx:dir*speed,vy:5.2+Math.random()*2.2,vz:(Math.random()-0.5)*2.4,dir,speed,spin:(Math.random()<0.5?-1:1)*(7+Math.random()*5)});
+ m.position.set(spec.x,spec.y,spec.z);
+ Object.assign(m.userData,{vx:spec.vx,vy:spec.vy,vz:spec.vz,house,shotOrder:order,
+  station:clayState.current.station,spin:14});
  clayState.launched++;
  scene.add(m);targets.push(m);
- tone(180,0.09,'square',0.045);
+}
+function pullClay(){
+ if(!playing||currentMap!=='treino'||trainingMode!=='clay'||!clayState.waitingPull||clayState.finished)return;
+ const pres=clayState.current;if(!pres)return;
+ clayState.waitingPull=false;clayState.active=true;
+ clayState.shotsThis=0;clayState.resolvedThis=0;clayState.missesThis=[];
+ // Simples ou duplo simultaneo: as casas lancam ao mesmo tempo.
+ pres.houses.forEach((house,i)=>launchSkeetClay(house,i));
+ tone(210,0.08,'square',0.05);
+ say('PULL!',650);
+ updateHUD();updatePullButton();
+}
+document.getElementById('pullBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pullClay();});
+function resolveSkeetClay(obj,broken){
+ if(!obj||obj.userData.resolved)return;
+ obj.userData.resolved=true;
+ clayState.resolvedThis++;
+ if(broken)clayState.hit++;
+ else clayState.missesThis.push({house:obj.userData.house,order:obj.userData.shotOrder});
+}
+function completeSkeetPresentation(){
+ const pres=clayState.current;if(!pres)return;
+ clayState.active=false;
+ if(clayState.missesThis.length&&!clayState.optionTaken&&!pres.option){
+  // Opcao imediata: repete, como simples, o primeiro prato falhado.
+  clayState.optionTaken=true;
+  const firstMiss=clayState.missesThis.slice().sort((a,b)=>a.order-b.order)[0];
+  clayState.optionPending=skeetPresentation(pres.station,[firstMiss.house],true);
+ }else{
+  if(pres.option)clayState.optionPending=null;
+  clayState.index++;
+ }
+ clayState.current=null;
+ if(clayState.launched>=SKEET_TOTAL&&!clayState.optionPending){finishClayTraining();return;}
+ prepareSkeetPresentation();
 }
 function seedTreinoTargets(){
  if(trainingMode==='popup'){seedPopupTargets();return;}
- clayState.launched=0;clayState.hit=0;clayState.lastDir=0;clayState.sameDir=0;
- clayState.finished=false;clayState.nextAt=gameNow+900;
-}
-function claySessionOver(){
- return clayState.launched>=CLAY_TOTAL&&!targets.some(t=>t.userData.spec&&t.userData.spec.kind==='clay');
+ Object.assign(clayState,{launched:0,hit:0,finished:false,index:0,current:null,
+  waitingPull:false,active:false,shotsThis:0,resolvedThis:0,missesThis:[],
+  optionTaken:false,optionPending:null,station:1});
 }
 function stepTreinoTargets(dt,gnow){
  if(trainingMode==='popup'){stepPopupTargets(dt,gnow);return;}
- if(!clayState.finished&&clayState.launched<CLAY_TOTAL&&gnow>=clayState.nextAt){
-  launchClay(clayNextDirection());
-  // pares cruzados a partir do prato 14: um de cada lado ao mesmo tempo
-  if(clayState.launched>=14&&clayState.launched<CLAY_TOTAL&&Math.random()<0.45)launchClay(-clayState.lastDir);
-  const gap=Math.max(1050,1900-clayState.launched*38);
-  clayState.nextAt=gnow+gap*(0.82+Math.random()*0.4);
- }
+ if(clayState.finished||!clayState.active)return;
  for(let i=targets.length-1;i>=0;i--){
   const t=targets[i],ud=t.userData;
   if(ud.trainType!=='clay')continue;
-  ud.vy-=6.4*dt; // arco suave, sem cair como pedra
+  ud.vy-=SKEET_GRAVITY*dt;
+  ud.vx*=Math.max(0,1-0.055*dt); // arrasto leve, sem travar o prato
   t.position.x+=ud.vx*dt;t.position.y+=ud.vy*dt;t.position.z+=ud.vz*dt;
-  t.rotation.z+=ud.spin*dt;t.rotation.y+=dt*2.2;
-  if(Math.abs(t.position.x)>43||t.position.y<0.4){
+  t.rotation.y+=ud.spin*dt;
+  t.rotation.z=THREE.MathUtils.clamp(-ud.vy*0.018,-0.16,0.16);
+  if(t.position.y<=0.22||Math.abs(t.position.x)>49){
+   resolveSkeetClay(t,false);
    scene.remove(t);targets.splice(i,1);
    if(streak>0){streak=0;updateCombo();}
    say('PRATO PERDIDO',750);
   }
  }
- if(!clayState.finished&&playing&&(claySessionOver()||(clipAmmo+reserveAmmo<=0&&!targets.length))){
-  finishClayTraining();
+ if(clayState.current&&clayState.resolvedThis>=clayState.current.houses.length&&
+    !targets.some(t=>t.userData.trainType==='clay')){
+  completeSkeetPresentation();
  }
 }
 function finishClayTraining(){
  const st=trainingMode==='popup'?popupState:clayState;
  if(st.finished)return;
  st.finished=true;playing=false;roundPaused=false;countdownPending=false;
+ if(trainingMode==='clay'){clayState.waitingPull=false;clayState.active=false;updatePullButton();}
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
  document.getElementById('countdown').style.display='none';
  document.getElementById('endRound').style.display='none';
- const bestKey=trainingMode==='popup'?'patus_popup_best':'patus_clay_best';
+ const bestKey=trainingMode==='popup'?'patus_popup_best':'patus_skeet_best';
  let best=0;try{best=Number(localStorage.getItem(bestKey))||0;
   if(playerScore>best){best=playerScore;localStorage.setItem(bestKey,String(best));}}catch(_){}
  const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
  showMapInfo();renderRankingUI();
- document.getElementById('ovTitle').textContent=trainingMode==='popup'?'ALVOS AO LONGE — FIM DA SÉRIE':'TIRO AOS PRATOS — FIM DA SÉRIE';
- document.getElementById('ovTag').textContent=st.hit+'/'+(trainingMode==='popup'?POPUP_TOTAL:CLAY_TOTAL)+(trainingMode==='popup'?' ALVOS':' PRATOS')+' · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak+' · RECORDE '+best+' PTS';
+ document.getElementById('ovTitle').textContent=trainingMode==='popup'?'ALVOS AO LONGE — FIM DA SÉRIE':'SKEET — FIM DA SÉRIE';
+ document.getElementById('ovTag').textContent=st.hit+'/'+(trainingMode==='popup'?POPUP_TOTAL:CLAY_TOTAL)+(trainingMode==='popup'?' ALVOS · '+playerScore+' PTS':' PRATOS PARTIDOS')+' · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak+' · RECORDE '+best+(trainingMode==='popup'?' PTS':'/25');
  document.getElementById('play').textContent='NOVA SÉRIE';
  openMapPanel('treino',{keepState:true,info:true,result:true});
  overlay.style.display='flex';
@@ -3443,8 +3616,7 @@ function finishClayTraining(){
 // Exercicio 2: alvos pop-up ao longe. No posto, alvos surgem longe,
 // ficam visiveis pouco tempo e desaparecem. Pontos por rapidez de
 // reacao e precisao ao centro.
-let trainingMode='clay';
-try{const tm=localStorage.getItem('patus-training-mode');if(tm==='clay'||tm==='popup')trainingMode=tm;}catch(_){}
+// trainingMode declarado junto aos postos de skeet (postDefs usa-o).
 const POPUP_TOTAL=20,POPUP_SECONDS=60;
 const popupState={launched:0,hit:0,nextAt:0,finished:false};
 function popupWindowFor(n){return Math.max(1350,2600-n*62);} // cada vez menos tempo
@@ -3977,7 +4149,7 @@ function spawnPenedoAnimal(forcedSpec=null,atEntry=false){
  // barra de vida pequena e estavel por cima do animal
  let hpBar=null,hpFill=null;
  if(spec.kind==='deer'){
-  hpBar=new THREE.Sprite(new THREE.SpriteMaterial({color:0x101812,depthTest:false,transparent:true,opacity:.8}));
+  hpBar=new THREE.Sprite(HP_BAR_MAT);
   hpBar.scale.set(1.15/baseScale,0.15/baseScale,1);hpBar.position.set(0,2.42,0);hpBar.renderOrder=9;
   hpFill=new THREE.Sprite(new THREE.SpriteMaterial({color:0x52c48c,depthTest:false,transparent:true,opacity:.95}));
   hpFill.center.set(0,0.5);hpFill.scale.set(1.06/baseScale,0.1/baseScale,1);hpFill.position.set(-0.53/baseScale,2.42,0);hpFill.renderOrder=10;
@@ -5484,7 +5656,7 @@ function updateRulesPane(){
  if(currentMap==='treino'){
   pane.innerHTML=`
    <b>Campo de Tiro — dois exercícios:</b><br>
-   • <b>Tiro aos pratos:</b> 25 pratos laranja lançados muito rápido dos dois lados, a cruzar em frente ao posto, cada vez mais depressa e por vezes em pares cruzados. 30 tiros, 75 segundos. Prato partido: 10 pontos, bónus de sequência a cada 4 acertos seguidos.<br>
+   • <b>Campo 1 — Skeet:</b> campo semicircular com 8 postos, casa alta à esquerda e casa baixa à direita. Série de 25 pratos e 25 tiros, um por prato: simples da casa alta e da baixa em todos os postos, duplos simultâneos nos postos 1, 2, 6 e 7, e prato de opção a repetir o primeiro falhado. Carrega em <b>PULL</b> para chamar cada apresentação; só conta prato partido antes de cair. Sem relógio.<br>
    • <b>Alvos ao longe:</b> 20 alvos surgem longe e desaparecem depressa — cada vez menos tempo visíveis. 30 tiros, 60 segundos. Pontos por rapidez de reação e precisão ao centro: até 45 por alvo.<br>
    • Escolhe Campo 1 ou Campo 2 nos botões acima de COMEÇAR. Não altera o Campeonato Local.
   `;
@@ -5539,7 +5711,7 @@ function syncEntitiesToPosts(){
  }
  const pDef=defs.find(p=>p.id===activePostId)||defs[0];
  const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
- const offsetX=(mySlot<=0?-0.85:0.85);
+ const offsetX=(currentMap==='treino'&&trainingMode==='clay')?0:(mySlot<=0?-0.85:0.85);
  camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
  // corpo do jogador ao lado da camara (distinto, sem tapar a mira central)
  PLAYER_HUNTER.visible=currentMap!=='treino';
@@ -5565,10 +5737,11 @@ function syncEntitiesToPosts(){
 }
 function facingYaw(postId){
  const pd=postDefs().find(p=>p.id===postId)||postDefs()[0];
- const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?[0,-24]:currentMap==='penedofurado'?[0,-104]:[0,2];
+ const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?(trainingMode==='clay'?[SKEET_CENTER.x,SKEET_CENTER.z]:[0,-24]):currentMap==='penedofurado'?[0,-104]:[0,2];
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
 function selectPost(postId){
+ if(currentMap==='treino'&&trainingMode==='clay'){say('SKEET · OS POSTOS RODAM PELA SEQUÊNCIA 1–8',1300);return;}
  if(online.active){say('SALA ONLINE: POSTO '+online.myPost+' SORTEADO (FIXO NESTA RONDA)',1100);return;}
  if(tournamentRoundActive&&tournament&&tournament.round<2){
   say('RONDA 1: POSTO '+activePostId+' SORTEADO · TROCA A PARTIR DA RONDA 2',1600);return;
@@ -5855,8 +6028,8 @@ POST_DEFS.forEach(p=>{
 function renderPostsUI(){
  const totalActive=online.active?online.roster.length:1+activeAI.length;
  if(currentMap==='treino'){
-  document.getElementById('extraStatLbl').textContent=trainingMode==='popup'?'ALVOS':'PRATOS';
-  document.getElementById('extraStatVal').textContent=(trainingMode==='popup'?popupState.hit+'/'+popupState.launched:clayState.hit+'/'+clayState.launched);
+  document.getElementById('extraStatLbl').textContent=trainingMode==='popup'?'ALVOS':'PARTIDOS';
+  document.getElementById('extraStatVal').textContent=(trainingMode==='popup'?popupState.hit+'/'+popupState.launched:clayState.hit+'/'+SKEET_TOTAL);
  }else if(currentMap==='pedra'){
   document.getElementById('extraStatLbl').textContent='CAÇAD.';
   document.getElementById('extraStatVal').textContent=totalActive+'/8';
@@ -5877,9 +6050,11 @@ function renderPostsUI(){
   btn.title=pid===activePostId?('Posto '+pid+' (tu)'):occ?('Posto '+pid+' ('+occ+') — tocar para trocar'):('Posto '+pid+' livre — tocar para mudar');
  });
  const curCnt=getPostCount(activePostId);
- postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+maxPerPost()+' caçadores aqui';
+ postsInfo.textContent=(currentMap==='treino'&&trainingMode==='clay')
+  ?skeetPresentationLabel(clayState.current)
+  :'Posto '+activePostId+' · '+curCnt+'/'+maxPerPost()+' caçadores aqui';
  const pt=document.getElementById('postsTitle');
- if(pt)pt.textContent=tournamentRoundActive&&tournament
+ if(pt)pt.textContent=(currentMap==='treino'&&trainingMode==='clay')?'SKEET · SEQUÊNCIA DE POSTOS 1–8':tournamentRoundActive&&tournament
   ?(tournament.round>=2?'POSTOS SORTEADOS · TOCA PARA TROCAR':'POSTO SORTEADO · TROCA NA RONDA 2')
   :online.active?'POSTOS SORTEADOS · SALA ONLINE':'POSTOS SORTEADOS · TOCA PARA TROCAR';
 }
@@ -5889,10 +6064,15 @@ function updateHUD(){
  if(hudName)hudName.textContent=playerDisplayName();
  document.getElementById('zoomBtn').style.display=(currentMap==='penedofurado')?'inline-block':'none';
  if(currentMap==='treino'){
-  document.getElementById('hudReserveTitle').textContent="PATU'S · CAMPO DE TIRO";
-  document.getElementById('hudModeSub').textContent=(trainingMode==='popup'?'ALVOS AO LONGE · SÉRIE DE '+POPUP_TOTAL:'TIRO AOS PRATOS · SÉRIE DE '+CLAY_TOTAL)+' · SEQUÊNCIA ×'+streak;
-  document.getElementById('time').textContent=timeLeft;
+  const skeet=trainingMode==='clay';
+  document.getElementById('hudReserveTitle').textContent=skeet?"PATU'S · SKEET":"PATU'S · CAMPO DE TIRO";
+  document.getElementById('hudModeSub').textContent=skeet
+   ?(skeetPresentationLabel(clayState.current)+' · '+clayState.hit+'/'+SKEET_TOTAL+' PARTIDOS')
+   :('ALVOS AO LONGE · SÉRIE DE '+POPUP_TOTAL+' · SEQUÊNCIA ×'+streak);
+  document.getElementById('timeLabel').textContent=skeet?'POSTO':'TEMPO';
+  document.getElementById('time').textContent=skeet?clayState.station:timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+  updatePullButton();
  }else if(currentMap==='pedra'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PEDRA FERIDA";
   document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):online.active?('SALA ONLINE '+online.code+' · POSTO '+online.myPost+' · 8 CAÇADORES'):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 90S');
@@ -5910,6 +6090,7 @@ function updateHUD(){
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }
  if(online.active)document.getElementById('hudModeSub').textContent=(online.mode==='tournament'?'TORNEIO ONLINE RONDA '+online.round+' · ':'SALA ONLINE '+online.code+' · ')+'POSTO '+online.myPost+' · 8 CAÇADORES';
+ if(currentMap!=='treino')document.getElementById('timeLabel').textContent='TEMPO';
  document.getElementById('score').textContent=playerScore;
  updateOnlineScoreboard();
  document.getElementById('time').parentElement.classList.toggle('urgent',currentMap!=='treino'&&playing&&timeLeft<=10);
@@ -6021,7 +6202,7 @@ skipIntroBtn.onclick=openMainMenuFromIntro;
 document.getElementById('menuBtn').onclick=()=>{
  if(online.active&&online.started&&!online.finished){say('RONDA ONLINE NÃO PAUSA!',1100);return;}
  const estavaAJogar=playing;
- playing=false;
+ playing=false;updatePullButton();
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;countdownPending=true;document.getElementById('countdown').style.display='none';}
  if(estavaAJogar||countdownPending)roundPaused=true;
  reloading=false;
@@ -6399,6 +6580,7 @@ const reloadWrap=document.getElementById('reloadBarWrap');
 const reloadBar=document.getElementById('reloadBar');
 
 function startReload(){
+ if(currentMap==='treino'&&trainingMode==='clay'){say('SKEET · 1 TIRO POR PRATO, CARREGADO NO PULL',1100);return;}
  if(reloading || clipAmmo>=CLIP_SIZE)return;
  if(reserveAmmo<=0)return;
  reloading=true;
@@ -6413,7 +6595,9 @@ function shoot(){
  if(online.active&&online.spectating){say('ELIMINADO · A ASSISTIR À RONDA',900);return;}
  const nowMs=gameNow;
  if(nowMs<playerAimBlockedUntil){say('MIRA BLOQUEADA!',700);return;}
- if(nowMs-lastShotAt<450)return; // cadência mínima
+ const skeetShot=currentMap==='treino'&&trainingMode==='clay';
+ if(skeetShot&&!clayState.active){say('CHAMA PULL PRIMEIRO',900);return;}
+ if(nowMs-lastShotAt<(skeetShot?220:450))return; // cadência mínima
  lastShotAt=nowMs;
  if(clipAmmo<=0){
   if(reserveAmmo>0)startReload();
@@ -6421,6 +6605,7 @@ function shoot(){
   return;
  }
  clipAmmo--;shotsFired++;
+ const skeetShotIndex=skeetShot?clayState.shotsThis++:-1;
  if(online.active){const me=onlineMySlot();if(me){me.ammo=clipAmmo+reserveAmmo;me.shots=shotsFired;}sendOnline({type:'shot',ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired});}
  updateHUD();
  shotSound();
@@ -6450,15 +6635,21 @@ function shoot(){
      extra.woundedOnly=!extra.vital&&(obj.userData.hp??100)>50;
     }
     onlineShootHit(obj,spec,extra);
-    if(clipAmmo===0&&reserveAmmo>0)startReload();
-    else if(clipAmmo===0&&reserveAmmo===0)say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);
+    if(!skeetShot&&clipAmmo===0&&reserveAmmo>0)startReload();
+    else if(!skeetShot&&clipAmmo===0&&reserveAmmo===0)say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);
     updateHUD();
     return;
+   }
+   if(spec.kind==='clay'&&(obj.userData.shotOrder!==skeetShotIndex||obj.position.y<=0.3)){
+    // Um tiro por prato: no duplo, cada tiro tem o seu prato.
+    streak=0;updateCombo();
+    say(obj.position.y<=0.3?'PRATO JÁ NO CHÃO · NÃO CONTA':'ESSE PRATO NÃO É O DESTE TIRO',1000);
+    updateHUD();return;
    }
    shotsHit++;
    const good=spec.pts>0;
    streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
-   const comboBonus=(good&&streak>0&&streak%4===0)?10:0;
+   const comboBonus=(good&&spec.kind!=='clay'&&streak>0&&streak%4===0)?10:0;
    // Penedo Furado: zonas vitais e barra de vida
    let vital=false,woundedOnly=false;
    if(currentMap==='penedofurado'&&spec.kind==='deer'){
@@ -6508,8 +6699,8 @@ function shoot(){
     say('ALVO ABATIDO · +'+killPts+' (RAPIDEZ +'+popupDetail.speedBonus+' · PRECISÃO +'+popupDetail.precisionBonus+')',1200);
     tone(620,0.1,'triangle',0.1);
    }else if(spec.kind==='clay'){
-    clayState.hit++;
-    say('PRATO PARTIDO · +'+spec.pts+(comboBonus?' · BÓNUS SEQUÊNCIA +10':''),900);
+    resolveSkeetClay(obj,true);
+    say('PRATO PARTIDO · '+clayState.hit+'/'+SKEET_TOTAL,900);
     tone(720,0.1,'triangle',0.1);
    }else if(spec.kind==='duck' || spec.kind==='rabbit' || spec.kind==='deer'){
     crossEl.classList.add('hit');
@@ -6539,9 +6730,9 @@ function shoot(){
  }
 
  if(!hits.length){streak=0;updateCombo();}
- if(clipAmmo===0 && reserveAmmo>0){
+ if(!skeetShot&&clipAmmo===0 && reserveAmmo>0){
   startReload();
- }else if(clipAmmo===0&&reserveAmmo===0){
+ }else if(!skeetShot&&clipAmmo===0&&reserveAmmo===0){
   say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);
  }
 }
@@ -6692,6 +6883,7 @@ function resetRound(){
  syncEntitiesToPosts();
  updateHUD();
  renderRankingUI();
+ if(currentMap==='treino'&&trainingMode==='clay')prepareSkeetPresentation();
 }
 
 document.getElementById('reloadBtn').onclick=()=>{if(playing)startReload();};
@@ -6704,7 +6896,7 @@ function startCountdown(fromN){
   cdN--;
   if(cdN>0){cd.textContent=cdN;tone(440,0.14,'triangle',0.12);}
   else if(cdN===0){cd.textContent='CAÇA!';tone(880,0.3,'triangle',0.16);}
-  else{clearInterval(cdTimer);cdTimer=null;countdownPending=false;cd.style.display='none';playing=true;updateHUD();}
+  else{clearInterval(cdTimer);cdTimer=null;countdownPending=false;cd.style.display='none';playing=true;updateHUD();updatePullButton();}
  },800);
 }
 document.getElementById('play').onclick=()=>{
@@ -6722,13 +6914,13 @@ document.getElementById('play').onclick=()=>{
   roundPaused=false;overlay.style.display='none';
   document.getElementById('endRound').style.display='none';
   if(countdownPending){startCountdown(cdN);say('CONTAGEM RETOMADA');}
-  else{playing=true;say('RONDA RETOMADA');}
+  else{playing=true;say('RONDA RETOMADA');updatePullButton();}
   return;
  }
  resetRound();
  overlay.style.display='none';
  startCountdown(3);
- if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'TIRO AOS PRATOS · 25 PRATOS · 30 TIROS',2200);
+ if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · 36 COELHOS',2200);
