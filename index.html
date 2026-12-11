@@ -82,7 +82,7 @@ canvas{display:block}
  position:fixed;left:12px;bottom:14px;
  display:flex;flex-direction:column;gap:6px;z-index:3;
 }
-#posts{display:grid;grid-template-columns:repeat(5,36px);gap:5px}
+#posts{display:grid;grid-template-columns:repeat(4,36px);gap:5px}
 .post{
  padding:7px 0;font-size:12px;font-weight:800;border-radius:9px;
  color:#fff;background:rgba(12,26,22,.85);border:1px solid var(--line);
@@ -325,12 +325,6 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);color:#cde0d1;
 }
 
-.modeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px}
-.modeBtn{
- padding:9px 4px;border-radius:10px;border:1px solid var(--line);
- background:rgba(255,255,255,.05);color:#e8f2e9;font-weight:800;font-size:12px;cursor:pointer;
-}
-.modeBtn.active{background:#9c6b27;border-color:#ffe19c;color:#fff}
 .tabs{display:flex;gap:6px;justify-content:center;margin:10px 0 8px}
 .tabBtn{
  padding:6px 11px;border-radius:9px;border:1px solid var(--line);
@@ -347,6 +341,17 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  font-size:11.5px;
 }
 .rankRow.me{border:1px solid rgba(239,185,76,.5);background:rgba(156,107,39,.18)}
+.rankRow.eliminated{border:1px solid rgba(224,99,75,.75);background:rgba(120,38,24,.34);color:#ffd9d0}
+.rankRow.winner{border:1px solid #ffe39e;background:linear-gradient(180deg,rgba(201,140,50,.45),rgba(112,74,24,.3));color:#fff3d6}
+.tournamentPanel{text-align:left;background:linear-gradient(180deg,rgba(201,140,50,.16),rgba(112,74,24,.08));border:1px solid rgba(239,185,76,.55);border-radius:13px;padding:11px 12px;margin:0 0 12px}
+.tournamentPanel .tTitle{color:var(--gold);font-size:11px;font-weight:900;letter-spacing:1.2px;margin-bottom:4px}
+.tournamentPanel .tHint{font-size:11px;line-height:1.45;color:#e8dfc8;margin-bottom:9px}
+.tournamentPanel button{width:100%;padding:12px 8px;border:0;border-radius:10px;background:#9c6b27;color:#fff;font:inherit;font-size:12px;font-weight:900;letter-spacing:.6px;cursor:pointer;margin-top:7px}
+.tournamentPanel button:active{transform:scale(.97)}
+.tournamentPanel button.tGhost{background:rgba(255,255,255,.07);border:1px solid var(--line);color:#e8f2e9}
+.tournamentPanel button.tDanger{background:#5c2e24}
+#tournamentBoard{font-size:11.5px}
+#tournamentBoard .tRound{color:var(--gold);font-weight:900;letter-spacing:.8px;margin:7px 0 4px}
 .rankRow:last-child{margin-bottom:0}
 #overlay button.primary{
  width:100%;margin-top:12px;background:#9c6b27;border:0;color:#fff;
@@ -366,7 +371,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  #overlay h1{font-size:18px}
  .brand{font-size:12px}.stats{gap:4px}.stat{min-width:48px}.stat b{font-size:17px}.stat small{font-size:10px}button.ctrl{font-size:13px;padding:11px 13px}.reserveMeta{font-size:11px}.boxPane{font-size:12.5px}
  #hint{bottom:112px;font-size:10px}
- #posts{grid-template-columns:repeat(5,32px);gap:4px}
+ #posts{grid-template-columns:repeat(4,32px);gap:4px}
  .post{padding:6px 0;font-size:11px}
 }
 @media(max-width:340px){
@@ -374,11 +379,39 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  #top>.panel:first-child{max-width:20vw;padding:6px 5px}
  .brand{font-size:10px}.stats{gap:3px}.stat{min-width:32px!important;padding:6px 2px}.stat b{font-size:14px}.stat small{font-size:8px}
  #left{left:4px;bottom:8px}#left>.panel{padding:7px}
- #posts{grid-template-columns:repeat(5,25px);gap:3px}.post{font-size:10px;padding:5px 0}
+ #posts{grid-template-columns:repeat(4,25px);gap:3px}.post{font-size:10px;padding:5px 0}
  #postsInfo{display:none}
  #right{right:4px;bottom:8px;gap:5px}button.ctrl{font-size:10px;padding:8px 7px}
  #hint{display:none}
 }
+
+/* v54 HUB: identidade PATU'S, poucas escolhas claras */
+#overlay .card{background:linear-gradient(180deg,#12291f,#0a1712 55%,#08120e);border-color:rgba(239,185,76,.4)}
+.hubBrand{display:flex;align-items:center;justify-content:center;gap:10px}
+.hubDuck{font-size:34px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+#overlay h1{font-size:40px;letter-spacing:6px;background:linear-gradient(180deg,#fff7dc,#f5c558 55%,#b6791f);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#overlay .tag{letter-spacing:3px;margin-bottom:8px}
+.hubPromise{font-size:13px;line-height:1.5;color:#d9e8da;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 10px;margin-bottom:12px}
+.hubPromise b{color:var(--gold-bright)}
+.tournamentPanel{background:linear-gradient(160deg,rgba(201,140,50,.34),rgba(112,74,24,.16));border:1.5px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.tournamentPanel .tTitle{font-size:15px;letter-spacing:1px;color:#ffe39e}
+.tournamentPanel button{padding:15px 10px;font-size:14px;background:linear-gradient(180deg,#c98c32,#8a5918)}
+.reserveCard{position:relative;padding:14px 12px;min-height:96px;border-radius:15px;overflow:hidden}
+.reserveCard:before{content:"";position:absolute;left:0;right:0;top:0;height:10px}
+.reserveCard[data-map="pedra"]:before{background:linear-gradient(90deg,#2a758a,#3f7a2e 60%,#efb94c)}
+.reserveCard[data-map="montebranco"]:before{background:linear-gradient(90deg,#639933,#d9b45c 60%,#f2efe4)}
+.reserveCard[data-map="penedofurado"]:before{background:linear-gradient(90deg,#2d4a26,#6e675e 60%,#e8a838)}
+.reserveCard[data-map="treino"]:before{background:linear-gradient(90deg,#24543b,#52c48c)}
+.reserveCard[data-map="treino"]{min-height:0}
+.reserveTitle{font-size:13.5px;margin-top:4px;line-height:1.3}
+.reserveMeta{font-size:11.5px}
+.reserveCard.active{border:2px solid #ffe099;box-shadow:0 0 0 2px rgba(239,185,76,.35),0 8px 22px rgba(0,0,0,.4)}
+.reserveCard.active:after{content:"ESCOLHIDO";position:absolute;top:14px;right:10px;font-size:9px;font-weight:950;letter-spacing:1px;color:#0d1714;background:var(--gold);padding:3px 7px;border-radius:99px}
+.tabs .tabBtn{flex:1;padding:11px 6px;font-size:12px;font-weight:850}
+.rankRow{font-size:12.5px;padding:7px 9px}
+#overlay button.primary{padding:16px 18px;font-size:15px}
+.onlinePanel{opacity:.92}
+@media(max-width:640px){#overlay h1{font-size:34px;letter-spacing:4px}.hubDuck{font-size:28px}.reserveCard{min-height:88px}}
 </style>
 </head>
 <body>
@@ -390,7 +423,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  <div class="panel">
   <div class="brand" id="hudReserveTitle">PATU'S · PEDRA FERIDA</div>
   <div id="hudPlayerName">Klaus Alves (Tu)</div>
-  <div class="sub" id="hudModeSub">MODO 1 VS 3 · RONDA 90S</div>
+  <div class="sub" id="hudModeSub">8 CAÇADORES · RONDA 90S</div>
  </div>
  <div class="stats">
   <div class="panel stat"><b id="score">0</b><small>PONTOS</small></div>
@@ -404,7 +437,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 
 <div id="left">
  <div class="panel">
-  <div class="sub" style="margin-bottom:6px">POSTOS (MÁX. 2/POSTO)</div>
+  <div class="sub" id="postsTitle" style="margin-bottom:6px">POSTOS (1 CAÇADOR/POSTO)</div>
   <div id="posts"></div>
   <div id="postsInfo" style="margin-top:6px">Posto 1 ativo</div>
  </div>
@@ -425,7 +458,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 <div id="jamBadge">MIRA BLOQUEADA!</div>
 <div id="reloadBarWrap"><div id="reloadBar"></div></div>
 <div id="message"></div>
-<div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–5</div>
+<div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–8</div>
 
 <!-- Ecrã de Intro Cinematográfica estilo Hollywood -->
 <div id="introScreen">
@@ -455,8 +488,9 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 <!-- Hub / Plataforma PATU'S -->
 <div id="overlay">
  <div class="card">
-  <h1 id="ovTitle">PATU'S</h1>
-  <div class="tag" id="ovTag">CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA</div>
+  <div class="hubBrand"><span class="hubDuck">🦆</span><h1 id="ovTitle">PATU'S</h1></div>
+  <div class="tag" id="ovTag">CRIADO POR KLAUS ALVES</div>
+  <div class="hubPromise">8 caçadores · 8 postos cheios · 40 tiros cada<br><b>Quem caça melhor?</b></div>
 
   <div class="playerProfile">
    <label for="playerNameInput">O TEU NOME DE JOGADOR</label>
@@ -465,6 +499,58 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
     <button id="savePlayerName" type="button">GUARDAR</button>
    </div>
    <div id="playerNameFeedback">Este nome fica guardado neste telemóvel e entra no campeonato local deste dispositivo.</div>
+  </div>
+
+  <div class="tournamentPanel" id="tournamentPanel">
+   <div class="tTitle">🏆 TORNEIO DE ELIMINAÇÃO</div>
+   <div class="tHint">8 caçadores, 7 rondas, postos sempre cheios e a rodar. Em cada ronda, quem ficar em último sai fora. Mapas a rodar: Pedra Ferida → Monte Branco → Penedo Furado. A final a 2 define o vencedor. O progresso fica guardado neste telemóvel.</div>
+   <div id="tournamentBoard"></div>
+   <button id="tournamentMainBtn" type="button">TORNEIO — 8 CAÇADORES, ÚLTIMO SAI</button>
+   <button id="tournamentNewBtn" type="button" class="tGhost" style="display:none">COMEÇAR UM TORNEIO NOVO</button>
+   <button id="tournamentSimBtn" type="button" class="tGhost" style="display:none">SIMULAR O RESTO DO TORNEIO</button>
+   <button id="tournamentLeaveBtn" type="button" class="tDanger" style="display:none">SAIR DO TORNEIO</button>
+  </div>
+
+
+
+  <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">CAÇADA LIVRE · ESCOLHE O MAPA</div>
+  <div class="reserveGrid" id="reserveGrid">
+   <div class="reserveCard active" data-map="pedra">
+    <div class="reserveTitle">RESERVA DA PEDRA FERIDA</div>
+    <div class="reserveMeta">Patos em bandos · Lagoa &amp; Falésia</div>
+    <span class="reserveBadge">90S · PATOS · 8 CAÇADORES</span>
+   </div>
+   <div class="reserveCard" data-map="montebranco">
+    <div class="reserveTitle">HERDADE DO MONTE BRANCO</div>
+    <div class="reserveMeta">36 Coelhos nas tocas · Toupeira protegida</div>
+    <span class="reserveBadge">90S · COELHOS · 8 CAÇADORES</span>
+   </div>
+   <div class="reserveCard penedoCard" data-map="penedofurado">
+    <div class="reserveTitle">RESERVA DO PENEDO FURADO</div>
+    <div class="reserveMeta">Veados, Corças &amp; Javalis na serra · Mira Telescópica · Lobo Ibérico protegido</div>
+    <span class="reserveBadge">120S · VEADOS · MIRA 2.2X · 8 CAÇADORES</span>
+   </div>
+   <div class="reserveCard fullWidth" data-map="treino">
+    <div class="reserveTitle">CAMPO DE INICIAÇÃO · CARREIRA DE TIRO</div>
+    <div class="reserveMeta">Treino livre sem tempo nem rivais · Alvos fixos e móveis para afinar o cálculo do tiro e o controlo a 1 dedo</div>
+    <span class="reserveBadge">TREINO LIVRE · SEM PRESSÃO</span>
+   </div>
+  </div>
+
+
+  <div class="tabs">
+   <button class="tabBtn active" data-tab="rules">REGRAS DO MAPA</button>
+   <button class="tabBtn" data-tab="rank">RANKING LOCAL</button>
+  </div>
+
+  <div class="boxPane" id="paneRules"></div>
+
+  <div class="boxPane" id="paneRank" style="display:none">
+   <div id="liveMatchStandings" style="margin-bottom:8px"></div>
+   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO LOCAL · NESTE TELEMÓVEL (8/5/3/1 para os 4 primeiros)</div>
+   <div id="globalLeagueList" style="margin-bottom:8px"></div>
+   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES DA RESERVA</div>
+   <div id="highScoresList"></div>
   </div>
 
   <div class="onlinePanel" id="onlinePanel">
@@ -482,55 +568,6 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
    <button id="onlineStartBtn" class="onlineWide" type="button" style="display:none">COMEÇAR A CAÇADA ONLINE</button>
    <button id="onlineLeaveBtn" class="onlineWide" type="button" style="display:none">SAIR DA SALA ONLINE</button>
    <div id="onlineStatus"></div>
-  </div>
-
-  <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">1. ESCOLHER MAPA / RESERVA</div>
-  <div class="reserveGrid" id="reserveGrid">
-   <div class="reserveCard fullWidth" data-map="treino">
-    <div class="reserveTitle">CAMPO DE INICIAÇÃO · CARREIRA DE TIRO</div>
-    <div class="reserveMeta">Treino livre sem tempo nem rivais · Alvos fixos e móveis para afinar o cálculo do tiro e o controlo a 1 dedo</div>
-    <span class="reserveBadge">TREINO LIVRE · SEM PRESSÃO</span>
-   </div>
-   <div class="reserveCard active" data-map="pedra">
-    <div class="reserveTitle">RESERVA DA PEDRA FERIDA</div>
-    <div class="reserveMeta">Patos em bandos · Lagoa &amp; Falésia</div>
-    <span class="reserveBadge">90S · AÉREO</span>
-   </div>
-   <div class="reserveCard" data-map="montebranco">
-    <div class="reserveTitle">HERDADE DO MONTE BRANCO</div>
-    <div class="reserveMeta">36 Coelhos nas tocas · Toupeira protegida</div>
-    <span class="reserveBadge">90S · TOCAS</span>
-   </div>
-   <div class="reserveCard penedoCard" data-map="penedofurado">
-    <div class="reserveTitle">RESERVA DO PENEDO FURADO</div>
-    <div class="reserveMeta">Veados, Corças &amp; Javalis na serra · Mira Telescópica · Lobo Ibérico protegido</div>
-    <span class="reserveBadge">120S · GRANDE CAÇA · MIRA 2.2X</span>
-   </div>
-  </div>
-
-  <div id="modeSection">
-   <div class="sub" style="text-align:left;color:var(--gold);font-weight:800">2. MODO DE CONFRONTO</div>
-   <div class="modeGrid" id="modeGrid">
-    <button class="modeBtn" data-ai="1">1 vs 1</button>
-    <button class="modeBtn" data-ai="2">1 vs 2</button>
-    <button class="modeBtn active" data-ai="3">1 vs 3</button>
-    <button class="modeBtn" data-ai="4">1 vs 4</button>
-   </div>
-  </div>
-
-  <div class="tabs">
-   <button class="tabBtn active" data-tab="rules">REGRAS DO MAPA</button>
-   <button class="tabBtn" data-tab="rank">RANKING LOCAL (5/3/1)</button>
-  </div>
-
-  <div class="boxPane" id="paneRules"></div>
-
-  <div class="boxPane" id="paneRank" style="display:none">
-   <div id="liveMatchStandings" style="margin-bottom:8px"></div>
-   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO LOCAL PATU'S · NESTE DISPOSITIVO (ponderado pelo modo · zero/perder não pontua)</div>
-   <div id="globalLeagueList" style="margin-bottom:8px"></div>
-   <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES DA RESERVA</div>
-   <div id="highScoresList"></div>
   </div>
 
   <button id="play" class="primary">ENTRAR NA CAÇADA</button>
@@ -1414,23 +1451,22 @@ worldTreino.visible=false;
 worldMonteBranco.visible=false;
 worldPenedoFurado.visible=false;
 
+// v54: 8 postos em cada mapa (torneio de eliminacao: postos sempre
+// cheios, 1 cacador por posto, rotacao entre rondas).
 const POST_DEFS=[
  {id:1,pos:new THREE.Vector3(-22,2.2,36)},
  {id:2,pos:new THREE.Vector3(-42,2.2,-18)},
  {id:3,pos:new THREE.Vector3(14,2.2,-68)},
  {id:4,pos:new THREE.Vector3(44,2.2,-16)},
- {id:5,pos:new THREE.Vector3(36,2.2,32)}
+ {id:5,pos:new THREE.Vector3(36,2.2,32)},
+ {id:6,pos:new THREE.Vector3(-52,2.2,18)},
+ {id:7,pos:new THREE.Vector3(0,2.2,48)},
+ {id:8,pos:new THREE.Vector3(54,2.2,-34)}
 ];
 // v51 Penedo refeito (imagem do Claudio): 5 postos lado a lado numa
 // encosta a sul (z=72), uma so frente de caca para norte: vale e
 // floresta longe em frente, nada de floresta atras nem dos dois lados.
-const PENEDO_POSTS=[
- {id:1,pos:new THREE.Vector3(-64,26,72)},
- {id:2,pos:new THREE.Vector3(-32,26,72)},
- {id:3,pos:new THREE.Vector3(0,26,72)},
- {id:4,pos:new THREE.Vector3(32,26,72)},
- {id:5,pos:new THREE.Vector3(64,26,72)}
-];
+const PENEDO_POSTS=[-84,-60,-36,-12,12,36,60,84].map((x,i)=>({id:i+1,pos:new THREE.Vector3(x,26,72)}));
 const PEDRA_POSTS=POST_DEFS.map(p=>({id:p.id,pos:new THREE.Vector3(p.pos.x*2,p.pos.y,p.pos.z*2)}));
 // v46: posto 3 do Monte aproximado do campo de covas (antes atras da
 // casa, a 49-90m das covas; agora junto ao muro, alcance util igual).
@@ -1488,7 +1524,7 @@ function pedraBaseHeight(wx,wz){
  return h;
 }
 const PEDRA_FLAT_SPOTS=[ // [x,z,raio]: postos + cabana assentam em clareira plana
- [-44,72,9],[-84,-36,9],[-6,-84,9],[88,-32,9],[72,64,9],[-56,-48,11]
+ [-44,72,9],[-84,-36,9],[-6,-84,9],[88,-32,9],[72,64,9],[-104,36,9],[0,96,9],[108,-68,9],[-56,-48,11]
 ];
 function pedraTerrainHeight(wx,wz){
  let h=pedraBaseHeight(wx,wz);
@@ -2633,10 +2669,10 @@ PENEDO_POSTS.forEach(pd=>{
 });
 
 // Refugio de pedra no extremo oeste da linha de postos (identidade do
-// mapa, fora das linhas de mira: x=-92, ao lado do posto 1).
+// mapa, fora das linhas de mira: x=-106, ao lado do posto 1).
 {
- const gy=penedoTerrainHeight(-92,74);
- const hut=new THREE.Group();hut.position.set(-92,gy,74);hut.rotation.y=0.18;
+ const gy=penedoTerrainHeight(-106,74);
+ const hut=new THREE.Group();hut.position.set(-106,gy,74);hut.rotation.y=0.18;
  const walls=new THREE.Mesh(new THREE.BoxGeometry(6.4,3.4,5.2),penedoMats.graniteWarm);
  walls.position.y=1.7;walls.castShadow=walls.receiveShadow=true;hut.add(walls);
  [-1,1].forEach(side=>{
@@ -3884,7 +3920,7 @@ function stepPenedoEntities(dt,gnow){
 
 
 // --- CAÇADORES IA + LINHAS DE MIRA VISÍVEIS ---
-const AI_COLORS=[0x4fd1ff,0xff7a59,0xc77dff,0xffd166];
+const AI_COLORS=[0x4fd1ff,0xff7a59,0xc77dff,0xffd166,0x7ee8c7,0xff5c8a,0xf2f0a0];
 
 function makeVoxelHunter(shirtHex,hatHex,label,aimHex,profile){
  const g=new THREE.Group();
@@ -3929,11 +3965,14 @@ const ALL_AI=[
  makeVoxelHunter(0x3a6b8c,0x274961,'Tiago, o Novato',AI_COLORS[0],{nivel:'Novato',reacao:0.75,cadencia:[2.5,3.6],precisao:0.86,valor:0.35,vital:0.08,descricao:'reage devagar e falha mais, mas ja nao e decoracao'}),
  makeVoxelHunter(0x8c4a3a,0x633226,'Marta, a Paciente',AI_COLORS[1],{nivel:'Experiente',reacao:0.55,cadencia:[2.4,3.4],precisao:1.5,valor:1.0,vital:0.3,descricao:'escolhe a presa que vale a pena e acerta como gente grande'}),
  makeVoxelHunter(0x6b4c8c,0x493261,'Zé Relâmpago',AI_COLORS[2],{nivel:'Rápido',reacao:0.35,cadencia:[1.8,2.7],precisao:1.02,valor:0.55,vital:0.15,descricao:'o primeiro a disparar, e agora acerta o suficiente para assustar'}),
- makeVoxelHunter(0x8c733a,0x5e4c24,'Dona Lurdes, a Veterana',AI_COLORS[3],{nivel:'Veterana',reacao:0.6,cadencia:[2.5,3.5],precisao:1.42,valor:0.95,vital:0.28,descricao:'40 anos de caça; le o campo e fica com a melhor presa'})
+ makeVoxelHunter(0x8c733a,0x5e4c24,'Dona Lurdes, a Veterana',AI_COLORS[3],{nivel:'Veterana',reacao:0.6,cadencia:[2.5,3.5],precisao:1.42,valor:0.95,vital:0.28,descricao:'40 anos de caça; le o campo e fica com a melhor presa'}),
+ makeVoxelHunter(0x2e5c50,0x1d3d34,'Inês, a Fria',AI_COLORS[4],{nivel:'Veterana fria',reacao:0.85,cadencia:[3.2,4.4],precisao:1.65,valor:0.9,vital:0.38,descricao:'lenta a disparar, gelada a acertar: um tiro, uma presa'}),
+ makeVoxelHunter(0xc75146,0x8c332c,'Rui, o Nervoso',AI_COLORS[5],{nivel:'Miúdo rápido',reacao:0.28,cadencia:[1.5,2.2],precisao:0.78,valor:0.4,vital:0.06,descricao:'dispara a tudo o que mexe; gasta munições como quem respira'}),
+ makeVoxelHunter(0x54426e,0x382c4a,'Vasco, o Troféu',AI_COLORS[6],{nivel:'Caçador de troféus',reacao:0.65,cadencia:[2.8,3.8],precisao:1.25,valor:1.6,vital:0.25,trofeu:true,descricao:'ignora presa pequena; só quer o dourado, o branco e o javali'})
 ];
 ALL_AI.forEach(h=>scene.add(h));
 // Quem entra em cada modo: 1vs1=Marta, 1vs2=+Ze, 1vs3=+Tiago, 1vs4=+Lurdes
-const AI_ORDER=[ALL_AI[1],ALL_AI[2],ALL_AI[0],ALL_AI[3]];
+const AI_ORDER=[ALL_AI[1],ALL_AI[2],ALL_AI[0],ALL_AI[3],ALL_AI[4],ALL_AI[5],ALL_AI[6]]; // Marta, Ze, Tiago, Lurdes, Ines, Rui, Vasco
 
 // --- ESTADO LOCAL DO JOGO PATU'S & RANKING 5 / 3 / 1 ---
 const TOTAL_AMMO_LIMIT=40;
@@ -3944,7 +3983,7 @@ const LEAGUE_KEY='patus_local_league_v2';
 const MAP_RECORD_PREFIX='patus_map_rec_';
 
 let currentMap='pedra';
-let aiCount=3;
+let aiCount=7; // v54: sempre 8 cacadores (tu + 7 rivais), sem seletor de modo
 let activeAI=[];
 let playing=false;
 let roundPaused=false;
@@ -3967,8 +4006,30 @@ let lastShotAt=0;
 let aiAimBlockedUntil=0;
 
 let activePostId=1;
+// --- TORNEIO DE ELIMINACAO v54: 8 cacadores, 7 rondas, ultimo sai ---
+const TOURNAMENT_KEY='patus_tournament_v1';
+const TOURNAMENT_MAPS=['pedra','montebranco','penedofurado'];
+const TOURNAMENT_MAP_NAMES={pedra:'Pedra Ferida',montebranco:'Monte Branco',penedofurado:'Penedo Furado'};
+let tournament=null;          // estado guardado (pode estar em pausa no hub)
+let tournamentRoundActive=false; // true so durante uma ronda do torneio
+function tournamentMapForRound(r){return TOURNAMENT_MAPS[(r-1)%3];}
+function tournamentAliveNames(){return tournament?tournament.alive.slice():[];}
+function saveTournament(){try{if(tournament)localStorage.setItem(TOURNAMENT_KEY,JSON.stringify(tournament));else localStorage.removeItem(TOURNAMENT_KEY);}catch(_){}}
+function loadTournament(){
+ try{
+  const raw=localStorage.getItem(TOURNAMENT_KEY);
+  if(!raw)return null;
+  const t=JSON.parse(raw);
+  if(!t||!Array.isArray(t.alive)||!t.alive.length||!(t.round>=1&&t.round<=7))return null;
+  t.history=Array.isArray(t.history)?t.history:[];
+  t.eliminated=Array.isArray(t.eliminated)?t.eliminated:[];
+  return t;
+ }catch(_){return null;}
+}
+tournament=loadTournament();
 let yaw=0, pitch=0.18;
-const postOccupants={1:[],2:[],3:[],4:[],5:[]};
+const postOccupants={1:[],2:[],3:[],4:[],5:[],6:[],7:[],8:[]};
+function maxPerPost(){return currentMap==='treino'?MAX_PER_POST:1;} // 8 cacadores, 8 postos cheios
 
 function getRoundSecondsForMap(){
  if(currentMap==='penedofurado')return 120;
@@ -4477,6 +4538,7 @@ function loadGlobalLeague(){
   if(raw){
    const parsed=JSON.parse(raw);
    if(parsed && typeof parsed==='object'){
+    ['Inês, a Fria','Rui, o Nervoso','Vasco, o Troféu'].forEach(n=>{if(parsed[n]==null)parsed[n]=0;});
     const rename={'IA 1':'Tiago, o Novato','IA 2':'Marta, a Paciente','IA 3':'Zé Relâmpago','IA 4':'Dona Lurdes, a Veterana'};
     Object.keys(rename).forEach(k=>{if(parsed[k]!=null){parsed[rename[k]]=(parsed[rename[k]]||0)+parsed[k];delete parsed[k];}});
     return parsed;
@@ -4489,15 +4551,18 @@ function loadGlobalLeague(){
   'Tiago, o Novato':0,
   'Marta, a Paciente':0,
   'Zé Relâmpago':0,
-  'Dona Lurdes, a Veterana':0
+  'Dona Lurdes, a Veterana':0,
+  'Inês, a Fria':0,
+  'Rui, o Nervoso':0,
+  'Vasco, o Troféu':0
  });
 }
 
 function podiumPointsFor(rankIdx,pts){
  // ponderado pelo modo e sem pontos garantidos: perder/zero não pontua
  if(pts<=0)return 0;
- const tables={1:[2],2:[3,1],3:[5,3,1],4:[6,4,2,1]};
- const t=tables[aiCount]||tables[3];
+ const tables={7:[8,5,3,1]};
+ const t=tables[aiCount]||tables[7];
  return t[rankIdx]||0;
 }
 function awardPodiumPoints(standings){
@@ -4529,9 +4594,9 @@ function loadMapRecords(mapId){
 function saveMapRecord(mapId,pts){
  if(mapId==='treino')return [];
  const list=loadMapRecords(mapId);
- const weighted=Math.round(pts*(0.7+0.15*aiCount)); // recorde ponderado pelo modo
- list.push({name:playerDisplayName(),pts,weighted,mode:'1 vs '+aiCount});
- list.forEach(r=>{if(r.weighted==null){const m=parseInt((r.mode||'').replace(/\D/g,''))||3;r.weighted=Math.round(r.pts*(0.7+0.15*m));}});
+ const weighted=pts; // v54: sempre 8 cacadores, recorde directo
+ list.push({name:playerDisplayName(),pts,weighted,mode:'8 caçadores'});
+ list.forEach(r=>{if(r.weighted==null)r.weighted=r.pts;});
  list.sort((a,b)=>b.weighted-a.weighted);
  const top=list.slice(0,5);
  try{localStorage.setItem(MAP_RECORD_PREFIX+mapId,JSON.stringify(top));}catch(_){}
@@ -4547,9 +4612,9 @@ function getStandings(){
   rows.sort((a,b)=>b.pts-a.pts);
   return rows;
  }
- const rows=[{name:playerDisplayName(),pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo}];
- activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false,ammoLeft:ai.userData.clipAmmo+ai.userData.reserveAmmo}));
- rows.sort((a,b)=>b.pts-a.pts);
+ const rows=[{name:playerDisplayName(),pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired}];
+ activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false,ammoLeft:ai.userData.clipAmmo+ai.userData.reserveAmmo,shots:ai.userData.shotsFired||0}));
+ rows.sort((a,b)=>(b.pts-a.pts)||((a.shots||0)-(b.shots||0)));
  return rows;
 }
 
@@ -4562,10 +4627,12 @@ function renderRankingUI(){
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:#98f5c4;font-weight:800">MODO DE INICIAÇÃO · SEM RANKING</div>'+
    '<div class="rankRow me"><span>'+escapeHtml(playerDisplayName())+' · Pontos de Treino</span><b>'+playerScore+' pts</b></div>';
  }else{
-  standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">'+(online.active?'CLASSIFICAÇÃO ONLINE · 1 CONTRA 1':'CLASSIFICAÇÃO DA RONDA')+'</div>'+
+  const tTitle=tournamentRoundActive&&tournament?('🏆 TORNEIO · RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[currentMap].toUpperCase()+' · ÚLTIMO SAI'):(online.active?'CLASSIFICAÇÃO ONLINE · 1 CONTRA 1':'CLASSIFICAÇÃO DA RONDA');
+  standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">'+tTitle+'</div>'+
    rows.map((r,i)=>{
-    const badge=(!online.active&&podiumLabels[i]&&r.pts>0)?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'';
-    return '<div class="rankRow '+(r.isMe?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(r.name)+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
+    const isOut=tournament&&tournament.lastEliminated&&((r.isMe&&tournament.lastEliminated==='PLAYER')||(!r.isMe&&r.name===tournament.lastEliminated))&&tournament.phase!=='playing';
+    const badge=isOut?' <small style="color:#ff9a86;font-weight:900">✕ ELIMINADO</small>':((!online.active&&!tournamentRoundActive&&podiumLabels[i]&&r.pts>0)?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'');
+    return '<div class="rankRow '+(r.isMe?'me':'')+(isOut?' eliminated':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(r.name)+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
    }).join('');
  }
 
@@ -4590,7 +4657,6 @@ function renderRankingUI(){
 
 function updateRulesPane(){
  const pane=document.getElementById('paneRules');
- document.getElementById('modeSection').style.display=(currentMap==='treino')?'none':'block';
 
  if(currentMap==='treino'){
   pane.innerHTML=`
@@ -4606,7 +4672,7 @@ function updateRulesPane(){
    • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
    • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15)<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
-   • <b>Pódio local:</b> ponderado pelo modo (1 vs 1 vale menos que 1 vs 4) e sem pontos garantidos — zero ou perder não pontua.
+   • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
  }else if(currentMap==='penedofurado'){
   pane.innerHTML=`
@@ -4648,7 +4714,7 @@ function syncEntitiesToPosts(){
  activeAI.forEach(ai=>{
   const label=ai.userData.name;
   let foundPost=1, slot=0;
-  for(const pid of [1,2,3,4,5]){
+  for(const pid of [1,2,3,4,5,6,7,8]){
    const idxSlot=(postOccupants[pid]||[]).indexOf(label);
    if(idxSlot!==-1){foundPost=pid;slot=idxSlot;break;}
   }
@@ -4668,12 +4734,13 @@ function facingYaw(postId){
 }
 function selectPost(postId){
  if(online.active){say('ONLINE: O TEU POSTO É O '+online.myPost+' (FIXO)',1100);return;}
+ if(tournamentRoundActive){say('TORNEIO: POSTO '+activePostId+' ATRIBUÍDO · RODA NA PRÓXIMA RONDA',1300);return;}
  if(postId===activePostId){
   say('JÁ ESTÁS NO POSTO '+postId);
   return;
  }
- if(getPostCount(postId)>=MAX_PER_POST){
-  say('POSTO '+postId+' CHEIO (MÁX. 2)',1100);
+ if(getPostCount(postId)>=maxPerPost()){
+  say('POSTO '+postId+' CHEIO (MÁX. '+maxPerPost()+')',1100);
   return;
  }
  postOccupants[activePostId]=(postOccupants[activePostId]||[]).filter(x=>x!=='PLAYER');
@@ -4689,7 +4756,7 @@ function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?
 const OCCLUDERS={
  pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12}],
  montebranco:[{x:0,z:-48,r:8,h:7},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
- penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-92,z:74,r:6,h:34}]
+ penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-106,z:74,r:6,h:34}]
 };
 function segmentBlocked(ax,az,ay,bx,bz,by,o){
  const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1;
@@ -4785,6 +4852,7 @@ function stepAIHunters(dt,now){
    const d=Math.hypot(t.position.x-ai.position.x,t.position.z-ai.position.z);
    const distF=Math.max(0.5,1-(d/aiMaxRange())*0.42);
    let v=Math.pow(Math.max(1,t.userData.spec.pts||1),0.55+0.45*(prof.valor??0.6))*distF*moveFactor(t);
+   if(prof.trofeu)v*=(t.userData.spec.pts>=30?1.5:0.12); // so trofeu: dourado/branco/javali/veado
    if(currentMap==='penedofurado'&&(t.userData.hp??100)<=50)v*=1.8; // acabar a ferida
    if(activeAI.some(o=>o!==ai&&o.userData.currentTarget===t))v*=0.55; // nao duplicar mira
    return v;
@@ -4828,6 +4896,10 @@ function stepAIHunters(dt,now){
 
   // Reacao humana: alvo novo so pode ser abatido apos o tempo de reacao do perfil
   const reacted=!ai.userData.currentTarget||now-(ai.userData.targetSince||0)>=(prof.reacao??0.6)*1000;
+  // Vasco espera pelo trofeu: nao gasta tiro em presa pequena com tempo de sobra
+  if(prof.trofeu&&ai.userData.currentTarget&&ai.userData.currentTarget.userData.spec.pts<30&&timeLeft>18&&!((ai.userData.currentTarget.userData.hp??100)<=50)){
+   ai.userData.shotTimer=Math.max(ai.userData.shotTimer,0.45);
+  }
   if(!aiJammed && !ai.userData.reloading && !aiOutOfAmmo && ai.userData.shotTimer<=0 && reacted){
    const hasShot=ai.userData.currentTarget && validTargets.includes(ai.userData.currentTarget);
    if(!hasShot){
@@ -4884,8 +4956,8 @@ function stepAIHunters(dt,now){
 
   if(ai.userData.aimTimer<=0){
    ai.userData.aimTimer=5+Math.random()*6;
-   if(Math.random()<0.42){
-    const candidates=[1,2,3,4,5].filter(pid=>pid!==ai.userData.postId && getPostCount(pid)<MAX_PER_POST);
+   if(!tournamentRoundActive&&Math.random()<0.42){
+    const candidates=[1,2,3,4,5,6,7,8].filter(pid=>pid!==ai.userData.postId && getPostCount(pid)<maxPerPost());
     if(candidates.length){
      const nextPost=candidates[Math.floor(Math.random()*candidates.length)];
      postOccupants[ai.userData.postId]=(postOccupants[ai.userData.postId]||[]).filter(x=>x!==ai.userData.name);
@@ -4915,7 +4987,7 @@ function renderPostsUI(){
   document.getElementById('extraStatVal').textContent='TREINO';
  }else if(currentMap==='pedra'){
   document.getElementById('extraStatLbl').textContent='CAÇAD.';
-  document.getElementById('extraStatVal').textContent=totalActive+'/5';
+  document.getElementById('extraStatVal').textContent=totalActive+'/8';
  }else if(currentMap==='penedofurado'){
   document.getElementById('extraStatLbl').textContent='SERRA';
   document.getElementById('extraStatVal').textContent=(targets.length+penedoPoolLeft)+'/'+PENEDO_TOTAL;
@@ -4928,11 +5000,12 @@ function renderPostsUI(){
   const pid=Number(btn.dataset.post);
   const cnt=getPostCount(pid);
   btn.classList.toggle('active',pid===activePostId);
-  btn.classList.toggle('full',cnt>=MAX_PER_POST && pid!==activePostId);
-  btn.title='Posto '+pid+' ('+cnt+'/'+MAX_PER_POST+' caçadores)';
+  btn.classList.toggle('full',cnt>=maxPerPost() && pid!==activePostId);
+  btn.title='Posto '+pid+' ('+cnt+'/'+maxPerPost()+' caçadores)';
  });
  const curCnt=getPostCount(activePostId);
- postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+MAX_PER_POST+' caçadores aqui';
+ postsInfo.textContent='Posto '+activePostId+' · '+curCnt+'/'+maxPerPost()+' caçadores aqui';
+ const pt=document.getElementById('postsTitle');if(pt)pt.textContent=tournamentRoundActive?'POSTOS DO TORNEIO (1/POSTO)':'POSTOS (1 CAÇADOR/POSTO)';
 }
 
 function updateHUD(){
@@ -4946,17 +5019,17 @@ function updateHUD(){
   document.getElementById('ammo').textContent=clipAmmo+'/∞';
  }else if(currentMap==='pedra'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PEDRA FERIDA";
-  document.getElementById('hudModeSub').textContent=online.active?('ONLINE 1 VS 1 · SALA '+online.code+' · POSTO '+online.myPost):('MODO 1 VS '+aiCount+' · RONDA 90S');
+  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):online.active?('ONLINE 1 VS 1 · SALA '+online.code+' · POSTO '+online.myPost):('8 CAÇADORES · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }else if(currentMap==='penedofurado'){
   document.getElementById('hudReserveTitle').textContent="PATU'S · PENEDO FURADO";
-  document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 120S';
+  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):('8 CAÇADORES · RONDA 120S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }else{
   document.getElementById('hudReserveTitle').textContent="PATU'S · MONTE BRANCO";
-  document.getElementById('hudModeSub').textContent='MODO 1 VS '+aiCount+' · RONDA 90S';
+  document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('🏆 TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):('8 CAÇADORES · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
  }
@@ -5081,7 +5154,7 @@ document.getElementById('menuBtn').onclick=()=>{
  renderRankingUI();
  document.getElementById('ovTitle').textContent=roundPaused?'RONDA EM PAUSA':"PATU'S";
  document.getElementById('ovTag').textContent=roundPaused?'A ronda ficou guardada neste ecrã. Continua ou termina.':'CRIADO POR KLAUS ALVES · ESCOLHE A RESERVA';
- document.getElementById('play').textContent=roundPaused?'CONTINUAR A RONDA':(currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')');
+ document.getElementById('play').textContent=roundPaused?'CONTINUAR A RONDA':(currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES');
  document.getElementById('endRound').style.display=roundPaused?'block':'none';
  overlay.style.display='flex';
 };
@@ -5098,6 +5171,7 @@ document.getElementById('endRound').onclick=()=>{
 
 document.querySelectorAll('.reserveCard').forEach(card=>{
  card.onclick=()=>{
+  if(tournamentRoundActive){tournamentRoundActive=false;if(tournament){tournament.phase='ready';saveTournament();renderTournamentUI();}}
   if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
   roundPaused=false;countdownPending=false;if(cdTimer){clearInterval(cdTimer);cdTimer=null;}document.getElementById('countdown').style.display='none';document.getElementById('endRound').style.display='none';
   currentMap=card.dataset.map;
@@ -5108,23 +5182,13 @@ document.querySelectorAll('.reserveCard').forEach(card=>{
   worldMonteBranco.visible=(currentMap==='montebranco');
   worldPenedoFurado.visible=(currentMap==='penedofurado');
   applyMapAtmosphere();
-  document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA (1 VS '+aiCount+')';
+  document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES';
   updateRulesPane();
   renderRankingUI();
   updateHUD();
  };
 });
 
-document.querySelectorAll('.modeBtn').forEach(btn=>{
- btn.onclick=()=>{
-  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
-  roundPaused=false;countdownPending=false;if(cdTimer){clearInterval(cdTimer);cdTimer=null;}document.getElementById('countdown').style.display='none';document.getElementById('endRound').style.display='none';
-  aiCount=Number(btn.dataset.ai);
-  document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('active',b===btn));
-  document.getElementById('play').textContent='ENTRAR NA CAÇADA (1 VS '+aiCount+')';
-  updateHUD();
- };
-});
 
 document.querySelectorAll('.tabBtn').forEach(btn=>{
  btn.onclick=()=>{
@@ -5173,6 +5237,130 @@ document.getElementById('playerNameInput').addEventListener('change',autoSavePla
 document.getElementById('playerNameInput').addEventListener('blur',autoSavePlayerName);
 refreshPlayerProfileUI();
 
+
+// ---------- TORNEIO DE ELIMINACAO: UI + fluxo ----------
+function tournamentDisplayName(id){return id==='PLAYER'?playerDisplayName():id;}
+function setMapUI(map){
+ currentMap=map;setZoomState(false);
+ document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c.dataset.map===map));
+ worldTreino.visible=(map==='treino');worldPedra.visible=(map==='pedra');
+ worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');
+ applyMapAtmosphere();
+ document.getElementById('play').textContent=map==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES';
+ updateRulesPane();renderRankingUI();updateHUD();
+}
+function renderTournamentUI(){
+ const board=document.getElementById('tournamentBoard');
+ const main=document.getElementById('tournamentMainBtn');
+ const btnNew=document.getElementById('tournamentNewBtn');
+ const btnSim=document.getElementById('tournamentSimBtn');
+ const btnLeave=document.getElementById('tournamentLeaveBtn');
+ if(!board||!main)return;
+ if(!tournament){
+  board.innerHTML='';main.textContent='TORNEIO — 8 CAÇADORES, ÚLTIMO SAI';
+  btnNew.style.display='none';btnSim.style.display='none';btnLeave.style.display='none';return;
+ }
+ const playerAlive=tournament.alive.includes('PLAYER');
+ if(tournament.phase==='finished'){
+  board.innerHTML='<div class="rankRow winner"><span>🏆 <b>VENCEDOR</b> '+escapeHtml(tournamentDisplayName(tournament.winner))+'</span><b>7 rondas</b></div>'+
+   tournament.eliminated.slice().reverse().map((e,i)=>'<div class="rankRow eliminated"><span>'+(i+2)+'.º '+escapeHtml(tournamentDisplayName(e.id))+'</span><small>saiu na ronda '+e.round+' · '+TOURNAMENT_MAP_NAMES[e.map]+'</small></div>').join('');
+  main.textContent='NOVO TORNEIO — 8 CAÇADORES, ÚLTIMO SAI';
+  btnNew.style.display='none';btnSim.style.display='none';btnLeave.style.display='block';
+  btnLeave.textContent='FECHAR ESTE TORNEIO';return;
+ }
+ const map=tournamentMapForRound(tournament.round);
+ board.innerHTML='<div class="tRound">RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[map].toUpperCase()+' · '+tournament.alive.length+' CAÇADORES VIVOS</div>'+
+  tournament.alive.map(id=>'<div class="rankRow '+(id==='PLAYER'?'me':'')+'"><span>'+escapeHtml(tournamentDisplayName(id))+'</span><b>EM JOGO</b></div>').join('')+
+  tournament.eliminated.map(e=>'<div class="rankRow eliminated"><span>✕ '+escapeHtml(tournamentDisplayName(e.id))+'</span><small>saiu na ronda '+e.round+' · '+TOURNAMENT_MAP_NAMES[e.map]+'</small></div>').join('');
+ main.textContent=playerAlive?('CONTINUAR TORNEIO · RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[map].toUpperCase()):'FOSTE ELIMINADO — SIMULA OU SAI';
+ btnNew.style.display='block';btnLeave.style.display='block';btnLeave.textContent='SAIR DO TORNEIO';
+ btnSim.style.display=playerAlive?'none':'block';
+}
+function beginTournamentRound(){
+ if(!tournament||tournament.phase==='finished')return;
+ if(!tournament.alive.includes('PLAYER')){simulateTournamentRest();return;}
+ autoSavePlayerName();
+ if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
+ ensureAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+ if(cdTimer)return;
+ roundPaused=false;countdownPending=false;
+ document.getElementById('endRound').style.display='none';
+ tournament.phase='playing';tournament.lastEliminated=null;
+ tournamentRoundActive=true;saveTournament();renderTournamentUI();
+ setMapUI(tournamentMapForRound(tournament.round));
+ resetRound();
+ overlay.style.display='none';
+ startCountdown(3);
+ say('🏆 TORNEIO · RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[currentMap].toUpperCase()+' · ÚLTIMO SAI',2200);
+}
+function newTournament(){
+ tournament={round:1,phase:'ready',alive:['PLAYER'].concat(AI_ORDER.map(a=>a.userData.name)),
+  eliminated:[],history:[],winner:null,lastEliminated:null,lastStandings:null};
+ saveTournament();renderTournamentUI();beginTournamentRound();
+}
+function handleTournamentRoundEnd(standings){
+ const playedRound=tournament.round,map=currentMap;
+ const last=standings[standings.length-1];
+ const elimId=last.isMe?'PLAYER':last.name;
+ tournament.history.push({round:playedRound,map,eliminated:elimId,
+  standings:standings.map(r=>({id:r.isMe?'PLAYER':r.name,pts:r.pts,shots:r.shots||0}))});
+ tournament.eliminated.push({id:elimId,round:playedRound,map,pts:last.pts});
+ tournament.alive=tournament.alive.filter(id=>id!==elimId);
+ tournament.lastEliminated=elimId;
+ tournament.lastStandings=standings.map(r=>({id:r.isMe?'PLAYER':r.name,pts:r.pts,shots:r.shots||0}));
+ tournamentRoundActive=false;
+ if(tournament.alive.length<=1){
+  tournament.phase='finished';tournament.winner=tournament.alive[0]||elimId;
+ }else{
+  tournament.round=playedRound+1;tournament.phase='ready';
+ }
+ saveTournament();renderTournamentUI();
+ return elimId;
+}
+function simulateTournamentRest(){
+ if(!tournament||tournament.phase==='finished')return;
+ while(tournament.alive.length>1&&tournament.round<=7){
+  const map=tournamentMapForRound(tournament.round);
+  const rows=tournament.alive.map(id=>{
+   const ai=ALL_AI.find(a=>a.userData.name===id);
+   const prof=ai?ai.userData.profile:{precisao:1,cadencia:[2.6,3.4]};
+   const cadMid=(prof.cadencia[0]+prof.cadencia[1])/2;
+   const skill=Math.pow(prof.precisao||1,0.75)*Math.pow(3/cadMid,0.35);
+   const noise=0.55+Math.random()*0.9;
+   return {id,pts:Math.round(150*skill*noise),shots:Math.round(14+Math.random()*20)};
+  }).sort((a,b)=>(b.pts-a.pts)||(a.shots-b.shots));
+  const last=rows[rows.length-1];
+  tournament.history.push({round:tournament.round,map,eliminated:last.id,standings:rows,simulated:true});
+  tournament.eliminated.push({id:last.id,round:tournament.round,map,pts:last.pts});
+  tournament.alive=tournament.alive.filter(id=>id!==last.id);
+  tournament.lastEliminated=last.id;tournament.lastStandings=rows;
+  tournament.round++;
+ }
+ tournament.phase='finished';tournament.winner=tournament.alive[0];
+ tournamentRoundActive=false;saveTournament();renderTournamentUI();renderRankingUI();
+ document.getElementById('ovTitle').textContent='🏆 VENCEDOR DO TORNEIO';
+ document.getElementById('ovTag').textContent=tournamentDisplayName(tournament.winner).toUpperCase()+' VENCEU O TORNEIO DE ELIMINAÇÃO';
+ document.getElementById('play').textContent='NOVO TORNEIO';
+ overlay.style.display='flex';
+ overlay.querySelector('.card').scrollTop=0;
+}
+document.getElementById('tournamentMainBtn').onclick=()=>{
+ if(!tournament||tournament.phase==='finished')newTournament();
+ else beginTournamentRound();
+};
+document.getElementById('tournamentNewBtn').onclick=()=>{
+ if(confirm('Começar um torneio novo? O torneio atual é apagado.'))newTournament();
+};
+document.getElementById('tournamentSimBtn').onclick=simulateTournamentRest;
+document.getElementById('tournamentLeaveBtn').onclick=()=>{
+ if(tournament&&tournament.phase!=='finished'&&!confirm('Sair do torneio? O progresso guardado é apagado.'))return;
+ tournament=null;tournamentRoundActive=false;saveTournament();renderTournamentUI();
+ document.getElementById('ovTitle').textContent="PATU'S";
+ document.getElementById('ovTag').textContent='CRIADO POR KLAUS ALVES';
+ document.getElementById('play').textContent=currentMap==='treino'?'ENTRAR NO TREINO LIVRE':'ENTRAR NA CAÇADA · 8 CAÇADORES';
+};
+renderTournamentUI();
+
 function finishRound(reasonLabel='FIM DA RONDA'){
  if(online.active){
   if(online.finished)return;
@@ -5207,19 +5395,38 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  clearTimeout(reloadTimer);
 
  const standings=getStandings();
+ const myRank=standings.findIndex(r=>r.isMe)+1;
+ const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
+ document.querySelector('.tabBtn[data-tab="rank"]').click();
+ if(tournamentRoundActive&&tournament){
+  const playedRound=tournament.round;
+  const elimId=handleTournamentRoundEnd(standings);
+  renderRankingUI();
+  if(tournament.phase==='finished'){
+   document.getElementById('ovTitle').textContent='🏆 VENCEDOR DO TORNEIO';
+   document.getElementById('ovTag').textContent=tournamentDisplayName(tournament.winner).toUpperCase()+' VENCEU · '+tournamentDisplayName(elimId).toUpperCase()+' SAIU NA FINAL';
+   document.getElementById('play').textContent='NOVO TORNEIO';
+  }else if(elimId==='PLAYER'){
+   document.getElementById('ovTitle').textContent='✕ FOSTE ELIMINADO';
+   document.getElementById('ovTag').textContent='ÚLTIMO NA RONDA '+playedRound+'/7 · '+playerScore+' PTS · RESTAM '+tournament.alive.length+' CAÇADORES';
+   document.getElementById('play').textContent='SIMULAR O RESTO DO TORNEIO';
+  }else{
+   document.getElementById('ovTitle').textContent='RONDA '+playedRound+'/7 TERMINADA';
+   document.getElementById('ovTag').textContent=myRank+'.º LUGAR · '+playerScore+' PTS · ✕ '+tournamentDisplayName(elimId).toUpperCase()+' ELIMINADO · RESTAM '+tournament.alive.length;
+   document.getElementById('play').textContent='RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[tournamentMapForRound(tournament.round)].toUpperCase()+' — ENTRAR';
+  }
+  overlay.style.display='flex';
+  overlay.querySelector('.card').scrollTop=0;
+  return;
+ }
  awardPodiumPoints(standings);
  saveMapRecord(currentMap,playerScore);
  renderRankingUI();
-
- const myRank=standings.findIndex(r=>r.isMe)+1;
  const podVal=podiumPointsFor(myRank-1,playerScore);
  const podBonus=podVal?('+'+podVal+(podVal===1?' PT LOCAL':' PTS LOCAIS')):'0 PTS LOCAIS';
-
- document.querySelector('.tabBtn[data-tab="rank"]').click();
  document.getElementById('ovTitle').textContent=reasonLabel;
- const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
  document.getElementById('ovTag').textContent=myRank+'.º LUGAR ('+podBonus+') · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak;
- document.getElementById('play').textContent='NOVA CAÇADA';
+ document.getElementById('play').textContent='NOVA CAÇADA · 8 CAÇADORES';
  overlay.style.display='flex';
 }
 
@@ -5402,7 +5609,7 @@ renderer.domElement.addEventListener('pointercancel',()=>{dragging=false;});
 
 addEventListener('keydown',e=>{
  if(!playing)return;
- if(['1','2','3','4','5'].includes(e.key))selectPost(Number(e.key));
+ if(['1','2','3','4','5','6','7','8'].includes(e.key))selectPost(Number(e.key));
  if(e.key.toLowerCase()==='r')startReload();
  if(e.key.toLowerCase()==='z' && currentMap==='penedofurado')setZoomState(!zoomed);
  if(e.code==='Space')shoot();
@@ -5449,7 +5656,9 @@ function resetRound(){
  }
 
  const isCompetitive=(currentMap!=='treino');
- activeAI=(isCompetitive&&!online.active)?AI_ORDER.slice(0,aiCount):[];
+ activeAI=(isCompetitive&&!online.active)
+  ?(tournamentRoundActive&&tournament?AI_ORDER.filter(a=>tournament.alive.includes(a.userData.name)):AI_ORDER.slice())
+  :[];
  ALL_AI.forEach((h)=>{
   const active=isCompetitive && !online.active && activeAI.includes(h);
   h.visible=active;
@@ -5468,20 +5677,25 @@ function resetRound(){
   h.userData.reloadEnd=0;
  });
 
- for(const k of [1,2,3,4,5])postOccupants[k]=[];
+ for(const k of [1,2,3,4,5,6,7,8])postOccupants[k]=[];
  if(online.active){
   postOccupants[online.myPost].push('PLAYER');
   postOccupants[online.oppPost].push(online.opponentName||'Adversário');
+  activePostId=online.myPost;
+ }else if(tournamentRoundActive&&tournament){
+  // postos sempre cheios ao arranque (8) e a rodar: cada cacador
+  // avanca um posto por ronda; 1 por posto, sem trocas durante a ronda
+  tournament.alive.forEach((id,idx)=>{
+   const pid=((idx+(tournament.round-1))%8)+1;
+   postOccupants[pid].push(id);
+   if(id==='PLAYER')activePostId=pid;
+  });
  }else{
   postOccupants[1].push('PLAYER');
+  activePostId=1;
+  const shuffled=activeAI.slice().sort(()=>Math.random()-0.5);
+  shuffled.forEach((ai,i)=>{postOccupants[i+2].push(ai.userData.name);});
  }
- activeAI.forEach((ai,i)=>{
-  const pid=(i%4)+2;
-  if(getPostCount(pid)<MAX_PER_POST)postOccupants[pid].push(ai.userData.name);
-  else postOccupants[5].push(ai.userData.name);
- });
-
- activePostId=online.active?online.myPost:1;
  yaw=targetYaw=facingYaw(activePostId);
  pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:0.02;
  shotsFired=0;shotsHit=0;streak=0;bestStreak=0;updateCombo();
@@ -5505,6 +5719,11 @@ function startCountdown(fromN){
 }
 document.getElementById('play').onclick=()=>{
  autoSavePlayerName();
+ if(!roundPaused&&tournament&&!tournamentRoundActive&&document.getElementById('play').textContent.match(/TORNEIO|RONDA \d\/7/)){
+  if(tournament.phase==='finished')newTournament();
+  else beginTournamentRound();
+  return;
+ }
  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
  ensureAudio();
  if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
