@@ -2662,16 +2662,18 @@ monteHouse.position.set(0,0,-48);
 }
 worldMonteBranco.add(monteHouse);
 
-// Trator parado no terreiro (v61, pedido do Claudio): elemento
-// decorativo low-poly a este da casa (x=11.8, z=-47.6), a norte de
-// todas as covas (z>=-20) e de todos os postos (z>=-40) — nenhuma
-// linha posto->cova o cruza, nao tapa mira nem covas. Escala real:
-// ~4,1 m de comprimento, rodas traseiras de 1,56 m de diametro.
-const MONTE_TRACTOR={x:11.8,z:-47.6,r:2.7};
+// Trator parado no terreiro (v61/v62): a v61 punha-o a este da casa,
+// a 83-96 m dos postos do sul e fora do rumo inicial — o Claudio nao
+// o viu. v62: terreiro a sudoeste da casa (x=-18, z=-28), escala de
+// trator grande (x1,3), dentro/near do rumo inicial dos postos
+// 1/4/5/7/8 e a >=5 m de qualquer linha posto->cova: visivel sem
+// tapar covas nem mira.
+const MONTE_TRACTOR={x:-18,z:-28,r:3.4};
 {
  const tractor=new THREE.Group();
  tractor.position.set(MONTE_TRACTOR.x,0,MONTE_TRACTOR.z);
- tractor.rotation.y=-0.42; // frente para sudeste, vista de 3/4 dos postos
+ tractor.rotation.y=0.85; // frente para sudeste/campo, vista de 3/4 dos postos do sul e este
+ tractor.scale.setScalar(1.3); // trator grande: le-se ao longe no terreiro
  const tRed=new THREE.MeshStandardMaterial({color:0xa62b1f,roughness:.62,flatShading:true});
  const tRedDark=new THREE.MeshStandardMaterial({color:0x7e1f16,roughness:.68,flatShading:true});
  const tCream=new THREE.MeshStandardMaterial({color:0xe8dcc0,roughness:.7,flatShading:true});
@@ -2954,7 +2956,7 @@ const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
   const nearHouse=Math.hypot(pt.x,pt.z+48)<13;
   const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<7.5);
   const nearHay=HAY_BALES.some(([hx,hz])=>Math.hypot(hx-pt.x,hz-pt.z)<5.5);
-  const nearTractor=Math.hypot(MONTE_TRACTOR.x-pt.x,MONTE_TRACTOR.z-pt.z)<6;
+  const nearTractor=Math.hypot(MONTE_TRACTOR.x-pt.x,MONTE_TRACTOR.z-pt.z)<9;
   if(nearPost||nearHouse||nearBurrow||nearHay||nearTractor)return;
   batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
   batchMonte.addTree(pt.x,pt.z,0.95+rngM()*0.85,i+7,1); // sobreiro/oliveira
@@ -2962,7 +2964,7 @@ const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
  for(let i=0;i<460;i++){
   const x=-58+rngM()*116, z=-44+rngM()*92;
   if(BURROWS.some(b=>Math.hypot(b.x-x,b.z-z)<2.8))continue;
-  if(Math.hypot(MONTE_TRACTOR.x-x,MONTE_TRACTOR.z-z)<3.2)continue;
+  if(Math.hypot(MONTE_TRACTOR.x-x,MONTE_TRACTOR.z-z)<4.6)continue;
   if(MONTE_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<6))continue;
   batchMonte.setGroundY(monteTerrainHeight(x,z));
   batchMonte.addTuft(x,z,Math.floor(rngM()*4),true); // tufos agrupados naturais
@@ -2971,7 +2973,7 @@ const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
   const nearPost=MONTE_POSTS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<9);
   const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<4.5);
   const nearHouse=Math.hypot(pt.x,pt.z+48)<11;
-  const nearTractor=Math.hypot(MONTE_TRACTOR.x-pt.x,MONTE_TRACTOR.z-pt.z)<4;
+  const nearTractor=Math.hypot(MONTE_TRACTOR.x-pt.x,MONTE_TRACTOR.z-pt.z)<6;
   if(nearPost||nearBurrow||nearHouse||nearTractor)return;
   batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
   batchMonte.addBush(pt.x,pt.z,0.6+rngM()*0.95,i+3);
@@ -5884,12 +5886,14 @@ function syncEntitiesToPosts(){
   });
  }
  const pDef=defs.find(p=>p.id===activePostId)||defs[0];
- const mySlot=(postOccupants[activePostId]||[]).indexOf('PLAYER');
- const offsetX=(currentMap==='treino'&&trainingMode==='clay')?0:(mySlot<=0?-0.85:0.85);
- camera.position.set(pDef.pos.x+offsetX,pDef.pos.y,pDef.pos.z+0.4);
- // corpo do jogador ao lado da camara (distinto, sem tapar a mira central)
- PLAYER_HUNTER.visible=currentMap!=='treino';
- PLAYER_HUNTER.position.set(pDef.pos.x-offsetX*1.45,((currentMap==='penedofurado'||currentMap==='pedra')?pDef.pos.y-2.2:0)+0.24,pDef.pos.z+0.15);
+ // v62 primeira pessoa limpa: camara centrada no posto e corpo do
+ // jogador FORA da vista (fotos do Claudio: cabeca/tronco gigantes a
+ // tapar metade do ecra). So a arma em primeiro plano (gunView, canto
+ // inferior) representa o jogador; o corpo completo fica para os
+ // rivais nos outros postos, a escala normal.
+ camera.position.set(pDef.pos.x,pDef.pos.y,pDef.pos.z);
+ PLAYER_HUNTER.visible=false;
+ PLAYER_HUNTER.position.set(pDef.pos.x,((currentMap==='penedofurado'||currentMap==='pedra')?pDef.pos.y-2.2:0)+0.24,pDef.pos.z);
  PLAYER_HUNTER.rotation.y=facingYaw(activePostId)+Math.PI;
  setHunterPose(PLAYER_HUNTER,pose);
 
@@ -5911,7 +5915,7 @@ function syncEntitiesToPosts(){
 }
 function facingYaw(postId){
  const pd=postDefs().find(p=>p.id===postId)||postDefs()[0];
- const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?(trainingMode==='clay'?[SKEET_CENTER.x,SKEET_CENTER.z]:[0,-24]):currentMap==='penedofurado'?[0,-104]:[0,2];
+ const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?(trainingMode==='clay'?[SKEET_CENTER.x,SKEET_CENTER.z]:[0,-24]):currentMap==='penedofurado'?[0,-104]:[2,-2] // Monte: centro do campo de covas;
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
 function selectPost(postId){
@@ -5958,7 +5962,7 @@ function selectPost(postId){
 function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:242;} // Penedo v51: vale longe, mira telescopica
 const OCCLUDERS={
  pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12}],
- montebranco:[{x:0,z:-48,r:8,h:7},{x:11.8,z:-47.6,r:2.7,h:2.7},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
+ montebranco:[{x:0,z:-48,r:8,h:7},{x:-18,z:-28,r:3.4,h:3.5},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
  penedofurado:[{x:-126,z:-172,r:15,h:26},{x:-106,z:74,r:6,h:34}]
 };
 function segmentBlocked(ax,az,ay,bx,bz,by,o){
