@@ -2179,15 +2179,15 @@ const impactParticles=[];
 const eyeMat=new THREE.MeshStandardMaterial({color:0x090c0a,roughness:.25});
 
 const DUCK_TYPES={
- comum:{kind:'duck',sub:'comum',label:'PATO COMUM',pts:10,body:0x7d5630,bodyDark:0x593c20,head:0x326b49,collar:0xc9ae79,wing:0x6b4928,bill:0xe8a838,w:42},
- real:{kind:'duck',sub:'real',label:'PATO-REAL',pts:20,body:0x6e4b28,bodyDark:0x4f341a,head:0x137050,collar:0xf6f9f7,wing:0x276385,bill:0xf2ba44,w:23},
- dourado:{kind:'duck',sub:'dourado',label:'PATO DOURADO',pts:35,body:0xc98a22,bodyDark:0x9c6514,head:0x8f5314,collar:0xfff0b8,wing:0xe8b438,bill:0xffcf54,w:10},
- neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:15,body:0x39444a,bodyDark:0x262e33,head:0x222a30,collar:0x9bb0bd,wing:0x4b5b66,bill:0xaec2ce,jamsOthers:true,w:8}
+ comum:{kind:'duck',sub:'comum',label:'PATO COMUM',pts:10,body:0x8a6238,bodyDark:0x654321,head:0x74522f,collar:0xb98d55,breast:0x9c7444,wing:0x6f4e2c,speculum:0x31597e,bill:0xd98a3a,w:42},
+ real:{kind:'duck',sub:'real',label:'PATO-REAL',pts:20,body:0x97907f,bodyDark:0x4c4438,head:0x0f7a4d,collar:0xf7f9f7,breast:0x74391f,wing:0x6b5a44,speculum:0x1f6f9f,bill:0xf2ba44,w:23},
+ dourado:{kind:'duck',sub:'dourado',label:'PATO DOURADO',pts:35,body:0xc98a22,bodyDark:0x9c6514,head:0x8f5314,collar:0xfff0b8,breast:0xe0a52e,wing:0xe8b438,speculum:0xfff0b8,bill:0xffcf54,w:10},
+ neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:15,body:0x39444a,bodyDark:0x262e33,head:0x222a30,collar:0x9bb0bd,breast:0x55636c,wing:0x4b5b66,speculum:0x9bb0bd,bill:0xaec2ce,jamsOthers:true,w:8}
 };
 const FORBIDDEN_TYPES={
- pombo:{kind:'forbidden',sub:'pombo',label:'POMBO (PROIBIDO!)',pts:-15,body:0x7c858e,belly:0xa7b0b8,wing:0x586169,accent:0xc44337,w:8},
- cegonha:{kind:'forbidden',sub:'cegonha',label:'CEGONHA (PROIBIDO!)',pts:-30,body:0xf4f6f5,belly:0xffffff,wing:0x1d2124,accent:0xd94b2b,w:5},
- coruja:{kind:'forbidden',sub:'coruja',label:'CORUJA (PROIBIDO!)',pts:-25,body:0x8c6d4a,belly:0xe3d2b6,wing:0x694f33,accent:0xf5b82e,w:4}
+ pombo:{kind:'forbidden',sub:'pombo',label:'POMBO (PROIBIDO!)',pts:-15,body:0x7c858e,belly:0xa7b0b8,wing:0x586169,accent:0x8e4a52,neck:0x3f7d6b,head:0x5d6a75,w:8},
+ cegonha:{kind:'forbidden',sub:'cegonha',label:'CEGONHA (PROIBIDO!)',pts:-30,body:0xf4f6f5,belly:0xffffff,wing:0x1d2124,accent:0xd94b2b,neck:0xf4f6f5,head:0xf4f6f5,w:5},
+ coruja:{kind:'forbidden',sub:'coruja',label:'CORUJA (PROIBIDO!)',pts:-25,body:0x8c6d4a,belly:0xe3d2b6,wing:0x694f33,accent:0xf5b82e,neck:0x8c6d4a,head:0x7a5c3d,face:0xe8d9bd,w:4}
 };
 const MAX_FORBIDDEN_SKY=3;
 
@@ -2216,52 +2216,92 @@ const BIRD_MAT_CACHE={};
 function birdMats(spec){
  const k=spec.kind+':'+spec.sub;
  if(!BIRD_MAT_CACHE[k]){
-  const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
   BIRD_MAT_CACHE[k]=spec.kind==='duck'
-   ?{bodyM:M(spec.body,.8),darkM:M(spec.bodyDark,.84),headM:M(spec.head,.5),collarM:M(spec.collar,.62),wingM:M(spec.wing,.68),billM:M(spec.bill,.5)}
-   :{bodyM:M(spec.body,.8),bellyM:M(spec.belly,.8),wingM:M(spec.wing,.82),accM:M(spec.accent,.5)};
+   ?{bodyM:M(spec.body,.85),darkM:M(spec.bodyDark,.88),headM:M(spec.head,.55),collarM:M(spec.collar,.65),breastM:M(spec.breast||spec.body,.8),wingM:M(spec.wing,.75),specM:M(spec.speculum||spec.wing,.45),billM:M(spec.bill,.5)}
+   :{bodyM:M(spec.body,.85),bellyM:M(spec.belly,.85),wingM:M(spec.wing,.85),accM:M(spec.accent,.5),neckM:M(spec.neck||spec.body,.6),headM:M(spec.head||spec.body,.7),faceM:M(spec.face||spec.belly,.85)};
  }
  return BIRD_MAT_CACHE[k];
 }
+// Geometrias partilhadas dos patos low-poly facetados (sem caixas)
+const BIRD_GEO={
+ ico:new THREE.IcosahedronGeometry(0.5,0),
+ ico1:new THREE.IcosahedronGeometry(0.5,1),
+ cone:new THREE.ConeGeometry(0.5,1,6),
+ cyl:new THREE.CylinderGeometry(0.34,0.5,1,6)
+};
+function addFacet(parent,geo,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+ const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);
+ m.castShadow=true;m.receiveShadow=true;
+ parent.add(m);return m;
+}
 function buildBirdMesh(spec){
  const g=new THREE.Group();
- if(spec.kind==='duck'){
-  const {bodyM,darkM,headM,collarM,wingM,billM}=birdMats(spec);
-
-  addVoxel(g,0,0,0,1.18,0.52,0.74,bodyM);
-  addVoxel(g,-0.12,0.24,0,0.88,0.15,0.56,darkM);
-  addVoxel(g,0.5,-0.04,0,0.38,0.48,0.66,collarM);
-  addVoxel(g,-0.7,0.1,0,0.34,0.22,0.48,darkM);
-  addVoxel(g,0.48,0.38,0,0.3,0.28,0.42,headM);
-  addVoxel(g,0.62,0.64,0,0.46,0.42,0.46,headM);
-  addVoxel(g,1.0,0.58,0,0.38,0.15,0.26,billM);
-  addVoxel(g,0.74,0.7,0.24,0.08,0.08,0.04,eyeMat);
-  addVoxel(g,0.74,0.7,-0.24,0.08,0.08,0.04,eyeMat);
-
-  const wingL=new THREE.Group();wingL.position.set(0.06,0.22,0.38);
-  addVoxel(wingL,-0.08,0,0.34,0.66,0.12,0.66,wingM);
-  g.add(wingL);
-  const wingR=new THREE.Group();wingR.position.set(0.06,0.22,-0.38);
-  addVoxel(wingR,-0.08,0,-0.34,0.66,0.12,0.66,wingM);
-  g.add(wingR);
+ const isDuck=spec.kind==='duck';
+ const mats=birdMats(spec);
+ const stork=spec.sub==='cegonha', owl=spec.sub==='coruja', pigeon=spec.sub==='pombo';
+ // Asa facetada articulada: parte interna + externa varrida p/ trás + penas da ponta.
+ // O grupo roda em rotation.x (flap/glide como antes); envergadura ~2.2, como a antiga.
+ function makeWing(side,mainM,tipM,patchM,lenF,chordF){
+  const w=new THREE.Group();w.position.set(0.04,0.24,side*0.30);
+  addFacet(w,BIRD_GEO.ico,mainM,-0.02,0,side*0.24*lenF,0.74*chordF,0.15,0.56*lenF,0,-side*0.10,0);
+  addFacet(w,BIRD_GEO.ico,tipM,-0.20,0.01,side*0.62*lenF,0.60*chordF,0.11,0.52*lenF,0,-side*0.34,0);
+  if(patchM)addFacet(w,BIRD_GEO.ico,patchM,-0.10,0.075,side*0.34*lenF,0.34*chordF,0.07,0.30*lenF,0,-side*0.16,0);
+  addFacet(w,BIRD_GEO.cone,tipM,-0.34,0,side*0.86*lenF,0.30*chordF,0.38*lenF,0.10,side*1.35,0,0.35);
+  g.add(w);return w;
+ }
+ if(isDuck){
+  const {bodyM,darkM,headM,collarM,breastM,wingM,specM,billM}=mats;
+  // corpo oval facetado + dorso escuro + peito
+  addFacet(g,BIRD_GEO.ico,bodyM,-0.04,0,0,1.28,0.60,0.80);
+  addFacet(g,BIRD_GEO.ico,darkM,-0.16,0.20,0,0.96,0.34,0.62);
+  addFacet(g,BIRD_GEO.ico,breastM,0.40,-0.08,0,0.58,0.54,0.66);
+  // cauda levantada em leque
+  addFacet(g,BIRD_GEO.cone,darkM,-0.72,0.14,0,0.16,0.56,0.52,0,0,1.28);
+  // pescoço inclinado + colar
+  addFacet(g,BIRD_GEO.cyl,headM,0.52,0.34,0,0.40,0.52,0.40,0,0,-0.42);
+  addFacet(g,BIRD_GEO.cyl,collarM,0.46,0.24,0,0.46,0.16,0.46,0,0,-0.42);
+  // cabeça facetada + bico largo e achatado de pato
+  addFacet(g,BIRD_GEO.ico1,headM,0.68,0.62,0,0.50,0.46,0.46);
+  addFacet(g,BIRD_GEO.cone,billM,1.04,0.57,0,0.15,0.44,0.36,0,0,-Math.PI/2);
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.80,0.70,0.20,0.09,0.09,0.09);
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.80,0.70,-0.20,0.09,0.09,0.09);
+  const wingL=makeWing(1,wingM,darkM,specM,1,1);
+  const wingR=makeWing(-1,wingM,darkM,specM,1,1);
   g.userData={wingL,wingR,spec};
  }else{
-  const {bodyM,bellyM,wingM,accM}=birdMats(spec);
-
-  addVoxel(g,0,0,0,1.08,0.48,0.66,bodyM);
-  addVoxel(g,0.35,-0.14,0,0.45,0.26,0.56,bellyM);
-  addVoxel(g,-0.68,0.08,0,0.42,0.16,0.52,wingM);
-  addVoxel(g,0.58,0.46,0,0.42,0.44,0.46,bodyM);
-  addVoxel(g,0.74,0.7,0.23,0.08,0.08,0.04,eyeMat);
-  addVoxel(g,0.74,0.7,-0.23,0.08,0.08,0.04,eyeMat);
-  addVoxel(g,0.95,0.45,0,0.32,0.13,0.16,accM);
-
-  const wingL=new THREE.Group();wingL.position.set(0.05,0.2,0.35);
-  addVoxel(wingL,-0.08,0,0.42,0.56,0.1,0.82,wingM);
-  g.add(wingL);
-  const wingR=new THREE.Group();wingR.position.set(0.05,0.2,-0.35);
-  addVoxel(wingR,-0.08,0,-0.42,0.56,0.1,0.82,wingM);
-  g.add(wingR);
+  const {bodyM,bellyM,wingM,accM,neckM,headM,faceM}=mats;
+  addFacet(g,BIRD_GEO.ico,bodyM,-0.04,0,0,stork?1.30:1.14,stork?0.52:0.58,0.72);
+  addFacet(g,BIRD_GEO.ico,bellyM,0.30,-0.14,0,0.62,0.40,0.58);
+  // cauda: leque do pombo/coruja, curta na cegonha
+  addFacet(g,BIRD_GEO.cone,wingM,-0.70,0.08,0,0.13,stork?0.44:0.60,owl?0.58:0.50,0,0,1.42);
+  if(stork){
+   // pescoço comprido esticado, bico vermelho longo, patas a arrastar atrás
+   addFacet(g,BIRD_GEO.cyl,neckM,0.72,0.28,0,0.26,0.85,0.26,0,0,-1.05);
+   addFacet(g,BIRD_GEO.ico1,headM,1.08,0.48,0,0.40,0.36,0.36);
+   addFacet(g,BIRD_GEO.cone,accM,1.48,0.44,0,0.13,0.72,0.15,0,0,-Math.PI/2);
+   addFacet(g,BIRD_GEO.cyl,accM,-0.86,-0.10,0.10,0.07,0.85,0.07,0,0,1.45);
+   addFacet(g,BIRD_GEO.cyl,accM,-0.86,-0.10,-0.10,0.07,0.85,0.07,0,0,1.45);
+  }else if(owl){
+   // cabeça grande com disco facial claro, olhos grandes e tufos
+   addFacet(g,BIRD_GEO.ico1,headM,0.52,0.42,0,0.62,0.58,0.60);
+   addFacet(g,BIRD_GEO.ico,faceM,0.78,0.42,0,0.22,0.50,0.52);
+   addFacet(g,BIRD_GEO.ico,eyeMat,0.88,0.50,0.16,0.13,0.13,0.13);
+   addFacet(g,BIRD_GEO.ico,eyeMat,0.88,0.50,-0.16,0.13,0.13,0.13);
+   addFacet(g,BIRD_GEO.cone,accM,0.92,0.34,0,0.10,0.20,0.12,0,0,-Math.PI/2);
+   addFacet(g,BIRD_GEO.cone,headM,0.46,0.78,0.20,0.14,0.30,0.14,0,0,0.25);
+   addFacet(g,BIRD_GEO.cone,headM,0.46,0.78,-0.20,0.14,0.30,0.14,0,0,0.25);
+  }else{ // pombo: pescoço iridescente curto, cabeça pequena, bico curto
+   addFacet(g,BIRD_GEO.cyl,neckM,0.48,0.30,0,0.40,0.46,0.40,0,0,-0.35);
+   addFacet(g,BIRD_GEO.ico1,headM,0.66,0.56,0,0.42,0.40,0.40);
+   addFacet(g,BIRD_GEO.cone,accM,0.96,0.52,0,0.11,0.30,0.14,0,0,-Math.PI/2);
+   addFacet(g,BIRD_GEO.ico,eyeMat,0.76,0.62,0.17,0.08,0.08,0.08);
+   addFacet(g,BIRD_GEO.ico,eyeMat,0.76,0.62,-0.17,0.08,0.08,0.08);
+  }
+  const lenF=stork?1.28:owl?1.05:0.95, chordF=owl?1.30:stork?0.95:1;
+  const wingL=makeWing(1,stork?bodyM:wingM,wingM,pigeon?bodyM:null,lenF,chordF);
+  const wingR=makeWing(-1,stork?bodyM:wingM,wingM,pigeon?bodyM:null,lenF,chordF);
   g.userData={wingL,wingR,spec};
  }
  return g;
@@ -2429,6 +2469,10 @@ function triggerHitReaction(obj){
  if(obj.userData.destBurrow&&obj.userData.destBurrow.reservedBy===obj)obj.userData.destBurrow.reservedBy=null;
  const idx=targets.indexOf(obj);
  if(idx!==-1)targets.splice(idx,1);
+ // Pedra: substituto entra logo pela extremidade do mapa (nunca aparece perto)
+ if(currentMap==='pedra' && playing && (spec.kind==='duck'||spec.kind==='forbidden') && targets.length<20){
+  spawnBirdInSector(SECTORS[Math.floor(Math.random()*SECTORS.length)]);
+ }
 
  if(spec.kind==='duck' || spec.kind==='forbidden'){
   fallingTargets.push({
@@ -2544,45 +2588,64 @@ const SECTORS=[
 const duckList=Object.values(DUCK_TYPES);
 const forbiddenList=Object.values(FORBIDDEN_TYPES);
 
+// Travessias da Pedra: entrada e saída SEMPRE nas extremidades do mapa
+// (círculo de raio 248, junto à orla; terreno vai até 264). O posto mais
+// afastado do centro está a ~94, logo entrada/saída ficam a >=154 de
+// qualquer posto — nunca aparecem/desaparecem perto de quem caça.
+const PEDRA_EDGE_R=248;
+function pedraEdgeCrossing(sector,entryAngle,jitter){
+ const startX=Math.cos(entryAngle)*PEDRA_EDGE_R;
+ const startZ=Math.sin(entryAngle)*PEDRA_EDGE_R;
+ // rumo ao centro do setor, com pequeno desvio, até sair outra vez pela orla
+ let dx=sector.cx-startX,dz=sector.cz-startZ;
+ const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
+ const ca=Math.cos(jitter),sa=Math.sin(jitter);
+ const rx=dx*ca-dz*sa,rz=dx*sa+dz*ca;
+ const tExit=-2*(startX*rx+startZ*rz); // 2ª interseção com o círculo da orla
+ return {startX,startZ,endX:startX+rx*tExit,endZ:startZ+rz*tExit};
+}
 function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0,initialT=0,flock=null){
  const spec=forcedSpec||pickWeighted(duckList);
  const b=buildBirdMesh(spec);
  const zoneSpeed=sector.name==='Pedra Ferida'?1.25:sector.name==='Bosque Sul'?0.75:sector.name==='Mata Leste'?1.05:0.9;
  const baseY=(flock?flock.baseY:sector.yMin+Math.random()*(sector.yMax-sector.yMin))+offsetY;
- // Entrada num ponto do mapa, travessia, saída no lado oposto
- let entryAngle=(flock?flock.angle:Math.random()*Math.PI*2)+offsetAngle;
- for(let tries=0;tries<14;tries++){
-  const ex=sector.cx+Math.cos(entryAngle)*(sector.rx+55);
-  const ez=sector.cz+Math.sin(entryAngle)*(sector.rz+55);
-  if(PEDRA_POSTS.every(pp=>Math.hypot(pp.pos.x-ex,pp.pos.z-ez)>58))break;
-  entryAngle+=0.7;
- }
- let exitAngle=entryAngle+Math.PI+((flock?flock.exitJitter:(Math.random()-0.5)*0.9));
- for(let tries=0;tries<14;tries++){
-  const ex2=sector.cx+Math.cos(exitAngle)*(sector.rx+55);
-  const ez2=sector.cz+Math.sin(exitAngle)*(sector.rz+55);
-  if(PEDRA_POSTS.every(pp=>Math.hypot(pp.pos.x-ex2,pp.pos.z-ez2)>58))break;
-  exitAngle+=0.7;
- }
- const startX=sector.cx+Math.cos(entryAngle)*(sector.rx+55);
- const startZ=sector.cz+Math.sin(entryAngle)*(sector.rz+55);
- const endX=sector.cx+Math.cos(exitAngle)*(sector.rx+55);
- const endZ=sector.cz+Math.sin(exitAngle)*(sector.rz+55);
+ const entryAngle=(flock?flock.angle:Math.random()*Math.PI*2)+offsetAngle;
+ const jitter=flock?flock.exitJitter*0.18:(Math.random()-0.5)*0.16;
+ const {startX,startZ,endX,endZ}=pedraEdgeCrossing(sector,entryAngle,jitter);
  const dist=Math.hypot(endX-startX,endZ-startZ);
  const duration=dist/(9.5*zoneSpeed);
+ const curve=flock?flock.curve:(Math.random()-0.5)*36;
+ // semeada já a meio da travessia, mas longe de qualquer posto (>=62)
+ let tUse=initialT;
+ const posAt=t=>{
+  const dx=endX-startX,dz=endZ-startZ,len=Math.hypot(dx,dz)||1;
+  const sway=Math.sin(t*Math.PI)*curve;
+  return [startX+dx*t+(-dz/len)*sway,startZ+dz*t+(dx/len)*sway];
+ };
+ if(initialT>0){
+  const cands=[];
+  for(let k=0;k<=64;k++)cands.push(0.16+(0.84-0.16)*k/64);
+  cands.sort((a,b2)=>Math.abs(a-initialT)-Math.abs(b2-initialT));
+  let bestT=tUse,bestD=-1,found=false;
+  for(const cand of cands){
+   const [px,pz]=posAt(cand);
+   const d=Math.min(...PEDRA_POSTS.map(pp=>Math.hypot(pp.pos.x-px,pp.pos.z-pz)));
+   if(d>bestD){bestD=d;bestT=cand;}
+   if(d>=62){tUse=cand;found=true;break;}
+  }
+  if(!found)tUse=bestT;
+ }
  Object.assign(b.userData,{
   startX,startZ,endX,endZ,baseY,
-  t:initialT,duration,
-  curve:flock?flock.curve:(Math.random()-0.5)*36,
+  t:tUse,duration,curve,
   bobAmp:0.65+Math.random()*0.5,
   phase:Math.random()*Math.PI*2
  });
  b.scale.setScalar(1.35);
  // semeada já em posição de voo (sem salto no CAÇA!)
- const t0=Math.max(0,Math.min(1,initialT));
- const dx0=endX-startX,dz0=endZ-startZ,len0=Math.hypot(dx0,dz0)||1;
- const sway0=Math.sin(t0*Math.PI)*b.userData.curve;
- b.position.set(startX+dx0*t0+(-dz0/len0)*sway0,baseY,startZ+dz0*t0+(dx0/len0)*sway0);
+ const t0=Math.max(0,Math.min(1,tUse));
+ const [px0,pz0]=posAt(t0);
+ b.position.set(px0,baseY,pz0);
  scene.add(b);
  targets.push(b);
 }
