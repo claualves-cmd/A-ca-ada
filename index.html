@@ -813,7 +813,7 @@ const monteMats={
  bark:new THREE.MeshStandardMaterial({color:0x7a4b32,roughness:.97,flatShading:true}),         // cortica
  barkPine:new THREE.MeshStandardMaterial({color:0x6e452a,roughness:.96,flatShading:true}),
  barkBirch:new THREE.MeshStandardMaterial({color:0x9a7a5c,roughness:.94,flatShading:true}),
- grassBlade:new THREE.MeshStandardMaterial({color:0xbfa14f,roughness:.94,flatShading:true}),   // erva seca
+ grassBlade:new THREE.MeshStandardMaterial({color:0x8f7326,roughness:.94,flatShading:true}),   // erva seca escura
  flowerRed:new THREE.MeshStandardMaterial({color:0xc94f43,roughness:.75,flatShading:true}),
  flowerGold:new THREE.MeshStandardMaterial({color:0xe8c84a,roughness:.75,flatShading:true}),
  flowerHeather:new THREE.MeshStandardMaterial({color:0x9a6aa8,roughness:.78,flatShading:true}),
@@ -825,8 +825,8 @@ const monteMats={
  postWood:new THREE.MeshStandardMaterial({color:0x6b4a2c,roughness:.95,flatShading:true}),
  postMoss:new THREE.MeshStandardMaterial({color:0x77803f,roughness:.95,flatShading:true}),
  fenceWood:new THREE.MeshStandardMaterial({color:0x7d5a36,roughness:.96,flatShading:true}),
- hay:new THREE.MeshStandardMaterial({color:0xd3ab54,roughness:.96,flatShading:true}),
- hayDark:new THREE.MeshStandardMaterial({color:0xae8738,roughness:.96,flatShading:true}),
+ hay:new THREE.MeshStandardMaterial({color:0xb8892f,roughness:.96,flatShading:true}),
+ hayDark:new THREE.MeshStandardMaterial({color:0x8a6420,roughness:.96,flatShading:true}),
  burrowDirt:new THREE.MeshStandardMaterial({color:0x8a6a44,roughness:.98,flatShading:true}),
  burrowDirtDark:new THREE.MeshStandardMaterial({color:0x6e5233,roughness:.98,flatShading:true}),
  burrowHole:new THREE.MeshStandardMaterial({color:0x17100b,roughness:1,flatShading:true}),
@@ -862,12 +862,15 @@ function applyMapAtmosphere(){
  pedraAtmo.visible=pedra;
  monteAtmo.visible=monte;
  if(pedra){
+  renderer.toneMappingExposure=1.18;
   scene.fog.color.setHex(0xe8a06b);scene.fog.near=170;scene.fog.far=620;
   scene.background.setHex(0xf2b47e);
  }else if(monte){
-  scene.fog.color.setHex(0xeebd8d);scene.fog.near=135;scene.fog.far=520;
-  scene.background.setHex(0xf6c98d);
+  renderer.toneMappingExposure=1.0; // prado seco nao estoura p/ branco
+  scene.fog.color.setHex(0xd9904f);scene.fog.near=150;scene.fog.far=520;
+  scene.background.setHex(0xe8a862);
  }else{
+  renderer.toneMappingExposure=1.18;
   scene.fog.color.setHex(0xf0b183);scene.fog.near=190;scene.fog.far=680;
   scene.background.setHex(0xf2c894);
  }
@@ -1444,16 +1447,18 @@ function buildMonteTerrain(targetGroup){
  }
  const at=(gx,gz)=>verts[gz*(SEG+1)+gx];
  const pos=[],col=[];
- const cDry=new THREE.Color(0xc2a354), cDryLight=new THREE.Color(0xd8ba6d),
-       cStraw=new THREE.Color(0xe3cd8a), cOlive=new THREE.Color(0x8f9a52),
-       cDirt=new THREE.Color(0xa9825a), cTrail=new THREE.Color(0xbd9a68),
-       cHill=new THREE.Color(0x7c8148), cRock=new THREE.Color(0x8d7a5e),
+ // v45: dourado seco saturado e escuro (antes lavava para branco
+ // com luz quente + exposicao); manchas oliveira/terra bem marcadas.
+ const cDry=new THREE.Color(0x9c742a), cDryLight=new THREE.Color(0xb98c34),
+       cStraw=new THREE.Color(0xcfa344), cOlive=new THREE.Color(0x66702f),
+       cDirt=new THREE.Color(0x7a5632), cTrail=new THREE.Color(0x8f6a38),
+       cHill=new THREE.Color(0x5d6830), cRock=new THREE.Color(0x6b563c),
        tmp=new THREE.Color();
  function faceColor(cx,cy,cz,slope){
   const patch=0.5+0.5*Math.sin(cx*0.023+1.4)*Math.cos(cz*0.021-0.7)
              +0.22*Math.sin(cx*0.055+0.6)*Math.sin(cz*0.049);
   tmp.copy(cDry).lerp(patch>0.62?cStraw:cDryLight,Math.min(1,Math.abs(patch-0.5)*1.8));
-  if(patch<0.30)tmp.lerp(cOlive,pedraSmooth01((0.30-patch)/0.30)*0.55); // manchas oliveira
+  if(patch<0.38)tmp.lerp(cOlive,pedraSmooth01((0.38-patch)/0.38)*0.72); // manchas oliveira
   const trail=Math.abs(Math.sin(cx*0.045)*18-cz);
   if(trail<3.4&&Math.hypot(cx,cz)<60)tmp.lerp(cTrail,pedraSmooth01((3.4-trail)/3.4)*0.8);
   const dHouse=Math.hypot(cx,cz+48);
@@ -1461,7 +1466,7 @@ function buildMonteTerrain(targetGroup){
   if(cy>2.5)tmp.lerp(cHill,pedraSmooth01((cy-2.5)/7)*0.75);             // colinas
   if(cy>9)tmp.lerp(cRock,pedraSmooth01((cy-9)/7)*0.65);
   if(slope>0.30)tmp.lerp(cRock,Math.min(1,(slope-0.30)*2.0));
-  const v=0.94+((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1+1)%1*0.12;
+  const v=0.88+((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1+1)%1*0.14;
   return [tmp.r*v,tmp.g*v,tmp.b*v];
  }
  function tri(a,b,c){
@@ -2341,12 +2346,15 @@ HAY_BALES.forEach(([bx,bz,rot])=>{
  worldMonteBranco.add(bale);
 });
 
-// Covas: monticulo facetado de terra com boca escura natural ao centro
-// (o coelho emerge/some pela boca, como antes: 9 covas, mesmas posicoes).
+// Covas: monticulo facetado de terra com boca escura natural ao centro.
+// v45 redistribuidas por simulacao de visibilidade (distancia 14-58 e
+// angulo <=40 graus do rumo inicial de cada posto): posto1 ve 4,
+// posto2 ve 4, posto3 ve 3, posto4 ve 6, posto5 ve 5. Nenhuma colada
+// a posto (>=14.6), casa, muro ou cerca; separacao minima 16.1.
 const BURROWS=[];
 const BURROW_COORDS=[
- [-38,16],[-16,28],[6,24],[28,26],[44,6],
- [-36,-16],[-12,-24],[14,-20],[38,-26]
+ [-30,10],[-8,18],[14,14],[30,4],
+ [-26,-10],[-4,-2],[16,-12],[30,-20],[2,-20]
 ];
 BURROW_COORDS.forEach((c,idx)=>{
  const bg=new THREE.Group();
@@ -2646,22 +2654,25 @@ function buildRabbitMesh(spec){
  addFacet(g,BIRD_GEO.ico,furM,-0.05,0.40,0,1.18*sleek,0.66,0.68*sleek);
  addFacet(g,BIRD_GEO.ico,furM,-0.38,0.46,0,0.72,0.62,0.66*sleek);
  addFacet(g,BIRD_GEO.ico,bellyM,0.10,0.26,0,0.82,0.40,0.56*sleek);
- // cauda branca redonda (sinal classico do coelho a fugir)
- addFacet(g,BIRD_GEO.ico,tailM,-0.68,0.52,0,0.34,0.34,0.34);
- // cabeca facetada + focinho + nariz + olhos
- addFacet(g,BIRD_GEO.ico1,furM,0.52,0.66,0,0.54,0.50,0.50);
- addFacet(g,BIRD_GEO.ico,bellyM,0.74,0.56,0,0.34,0.30,0.36);
- addFacet(g,BIRD_GEO.ico,noseM,0.90,0.62,0,0.13,0.11,0.15);
- addFacet(g,BIRD_GEO.ico,eyeMat,0.66,0.74,0.22,0.10,0.10,0.10);
- addFacet(g,BIRD_GEO.ico,eyeMat,0.66,0.74,-0.22,0.10,0.10,0.10);
+ // cauda branca redonda (sinal classico do coelho a fugir); referencia
+ // guardada para tremer ao pastar/vigiar/assustar (v45)
+ const tail=addFacet(g,BIRD_GEO.ico,tailM,-0.68,0.52,0,0.34,0.34,0.34);
+ // cabeca articulada (grupo com pivo no pescoco): baixa para pastar,
+ // levanta para vigiar, abana a farejar. Posicoes relativas ao pivo.
+ const head=new THREE.Group();head.position.set(0.40,0.58,0);g.add(head);
+ addFacet(head,BIRD_GEO.ico1,furM,0.12,0.08,0,0.54,0.50,0.50);
+ addFacet(head,BIRD_GEO.ico,bellyM,0.34,-0.02,0,0.34,0.30,0.36);
+ addFacet(head,BIRD_GEO.ico,noseM,0.50,0.04,0,0.13,0.11,0.15);
+ addFacet(head,BIRD_GEO.ico,eyeMat,0.26,0.16,0.22,0.10,0.10,0.10);
+ addFacet(head,BIRD_GEO.ico,eyeMat,0.26,0.16,-0.22,0.10,0.10,0.10);
  // orelhas compridas facetadas, com interior rosado; grupos para o
- // atraso elastico durante o salto (ver stepMonteBrancoEntities)
+ // atraso elastico durante o salto e os abanos ao pastar/vigiar
  function makeEar(side){
-  const ear=new THREE.Group();ear.position.set(0.44,0.86,side*0.14);
+  const ear=new THREE.Group();ear.position.set(0.04,0.28,side*0.14);
   addFacet(ear,BIRD_GEO.ico,earM,-0.05,0.34,0,0.20,0.78,0.13,0,0,0.16);
   addFacet(ear,BIRD_GEO.ico,innerEarM,0.015,0.32,side*0.045,0.10,0.58,0.05,0,0,0.16);
   ear.rotation.x=side*0.10;
-  g.add(ear);return ear;
+  head.add(ear);return ear;
  }
  const earL=makeEar(1), earR=makeEar(-1);
  // patas traseiras grandes + patas dianteiras
@@ -2669,7 +2680,7 @@ function buildRabbitMesh(spec){
  addFacet(g,BIRD_GEO.ico,furM,-0.34,0.20,-0.30,0.62,0.30,0.24,0,-0.25,0);
  addFacet(g,BIRD_GEO.cyl,furM,0.42,0.16,0.20,0.20,0.34,0.20);
  addFacet(g,BIRD_GEO.cyl,furM,0.42,0.16,-0.20,0.20,0.34,0.20);
- g.userData={spec,earL,earR};
+ g.userData={spec,earL,earR,head,tail};
  return g;
 }
 
@@ -3085,14 +3096,93 @@ function monteHopPose(ent,gnow,freq,height){
  const stretch=0.86+hop*0.30;              // achata no chao, estica no ar
  ent.scale.set(2-stretch>1.14?1.14:2-stretch,stretch,2-stretch>1.14?1.14:2-stretch);
  ent.rotation.z=Math.sin(ph)*0.13;         // focinho sobe e desce com o salto
- const earLag=Math.sin(ph-0.85)*0.38;      // orelhas atrasadas em relacao ao corpo
+ const dash=ent.userData.dash?0.55:0;      // orelhas coladas atras na fuga
+ const earLag=Math.sin(ph-0.85)*0.38+dash; // orelhas atrasadas em relacao ao corpo
  if(ent.userData.earL)ent.userData.earL.rotation.z=earLag;
  if(ent.userData.earR)ent.userData.earR.rotation.z=earLag;
+ if(ent.userData.head)ent.userData.head.rotation.z=Math.sin(ph-0.4)*0.10;
+ if(ent.userData.tail)ent.userData.tail.position.y=0.52+hop*0.08;
 }
 function monteResetPose(ent){
- ent.scale.set(1,1,1);ent.rotation.z=0;
- if(ent.userData.earL)ent.userData.earL.rotation.z=0;
- if(ent.userData.earR)ent.userData.earR.rotation.z=0;
+ ent.scale.set(1,1,1);ent.rotation.z=0;ent.position.y=0;
+ if(ent.userData.earL){ent.userData.earL.rotation.z=0;ent.userData.earL.rotation.x=0.10;}
+ if(ent.userData.earR){ent.userData.earR.rotation.z=0;ent.userData.earR.rotation.x=-0.10;}
+ if(ent.userData.head){ent.userData.head.rotation.set(0,0,0);}
+ if(ent.userData.tail){ent.userData.tail.position.set(-0.68,0.52,0);ent.userData.tail.scale.set(0.34,0.34,0.34);}
+}
+// v45 vida dos coelhos: pastar (cabeca baixa a roer, orelhas a abanar,
+// cauda a tremer), vigiar erguido nas patas traseiras, saltos curtos
+// entre pontos de pasto e arranque rapido ao assustar. Janelas parado
+// a pastar/vigiar mantem o alvo justo.
+function monteIdlePose(ent,dt,gnow,mode){
+ const ud=ent.userData, seed=ent.id*2.39;
+ const k=Math.min(1,dt*7); // transicoes suaves entre poses
+ ent.scale.set(1,1,1);
+ if(mode==='vigilant'){
+  ent.rotation.z+=(0.52-ent.rotation.z)*k;      // erguido nas traseiras
+  ent.position.y+=(0.14-ent.position.y)*k;
+  if(ud.head){
+   ud.head.rotation.z+=(-0.38-ud.head.rotation.z)*k;
+   ud.head.rotation.y=Math.sin(gnow*0.0016+seed)*0.55; // a varrer o campo
+  }
+  if(ud.earL)ud.earL.rotation.z+=(-0.08-ud.earL.rotation.z)*k; // orelhas espetadas
+  if(ud.earR)ud.earR.rotation.z+=(-0.08-ud.earR.rotation.z)*k;
+ }else{ // grazing: cabeca baixa a roer erva, com levantadas curtas
+  ent.rotation.z+=(-0.05-ent.rotation.z)*k;
+  ent.position.y+=(0-ent.position.y)*k;
+  const nibble=Math.sin(gnow*0.011+seed);
+  const lift=Math.sin(gnow*0.0009+seed*3)>0.72?0.45:0; // levanta a farejar
+  if(ud.head){
+   ud.head.rotation.z+=((-0.62+nibble*0.13+lift)-ud.head.rotation.z)*Math.min(1,dt*10);
+   ud.head.rotation.y=Math.sin(gnow*0.002+seed)*0.18;
+  }
+  // abanos de orelha em rajadas curtas (moscas / sons)
+  const twitchL=Math.sin(gnow*0.0013+seed*5)>0.90?Math.sin(gnow*0.09+seed)*0.35:0;
+  const twitchR=Math.sin(gnow*0.0011+seed*7+2)>0.90?Math.sin(gnow*0.085+seed)*0.35:0;
+  if(ud.earL)ud.earL.rotation.z=0.12+twitchL;
+  if(ud.earR)ud.earR.rotation.z=0.12+twitchR;
+ }
+ if(ud.tail){ // cauda a tremer
+  const tr=0.34+Math.sin(gnow*0.045+seed)*0.035;
+  ud.tail.scale.set(tr,tr,tr);
+  ud.tail.position.x=-0.68+Math.sin(gnow*0.06+seed)*0.02;
+ }
+}
+function monteClampFence(x,z){
+ return {x:Math.max(-45,Math.min(45,x)),z:Math.max(-33,Math.min(35,z))};
+}
+function monteGrazePoint(ent,minD,maxD){
+ const ang=Math.random()*Math.PI*2,dist=minD+Math.random()*(maxD-minD);
+ let pt=monteClampFence(ent.position.x+Math.cos(ang)*dist,ent.position.z+Math.sin(ang)*dist);
+ if(Math.abs(pt.z+26)<3.5&&Math.abs(pt.x)<24)pt.z+=pt.z>-26?4.5:-4.5; // fora do muro
+ return pt;
+}
+function monteStartReturn(ent,dash){
+ const ud=ent.userData;
+ let others=BURROWS.filter(b=>(!b.reservedBy||b.reservedBy===ent)&&gameNow>b.busyUntil);
+ if(!others.length)others=BURROWS.filter(b=>(!b.reservedBy||b.reservedBy===ent));
+ others.sort((a,b2)=>Math.hypot(a.x-ent.position.x,a.z-ent.position.z)-Math.hypot(b2.x-ent.position.x,b2.z-ent.position.z));
+ if(!others.length)return false;
+ if(ud.destBurrow&&ud.destBurrow.reservedBy===ent)ud.destBurrow.reservedBy=null;
+ ud.destBurrow=others[Math.floor(Math.random()*Math.min(2,others.length))];
+ ud.destBurrow.reservedBy=ent;
+ ud.dash=!!dash;
+ ud.state='returning';
+ const dd=Math.hypot(ud.destBurrow.x-ent.position.x,ud.destBurrow.z-ent.position.z);
+ ud.timer=dd/(ud.speed*(dash?2.0:1.25))+5;
+ return true;
+}
+// Tiro perto assusta: arranque rapido para a cova (sem esvaziar o campo:
+// so quem esta perto do impacto, e nem todos ao longe).
+function spookMonteRabbits(impactPos){
+ if(currentMap!=='montebranco'||!impactPos)return;
+ targets.forEach(ent=>{
+  const ud=ent.userData;
+  if(!ent.visible||ud.spec.kind!=='rabbit')return;
+  if(!['roaming','grazing','vigilant','returning'].includes(ud.state))return;
+  const d=Math.hypot(ent.position.x-impactPos.x,ent.position.z-impactPos.z);
+  if(d<10||(d<18&&Math.random()<0.5))monteStartReturn(ent,true);
+ });
 }
 
 function stepMonteBrancoEntities(dt,gnow){
@@ -3129,21 +3219,16 @@ function stepMonteBrancoEntities(dt,gnow){
      ud.state='peek';
      ud.timer=2.6+Math.random()*1.8;
     }else{
-     ud.destBurrow=null;
+     ud.destBurrow=null;ud.dash=false;
      // liberta a reserva da cova de origem ao sair
      if(ud.burrow&&ud.burrow.reservedBy===ent){ud.burrow.reservedBy=null;ud.burrow.busyUntil=gnow;}
-     // pastagem perto da cova de saída, com desvio intermédio (não linha recta)
-     const ang=Math.random()*Math.PI*2,dist=5+Math.random()*9;
-     const clampFence=v=>({x:Math.max(-48,Math.min(48,v.x)),z:Math.max(-36,Math.min(38,v.z))});
-     const tp=clampFence({x:ent.position.x+Math.cos(ang)*dist,z:ent.position.z+Math.sin(ang)*dist});
+     // v45: sai para pastar — varios pontos de pasto com saltos curtos
+     // entre eles, vigias ocasionais, e so depois regressa a uma cova.
+     const tp=monteGrazePoint(ent,4,9);
      ud.targetPos.set(tp.x,0,tp.z);
-     const mx=(ent.position.x+ud.targetPos.x)/2,mz=(ent.position.z+ud.targetPos.z)/2;
-     const perp=(Math.random()-0.5)*7;
-     const mp=clampFence({x:mx-Math.sin(ang)*perp,z:mz+Math.cos(ang)*perp});
-     ud.midPos=new THREE.Vector3(mp.x,0,mp.z);
-     ud.roamStage=0;
+     ud.grazeLeft=2+Math.floor(Math.random()*3); // 2-4 pontos de pasto
      ud.state='roaming';
-     ud.timer=7+Math.random()*3.5;
+     ud.timer=6+Math.random()*3;
     }
    }
   }else if(ud.state==='peek'){
@@ -3154,7 +3239,7 @@ function stepMonteBrancoEntities(dt,gnow){
     ud.timer=0.9;
    }
   }else if(ud.state==='roaming'){
-   const goal=(ud.roamStage===0&&ud.midPos)?ud.midPos:ud.targetPos;
+   const goal=ud.targetPos;
    const dx=goal.x-ent.position.x;
    const dz=goal.z-ent.position.z;
    const dist=Math.hypot(dx,dz);
@@ -3164,30 +3249,38 @@ function stepMonteBrancoEntities(dt,gnow){
     monteHopPose(ent,gnow,0.014,0.36);
     ent.rotation.y=Math.atan2(-dz,dx);
    }
-   if(dist<=0.35 && ud.roamStage===0){ud.roamStage=1;}
-   else if(ud.timer<=0 || (dist<=0.35 && ud.roamStage===1)){
-    // cova de destino próxima e reservada (sem teletransporte)
-    const others=BURROWS.filter(b=>(!b.reservedBy||b.reservedBy===ent)&&gnow>b.busyUntil)
-      .sort((a,b2)=>Math.hypot(a.x-ent.position.x,a.z-ent.position.z)-Math.hypot(b2.x-ent.position.x,b2.z-ent.position.z));
-    if(!others.length){ud.timer=2.5;return;} // espera por cova livre perto, sem atravessar o mapa
-    ud.destBurrow=others[Math.floor(Math.random()*Math.min(2,others.length))];
-    if(ud.destBurrow)ud.destBurrow.reservedBy=ent;
-    ud.state='returning';
-    const dd=ud.destBurrow?Math.hypot(ud.destBurrow.x-ent.position.x,ud.destBurrow.z-ent.position.z):5;
-    ud.timer=dd/(ud.speed*1.18)+5;
+   if(dist<=0.35||ud.timer<=0){
+    monteResetPose(ent);
+    if(Math.random()<0.30){ud.state='vigilant';ud.timer=1.4+Math.random()*1.2;}
+    else{ud.state='grazing';ud.timer=2.4+Math.random()*2.2;}
+   }
+  }else if(ud.state==='grazing'||ud.state==='vigilant'){
+   monteIdlePose(ent,dt,gnow,ud.state);
+   if(ud.timer<=0){
+    monteResetPose(ent);
+    ud.grazeLeft=(ud.grazeLeft??1)-1;
+    if(ud.grazeLeft>0){
+     const tp=monteGrazePoint(ent,3,7.5); // salto curto p/ outro pasto
+     ud.targetPos.set(tp.x,0,tp.z);
+     ud.state='roaming';
+     ud.timer=5+Math.random()*2.5;
+    }else if(!monteStartReturn(ent,false)){
+     ud.state='grazing';ud.timer=2.5; // espera cova livre a pastar
+    }
    }
   }else if(ud.state==='returning'){
    const home=ud.destBurrow||ud.burrow;
    const dx=home.x-ent.position.x,dz=home.z-ent.position.z;
    const dist=Math.hypot(dx,dz);
+   const spd=ud.speed*(ud.dash?2.0:1.25); // arranque rapido ao assustar
    if(dist>0.22){
-    ent.position.x+=(dx/dist)*ud.speed*1.18*dt;
-    ent.position.z+=(dz/dist)*ud.speed*1.18*dt;
-    monteHopPose(ent,gnow,0.017,0.40);
+    ent.position.x+=(dx/dist)*spd*dt;
+    ent.position.z+=(dz/dist)*spd*dt;
+    monteHopPose(ent,gnow,ud.dash?0.022:0.017,ud.dash?0.46:0.40);
     ent.rotation.y=Math.atan2(-dz,dx);
    }
    if(dist<=0.22){
-    monteResetPose(ent);
+    monteResetPose(ent);ud.dash=false;
     ent.position.x=home.x;ent.position.z=home.z;ent.position.y=0;
     home.busyUntil=gnow+2500;home.reservedBy=null;
     if(ud.burrow&&ud.burrow!==home)ud.burrow.reservedBy=null;
@@ -4238,6 +4331,7 @@ function stepAIHunters(dt,now){
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
+    if(currentMap==='montebranco')spookMonteRabbits(ai.userData.currentTarget.position);
     if(ai.userData.clipAmmo<=0&&ai.userData.reserveAmmo>0){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
     }
@@ -4661,6 +4755,7 @@ function shoot(){
  const visibleTargets=targets.filter(t=>t.visible);
  const hits=raycaster.intersectObjects(visibleTargets,true).filter(h=>h.object.type!=='Sprite');
  if(currentMap==='penedofurado')spookPenedoHerd(camera.position,hits.length?hits[0].point:raycaster.ray.at(70,new THREE.Vector3()));
+ if(currentMap==='montebranco')spookMonteRabbits(hits.length?hits[0].point:raycaster.ray.at(45,new THREE.Vector3()));
  if(hits.length){
   let obj=hits[0].object;
   while(obj.parent && !targets.includes(obj))obj=obj.parent;
