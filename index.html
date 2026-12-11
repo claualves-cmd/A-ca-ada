@@ -3545,6 +3545,99 @@ addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
  }
  casa.add(pombal);
  worldOlival.add(casa);
+ // v68: carrinha abandonada dos anos 60 encostada ao muro este, entre
+ // fileiras — decorativa, baixa (~2.1m), nao tapa ceu nem mira dos postos.
+ const van=new THREE.Group();
+ van.position.set(88,olivalTerrainHeight(88,14),14);
+ van.rotation.y=Math.PI/2+0.07; van.rotation.z=0.018; // adernada p/ pneus vazios
+ const vMat=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+ const vTeal=vMat(0x5f7f78),vCream=vMat(0xd8cdb4),vRust=vMat(0x8a4f2c,0.98),vRust2=vMat(0x6e3d24,0.98),
+       vDark=vMat(0x22271f,0.95),vGlass=vMat(0x2c3a3c,0.35),vChrome=vMat(0x9aa0a0,0.45),vTyre=vMat(0x1d1d1f,0.98);
+ const vBox=(x,y,z,sx,sy,sz,m,rz=0,ry=0)=>{const q=addVoxel(van,x,y,z,sx,sy,sz,m);q.rotation.z=rz;q.rotation.y=ry;return q;};
+ vBox(0,0.72,0,4.6,0.9,1.86,vTeal);                       // saia inferior desbotada
+ vBox(-0.1,1.52,0,4.4,0.78,1.8,vCream);                   // parte superior creme
+ const vRoof=new THREE.Mesh(new THREE.CylinderGeometry(0.94,0.94,4.35,10,1,false,0,Math.PI),vCream);
+ vRoof.rotation.z=Math.PI/2;vRoof.rotation.y=Math.PI/2;vRoof.scale.set(1,1,0.42);
+ vRoof.position.set(-0.1,1.9,0);vRoof.castShadow=vRoof.receiveShadow=true;van.add(vRoof);
+ vBox(2.28,1.05,0,0.14,1.5,1.78,vTeal);                   // frente chata anos 60
+ vBox(-2.28,1.1,0,0.12,1.6,1.8,vTeal);                    // traseira
+ // para-brisas partido em dois, com rachas
+ [-0.45,0.45].forEach((zo,i)=>{
+  vBox(2.36,1.62,zo,0.05,0.62,0.8,i?vDark:vGlass,-0.1);
+  vBox(2.39,1.62,zo,0.02,0.55,0.035,vCream,0.7);
+  vBox(2.39,1.55,zo+0.15,0.02,0.4,0.03,vCream,-0.9);
+ });
+ // janelas laterais: umas partidas, uma sem vidro (buraco escuro)
+ [-1,1].forEach(side=>{
+  [1.55,0.45,-0.75,-1.7].forEach((xo,i)=>{
+   const broken=(side<0&&i===2)||(side>0&&i===1);
+   vBox(xo,1.58,side*0.915,0.85,0.55,0.04,broken?vDark:vGlass);
+   vBox(xo,1.88,side*0.92,0.9,0.05,0.05,vChrome);
+   if(i%2===0)vBox(xo+0.1,1.58,side*0.94,0.02,0.5,0.02,vCream,0.8); // racha
+  });
+  // contorno das portas e macanetas
+  vBox(1.55,1.0,side*0.94,0.95,1.15,0.03,vDark);
+  vBox(1.55,1.02,side*0.95,0.87,1.07,0.03,vTeal);
+  vBox(1.25,1.18,side*0.98,0.22,0.05,0.05,vChrome);
+ });
+ // porta lateral corredica aberta do lado visivel (oeste), interior escuro
+ vBox(-0.35,1.05,-0.93,1.0,1.35,0.05,vDark);
+ vBox(-1.15,1.05,-1.0,0.95,1.35,0.06,vTeal);
+ vBox(-1.15,1.5,-1.04,0.7,0.45,0.03,vDark);
+ // ferrugem: manchas e escorridos nas saias, cantos e tejadilho
+ const rustSpots=[[1.9,0.45,-0.94,0.7,0.35],[-1.8,0.4,-0.94,0.9,0.4],[0.4,0.35,-0.94,0.55,0.3],
+  [2.0,0.5,0.94,0.6,0.35],[-0.6,0.38,0.94,0.8,0.32],[1.2,1.25,-0.92,0.4,0.18],[-2.0,1.3,0.92,0.45,0.2],
+  [0.8,2.12,0.3,0.7,0.06],[-1.3,2.08,-0.35,0.9,0.06],[2.36,0.55,-0.6,0.05,0.5]];
+ rustSpots.forEach(([x,y,z,sx,sy],i)=>vBox(x,y,z,sx,sy,0.035,i%2?vRust:vRust2,(i%3-1)*0.12));
+ [1.55,-0.75].forEach(xo=>vBox(xo,1.15,-0.93,0.09,0.5,0.03,vRust)); // escorridos sob janelas
+ // farois redondos (um partido), grelha, para-choques torto, matricula antiga
+ [-0.58,0.58].forEach((zo,i)=>{
+  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.08,10),i?vDark:vMat(0xe8dfc0,0.4));
+  lamp.rotation.z=Math.PI/2;lamp.position.set(2.38,0.92,zo);lamp.castShadow=true;van.add(lamp);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.028,6,12),vChrome);
+  rim.rotation.y=Math.PI/2;rim.position.set(2.42,0.92,zo);van.add(rim);
+ });
+ vBox(2.37,0.62,0,0.05,0.3,0.9,vDark);
+ for(let i=0;i<4;i++)vBox(2.4,0.52+i*0.07,0,0.03,0.03,0.85,vChrome);
+ vBox(2.45,0.32,0.12,0.12,0.16,1.9,vChrome,0,0.05);       // para-choques dianteiro torto
+ vBox(-2.42,0.34,-0.1,0.12,0.16,1.85,vRust,0,-0.04);
+ vBox(2.52,0.34,0,0.03,0.2,0.55,vDark);                   // matricula
+ vBox(2.54,0.34,0,0.02,0.12,0.42,vCream);
+ // espelhos: um pendurado pelo fio
+ vBox(2.15,1.72,-1.08,0.05,0.3,0.2,vChrome,0.5);
+ vBox(2.15,1.85,1.05,0.05,0.3,0.2,vDark);
+ // porta traseira entreaberta
+ const vRear=vBox(-2.55,1.15,-0.62,0.06,1.45,0.85,vTeal,0,0.55);
+ vBox(-2.62,1.55,-0.78,0.03,0.45,0.55,vDark,0,0.55);
+ // rodas: pneus vazios achatados; traseira visivel em falta, assente em tijolos
+ [[1.55,-0.88],[1.55,0.88],[-1.55,0.88]].forEach(([xo,zo])=>{
+  const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.24,12),vTyre);
+  wh.rotation.x=Math.PI/2;wh.scale.y=1;wh.position.set(xo,0.3,zo);wh.scale.set(1,1,0.78);
+  wh.castShadow=wh.receiveShadow=true;van.add(wh);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.27,8),vRust);
+  hub.rotation.x=Math.PI/2;hub.position.set(xo,0.3,zo);van.add(hub);
+ });
+ vBox(-1.55,0.16,-0.85,0.55,0.32,0.4,vRust2);             // tijolos no lugar da roda
+ vBox(-1.5,0.42,-0.85,0.45,0.2,0.35,vRust);
+ const hubBare=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.2,8),vRust);
+ hubBare.rotation.x=Math.PI/2;hubBare.position.set(-1.55,0.48,-0.88);van.add(hubBare);
+ // pneu velho encostado ao muro + escape ferrugento
+ const spare=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.13,7,14),vTyre);
+ spare.position.set(-2.9,0.36,-0.7);spare.rotation.set(0.25,0.4,0.1);spare.castShadow=true;van.add(spare);
+ vBox(-2.5,0.22,0.55,0.55,0.09,0.09,vRust2,0.15);
+ // erva e silvas a crescer a volta das rodas e pela saia
+ for(let i=0;i<46;i++){
+  const gx=-2.6+rngO()*5.2,gz=(rngO()<0.72?-1:1)*(0.95+rngO()*0.55);
+  const tuft=new THREE.Mesh(new THREE.ConeGeometry(0.16+rngO()*0.14,0.55+rngO()*0.65,5),monteMats.grassBlade);
+  tuft.position.set(gx,0.3,gz);tuft.rotation.set((rngO()-0.5)*0.5,rngO()*3,(rngO()-0.5)*0.5);
+  tuft.castShadow=true;van.add(tuft);
+ }
+ for(let i=0;i<14;i++){ // hera a trepar pelo canto traseiro e tejadilho
+  const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(0.16+rngO()*0.14,0),monteMats.leafOlive);
+  leaf.position.set(-2.25+rngO()*0.7,0.6+rngO()*1.6,-0.95+rngO()*0.25);
+  leaf.castShadow=true;van.add(leaf);
+ }
+ worldOlival.add(van);
 }
 
 // Ponta da arma em primeiro plano
