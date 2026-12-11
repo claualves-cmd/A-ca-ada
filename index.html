@@ -806,8 +806,8 @@ const pedraMats={
 // serras e nuvens facetadas. Mesma linguagem da Pedra Ferida.
 const monteMats={
  leafPine:new THREE.MeshStandardMaterial({color:0x3d5c33,roughness:.94,flatShading:true}),
- leafOak:new THREE.MeshStandardMaterial({color:0x49682f,roughness:.94,flatShading:true}),      // sobreiro
- leafOlive:new THREE.MeshStandardMaterial({color:0x7d9070,roughness:.94,flatShading:true}),    // oliveira prateada
+ leafOak:new THREE.MeshStandardMaterial({color:0x3f5c28,roughness:.94,flatShading:true}),      // sobreiro
+ leafOlive:new THREE.MeshStandardMaterial({color:0x6d8260,roughness:.94,flatShading:true}),    // oliveira prateada
  leafBirch:new THREE.MeshStandardMaterial({color:0xc7a94e,roughness:.92,flatShading:true}),
  leafAutumn:new THREE.MeshStandardMaterial({color:0xa86a35,roughness:.92,flatShading:true}),
  bark:new THREE.MeshStandardMaterial({color:0x7a4b32,roughness:.97,flatShading:true}),         // cortica
@@ -1352,10 +1352,14 @@ const PENEDO_POSTS=[
  {id:5,pos:new THREE.Vector3(52,16,48)}
 ];
 const PEDRA_POSTS=POST_DEFS.map(p=>({id:p.id,pos:new THREE.Vector3(p.pos.x*2,p.pos.y,p.pos.z*2)}));
+// v46: posto 3 do Monte aproximado do campo de covas (antes atras da
+// casa, a 49-90m das covas; agora junto ao muro, alcance util igual).
+const MONTE_POSTS=POST_DEFS.map(p=>({id:p.id,pos:p.pos.clone()}));
+MONTE_POSTS[2].pos.set(-2,2.2,-40);
 // Posto 3 aproximado dos setores de voo (antes isolado atrás da Pedra)
 PEDRA_POSTS[2].pos.set(-6,2.2,-84);
 // altura dos postos assente no terreno (posto 3 estava enterrado)
-function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==='pedra'?PEDRA_POSTS:POST_DEFS;}
+function postDefs(){return currentMap==='penedofurado'?PENEDO_POSTS:currentMap==='pedra'?PEDRA_POSTS:currentMap==='montebranco'?MONTE_POSTS:POST_DEFS;}
 
 const SCAR_X=-52, SCAR_Z=-104;
 const LAKE_X=36, LAKE_Z=-44;
@@ -2230,7 +2234,7 @@ commitPedraReeds(worldPedra); // 2 draw calls para todos os juncos da Pedra
 
 // --- MAPA 2: HERDADE DO MONTE BRANCO (low-poly seco alentejano, v44) ---
 buildMonteTerrain(worldMonteBranco);
-addPostPlatforms(worldMonteBranco,POST_DEFS,monteTerrainHeight);
+addPostPlatforms(worldMonteBranco,MONTE_POSTS,monteTerrainHeight);
 
 // Monte caiado alentejano: paredes brancas, faixa azul, telha, chamine.
 const monteHouse=new THREE.Group();
@@ -2384,24 +2388,24 @@ BURROW_COORDS.forEach((c,idx)=>{
 const batchMonte=createInstancedFoliageBatch(worldMonteBranco,monteMats,true);
 {
  const rngM=seededRng(3301);
- naturalScatter(170,30,118,3302,0.62).forEach((pt,i)=>{
-  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<12);
+ naturalScatter(240,26,118,3302,0.62).forEach((pt,i)=>{
+  const nearPost=MONTE_POSTS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<12);
   const nearHouse=Math.hypot(pt.x,pt.z+48)<13;
   const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<7.5);
   const nearHay=HAY_BALES.some(([hx,hz])=>Math.hypot(hx-pt.x,hz-pt.z)<5.5);
   if(nearPost||nearHouse||nearBurrow||nearHay)return;
   batchMonte.setGroundY(monteTerrainHeight(pt.x,pt.z));
-  batchMonte.addTree(pt.x,pt.z,0.85+rngM()*0.85,i+7,1); // sobreiro/oliveira
+  batchMonte.addTree(pt.x,pt.z,0.95+rngM()*0.85,i+7,1); // sobreiro/oliveira
  });
  for(let i=0;i<520;i++){
   const x=-58+rngM()*116, z=-44+rngM()*92;
   if(BURROWS.some(b=>Math.hypot(b.x-x,b.z-z)<2.8))continue;
-  if(POST_DEFS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<6))continue;
+  if(MONTE_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<6))continue;
   batchMonte.setGroundY(monteTerrainHeight(x,z));
   batchMonte.addTuft(x,z,Math.floor(rngM()*4));
  }
- naturalScatter(240,16,112,3305,0.7).forEach((pt,i)=>{
-  const nearPost=POST_DEFS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<9);
+ naturalScatter(340,14,112,3305,0.7).forEach((pt,i)=>{
+  const nearPost=MONTE_POSTS.some(p=>Math.hypot(p.pos.x-pt.x,p.pos.z-pt.z)<9);
   const nearBurrow=BURROWS.some(b=>Math.hypot(b.x-pt.x,b.z-pt.z)<4.5);
   const nearHouse=Math.hypot(pt.x,pt.z+48)<11;
   if(nearPost||nearBurrow||nearHouse)return;
@@ -3054,7 +3058,10 @@ let remainingRabbitsPool=MONTE_TOTAL_RABBITS;
 
 function seedMonteBrancoPopulation(){
  remainingRabbitsPool=MONTE_TOTAL_RABBITS;
- BURROWS.forEach(b=>b.busyUntil=0);
+ // v46: limpar tambem reservedBy — sem isto as reservas de entidades
+ // da ronda anterior acumulavam e ao fim de poucas rondas as 9 covas
+ // ficavam bloqueadas para sempre (Monte sem coelhos ate recarregar).
+ BURROWS.forEach(b=>{b.busyUntil=0;b.reservedBy=null;});
  for(let i=0;i<MONTE_TOTAL_RABBITS;i++){
   let spec=RABBIT_TYPES.bravo;
   if(i%6===0)spec=RABBIT_TYPES.branco;
@@ -3064,7 +3071,7 @@ function seedMonteBrancoPopulation(){
   mesh.visible=false;
   Object.assign(mesh.userData,{
    state:'hidden',
-   timer:2+Math.random()*18,
+   timer:i<7?0.5+Math.random()*6:8+Math.random()*22,
    burrow:null,
    targetPos:new THREE.Vector3(),
    speed:spec.sub==='agil'?4.8:3.3
@@ -3073,12 +3080,12 @@ function seedMonteBrancoPopulation(){
   targets.push(mesh);
  }
 
- for(let m=0;m<4;m++){
+ for(let m=0;m<2;m++){ // v46 toupeira rara: evento, nao mobilia
   const mole=buildMoleMesh();
   mole.visible=false;
   Object.assign(mole.userData,{
    state:'hidden',
-   timer:6+Math.random()*14,
+   timer:20+Math.random()*35,
    burrow:null,
    targetPos:new THREE.Vector3(),
    speed:1.4
@@ -3181,7 +3188,7 @@ function spookMonteRabbits(impactPos){
   if(!ent.visible||ud.spec.kind!=='rabbit')return;
   if(!['roaming','grazing','vigilant','returning'].includes(ud.state))return;
   const d=Math.hypot(ent.position.x-impactPos.x,ent.position.z-impactPos.z);
-  if(d<10||(d<18&&Math.random()<0.5))monteStartReturn(ent,true);
+  if(d<6||(d<11&&Math.random()<0.35))monteStartReturn(ent,true); // v46 susto calmo: so os proximos
  });
 }
 
@@ -3196,7 +3203,7 @@ function stepMonteBrancoEntities(dt,gnow){
     const visibleRabbits=targets.filter(t=>t.visible&&t.userData.spec.kind==='rabbit').length;
     const visibleMoles=targets.filter(t=>t.visible&&t.userData.spec.kind==='mole').length;
     if(ud.spec.kind==='rabbit'&&visibleRabbits>=7){ud.timer=2.5+Math.random()*4;return;}
-    if(ud.spec.kind==='mole'&&visibleMoles>=1){ud.timer=4+Math.random()*6;return;}
+    if(ud.spec.kind==='mole'&&visibleMoles>=1){ud.timer=18+Math.random()*22;return;}
     const freeBurrows=BURROWS.filter(b=>gnow>b.busyUntil&&(!b.reservedBy||b.reservedBy===ent));
     if(freeBurrows.length){
      const b=freeBurrows[Math.floor(Math.random()*freeBurrows.length)];
@@ -3217,7 +3224,7 @@ function stepMonteBrancoEntities(dt,gnow){
    if(ud.timer<=0){
     if(ud.spec.kind==='mole'){
      ud.state='peek';
-     ud.timer=2.6+Math.random()*1.8;
+     ud.timer=2.0+Math.random()*1.2;
     }else{
      ud.destBurrow=null;ud.dash=false;
      // liberta a reserva da cova de origem ao sair
@@ -3226,7 +3233,7 @@ function stepMonteBrancoEntities(dt,gnow){
      // entre eles, vigias ocasionais, e so depois regressa a uma cova.
      const tp=monteGrazePoint(ent,4,9);
      ud.targetPos.set(tp.x,0,tp.z);
-     ud.grazeLeft=2+Math.floor(Math.random()*3); // 2-4 pontos de pasto
+     ud.grazeLeft=3+Math.floor(Math.random()*3); // 3-5 pontos de pasto
      ud.state='roaming';
      ud.timer=6+Math.random()*3;
     }
@@ -3251,8 +3258,8 @@ function stepMonteBrancoEntities(dt,gnow){
    }
    if(dist<=0.35||ud.timer<=0){
     monteResetPose(ent);
-    if(Math.random()<0.30){ud.state='vigilant';ud.timer=1.4+Math.random()*1.2;}
-    else{ud.state='grazing';ud.timer=2.4+Math.random()*2.2;}
+    if(Math.random()<0.34){ud.state='vigilant';ud.timer=2.0+Math.random()*1.6;}
+    else{ud.state='grazing';ud.timer=3.6+Math.random()*3.0;}
    }
   }else if(ud.state==='grazing'||ud.state==='vigilant'){
    monteIdlePose(ent,dt,gnow,ud.state);
@@ -3296,7 +3303,7 @@ function stepMonteBrancoEntities(dt,gnow){
     if(ud.burrow)ud.burrow.reservedBy=null;
     if(ud.destBurrow)ud.destBurrow.reservedBy=null;
     ud.state='hidden';
-    ud.timer=7+Math.random()*11;
+    ud.timer=ud.spec.kind==='mole'?38+Math.random()*34:9+Math.random()*10;
    }
   }
  });
