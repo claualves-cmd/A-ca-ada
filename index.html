@@ -3768,6 +3768,7 @@ addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
  });
  trunkInst.castShadow=trunkInst.receiveShadow=true;trunkInst.instanceMatrix.needsUpdate=true;
  worldOlival.add(trunkInst);
+ trees.forEach(t=>TREE_OCCLUDERS.push({x:t.x,z:t.z,r:2.2*t.s,h:5.6*t.s,gy:olivalTerrainHeight(t.x,t.z),group:worldOlival})); // v102: IA nao atira atraves das oliveiras
  // copas: 6 bolas facetadas achatadas por arvore, verde-prateado variado
  const blobsPer=6;
  const canopyInst=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),
@@ -4000,6 +4001,7 @@ buildMontariaTerrain(worldMontaria);
  });
  coneInst.count=ci;snowInst.count=si;
  [trunkInst,coneInst,cone2Inst,snowInst].forEach(m=>{m.castShadow=m.receiveShadow=true;m.instanceMatrix.needsUpdate=true;worldMontaria.add(m);});
+ trees.forEach(t=>TREE_OCCLUDERS.push({x:t.x,z:t.z,r:1.7*t.s,h:6.2*t.s,gy:montariaTerrainHeight(t.x,t.z),group:worldMontaria})); // v102: IA nao atira atraves dos pinheiros
  // rochas com neve e troncos caidos
  const rockInst=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),new THREE.MeshStandardMaterial({color:0x77818a,roughness:.97,flatShading:true}),90);
  const rockSnow=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),snowMat,90);
@@ -7539,7 +7541,7 @@ function selectPost(postId){
  say(rival?('TROCASTE COM '+rival.toUpperCase()+' · AGORA POSTO '+postId):('POSTO '+postId+' ATIVO'),1500);
 }
 
-function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:currentMap==='olival'?150:currentMap==='montaria'?170:242;} // Penedo v51: vale longe, mira telescopica
+function aiMaxRange(){return {pedra:95,montebranco:55,olival:150,montaria:170,penedofurado:242}[currentMap]||95;} // v102: alcance finito explicito por mapa // Penedo v51: vale longe, mira telescopica
 const OCCLUDERS={
  pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12},{x:PEDRA_BOAT.x,z:PEDRA_BOAT.z,r:4.2,h:1.5,gy:-0.4}],
  montebranco:[{x:0,z:-48,r:8,h:7},{x:-18,z:-28,r:3.4,h:3.5},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
