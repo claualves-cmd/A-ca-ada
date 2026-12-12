@@ -3798,11 +3798,18 @@ function buildBirdMesh(spec){
   // pescoço inclinado + colar
   addFacet(g,BIRD_GEO.cyl,headM,0.52,0.34,0,0.40,0.52,0.40,0,0,-0.42);
   addFacet(g,BIRD_GEO.cyl,collarM,0.46,0.24,0,0.46,0.16,0.46,0,0,-0.42);
-  // cabeça facetada + bico largo e achatado de pato
-  addFacet(g,BIRD_GEO.ico1,headM,0.68,0.62,0,0.50,0.46,0.46);
-  addFacet(g,BIRD_GEO.cone,billM,1.04,0.57,0,0.15,0.44,0.36,0,0,-Math.PI/2);
-  addFacet(g,BIRD_GEO.ico,eyeMat,0.80,0.70,0.20,0.09,0.09,0.09);
-  addFacet(g,BIRD_GEO.ico,eyeMat,0.80,0.70,-0.20,0.09,0.09,0.09);
+  // Cabeca proporcional + bico de pato a serio: largo, achatado e
+  // arredondado (sem cone pontiagudo), igual em todas as especies,
+  // cada uma com a sua cor de bico.
+  addFacet(g,BIRD_GEO.ico1,headM,0.66,0.62,0,0.56,0.50,0.50);
+  addFacet(g,BIRD_GEO.ico1,headM,0.78,0.54,0,0.42,0.38,0.46); // faces/bochechas
+  addFacet(g,BIRD_GEO.ico1,billM,0.98,0.57,0,0.62,0.17,0.54); // mandibula superior larga e chata
+  addFacet(g,BIRD_GEO.ico1,billM,1.20,0.56,0,0.36,0.15,0.52); // ponta redonda, nao pontiaguda
+  addFacet(g,BIRD_GEO.ico1,billM,0.96,0.48,0,0.54,0.10,0.46); // mandibula inferior
+  addFacet(g,BIRD_GEO.ico,eyeMat,1.03,0.66,0.13,0.07,0.03,0.07); // narinas
+  addFacet(g,BIRD_GEO.ico,eyeMat,1.03,0.66,-0.13,0.07,0.03,0.07);
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,0.21,0.09,0.09,0.09);
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,-0.21,0.09,0.09,0.09);
   const wingL=makeWing(1,wingM,darkM,specM,1,1);
   const wingR=makeWing(-1,wingM,darkM,specM,1,1);
   g.userData={wingL,wingR,spec};
@@ -4510,12 +4517,13 @@ function pigeonPoints(obj,fromPos){
  return Math.max(15,Math.min(45,(spec.pts-5)+distBonus+altBonus));
 }
 
-// v69 CARTUCHO (so pombos; patos nao mexer): pombo caca-se com
-// cartuchos, nao balas. Cada tiro abre 10 chumbos em leque (cone
-// gaussiano, mais denso no centro, a abrir com a distancia).
-// v72: os chumbos ACUMULAM entre tiros (2+2 cai; nao e preciso
-// levar 4 no mesmo tiro). Ferido perde penas, voa afectado e o
-// jogo diz quantos faltam. Dois pombos podem cair no mesmo tiro.
+// CARTUCHO: cada tiro abre 10 chumbos em leque (cone gaussiano,
+// mais denso no centro, a abrir com a distancia).
+// v72: os chumbos ACUMULAM entre tiros e entre cacadores.
+// v76/v77: limiar acumulado por presa — pato 6, coelho 5, pombo 4.
+// Protegidos seguem o limiar do mapa (Pedra 6, toupeira 5, manso 4)
+// e a penalizacao so conta quando caem. Ferido perde penas/pelo,
+// voa ou salta afectado e o jogo diz quantos faltam.
 // v70 FISICA DO TIRO: os chumbos tem velocidade finita, por isso
 // demoram a chegar (distancia/velocidade) e o pombo continua a
 // voar entretanto — o acerto e avaliado na posicao FUTURA do
@@ -4527,11 +4535,40 @@ function pigeonPoints(obj,fromPos){
 // de so ~0,7 m a 40 m, ~1,1 m a 60 m, ~1,4 m a 80 m: mira em
 // cima ja acerta razoavelmente e um toque a frente recompensa,
 // sem punir totalmente quem mira em cima.
-const PELLET_COUNT=10,PELLET_NEEDED=4,PELLET_SIGMA=0.016; // rad
+const PELLET_COUNT=10,PELLET_SIGMA=0.016; // rad
+const PELLET_NEEDED_BY_KIND={duck:6,rabbit:5,pigeon:4};
+function pelletNeeded(objOrSpec){
+ const spec=objOrSpec&&objOrSpec.userData?objOrSpec.userData.spec:objOrSpec;
+ if(!spec)return null;
+ if(PELLET_NEEDED_BY_KIND[spec.kind])return PELLET_NEEDED_BY_KIND[spec.kind];
+ if(spec.kind==='mole')return 5;
+ if(spec.kind==='forbidden')return spec.sub==='manso'?4:6;
+ return null;
+}
+function isPelletMap(map=currentMap){return map==='pedra'||map==='montebranco'||map==='olival';}
+function pelletCandidates(list=targets){
+ return list.filter(t=>t.visible&&pelletNeeded(t)!==null&&(
+  (currentMap==='pedra'&&(t.userData.spec.kind==='duck'||t.userData.spec.kind==='forbidden'))||
+  (currentMap==='montebranco'&&(t.userData.spec.kind==='rabbit'||t.userData.spec.kind==='mole'))||
+  (currentMap==='olival'&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso'))));
+}
+function pelletTargetPoint(obj){
+ const pt=obj.position.clone();
+ if(obj.userData.spec.kind==='rabbit'||obj.userData.spec.kind==='mole')pt.y+=0.45;
+ return pt;
+}
 const PELLET_SPEED=850; // u/s, tempo de voo = distancia/850
 function gaussRand(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
-function pigeonHitRadius(obj){return 1.15*((obj.userData.spec.scale||0.62)/0.62);}
+function pelletHitRadius(obj){
+ const spec=obj.userData.spec;
+ if(spec.kind==='pigeon'||spec.sub==='manso')return 1.15*((spec.scale||0.62)/0.62);
+ if(spec.kind==='duck')return 1.55;
+ if(spec.kind==='forbidden')return spec.sub==='cegonha'?1.75:spec.sub==='coruja'?1.35:1.15;
+ if(spec.kind==='rabbit')return 0.88;
+ if(spec.kind==='mole')return 0.58;
+ return 1;
+}
 function pelletPattern(origin,dir,candidates,visual=false){
  const counts=new Map();
  const d=dir.clone().normalize();
@@ -4555,7 +4592,7 @@ function pelletPattern(origin,dir,candidates,visual=false){
   const pelletVel=pd.clone().multiplyScalar(PELLET_SPEED);
   let best=null,bestScore=1e9;
   for(const b of candidates){
-   const toB=b.position.clone().sub(origin);
+   const toB=pelletTargetPoint(b).sub(origin);
    const dist=toB.length();
    if(dist>175||toB.dot(pd)<=0)continue;
    const birdVel=b.userData.vel||new THREE.Vector3();
@@ -4565,38 +4602,43 @@ function pelletPattern(origin,dir,candidates,visual=false){
    const tau=toB.dot(relVel)/vv; // instante de maior aproximacao (s)
    if(tau<0||tau>0.45)continue;
    const miss=toB.addScaledVector(relVel,-tau).length();
-   const r=pigeonHitRadius(b);
+   const r=pelletHitRadius(b);
    if(miss<=r&&miss/r<bestScore){bestScore=miss/r;best=b;}
   }
   if(best)counts.set(best,(counts.get(best)||0)+1);
  }
  return counts;
 }
-// v72: dano acumulado por pombo. Cada tiro soma os chumbos que
-// acertaram; cai ao atingir 4 no total, venham de um tiro ou de
-// varios (2+2, 1+1+2...). Vale para jogador, rivais e manso.
+// Dano acumulado por presa. Cada tiro soma os chumbos que
+// acertaram; cai ao atingir o limiar no total, venham de um tiro
+// ou de varios cacadores (ex.: pato 3+3, coelho 2+3, pombo 2+2).
+// Vale para jogador, rivais e protegidos.
 function applyPelletDamage(counts,now){
  const results=[];
  for(const [obj,n] of counts){
   if(!n||!targets.includes(obj))continue;
+  const needed=pelletNeeded(obj);
+  if(!needed)continue;
   const total=(obj.userData.pelletDamage||0)+n;
   obj.userData.pelletDamage=total;
   obj.userData.featheredUntil=now+1200;
-  spawnFeatherBurst(obj.position,n);
-  results.push({obj,n,total,missing:Math.max(0,PELLET_NEEDED-total),
-   killed:total>=PELLET_NEEDED});
+  obj.userData.pelletWoundUntil=now+1200;
+  spawnPelletBurst(pelletTargetPoint(obj),n,obj.userData.spec);
+  results.push({obj,n,total,needed,missing:Math.max(0,needed-total),
+   killed:total>=needed});
  }
  return {results,
   killed:results.filter(r=>r.killed),
   wounded:results.filter(r=>!r.killed)};
 }
 function pelletWoundText(r){
- return r.n+' CHUMBO'+(r.n>1?'S':'')+' · FERIDO '+r.total+'/'+PELLET_NEEDED+
+ return r.n+' CHUMBO'+(r.n>1?'S':'')+' · FERIDO '+r.total+'/'+(r.needed||pelletNeeded(r.obj)||'?')+
   ' · FALTA'+(r.missing>1?'M ':' ')+r.missing+' PARA CAIR';
 }
 
-function spawnFeatherBurst(pos,n){
- const mat=new THREE.MeshBasicMaterial({color:0xe8edf0,transparent:true,opacity:0.95});
+function spawnPelletBurst(pos,n,spec){
+ const fur=spec&&(spec.kind==='rabbit'||spec.kind==='mole');
+ const mat=new THREE.MeshBasicMaterial({color:fur?(spec.fur||0x9a7a55):0xe8edf0,transparent:true,opacity:0.95});
  for(let i=0;i<7+n*4;i++){
   const m=new THREE.Mesh(boxGeo,mat);
   m.scale.set(0.16+Math.random()*0.16,0.05,0.1);
@@ -4606,6 +4648,7 @@ function spawnFeatherBurst(pos,n){
    vz:Math.sin(a)*sp,life:0.9+Math.random()*0.5});
  }
 }
+function spawnFeatherBurst(pos,n){spawnPelletBurst(pos,n,null);}
 function spawnPigeonFlock(initial=false){
  if(currentMap!=='olival')return 0;
  if(olivalUnspawned<=0)return 0;
@@ -4781,22 +4824,24 @@ function seedMonteBrancoPopulation(){
 
 
 function monteHopPose(ent,gnow,freq,height){
- const ph=gnow*freq+ent.id*1.7;
- const hop=Math.abs(Math.sin(ph));
+ const wound=ent.userData.pelletDamage||0;
+ const woundK=wound?Math.min(1,wound/(pelletNeeded(ent)||5)):0;
+ const ph=gnow*freq*(1-woundK*0.18)+ent.id*1.7;
+ const hop=Math.abs(Math.sin(ph))*(1-woundK*0.38)+woundK*Math.abs(Math.sin(ph*2.7))*0.12;
  ent.position.y=hop*height;
  const stretch=0.86+hop*0.30;              // achata no chao, estica no ar
  ent.scale.set(2-stretch>1.14?1.14:2-stretch,stretch,2-stretch>1.14?1.14:2-stretch);
- ent.rotation.z=Math.sin(ph)*0.13;         // focinho sobe e desce com o salto
+ ent.rotation.z=Math.sin(ph)*0.13+(wound?Math.sin(gnow*0.021+ent.id)*0.16*woundK:0); // salto ferido irregular
  const dash=ent.userData.dash?0.55:0;      // orelhas coladas atras na fuga
  const earLag=Math.sin(ph-0.85)*0.38+dash; // orelhas atrasadas em relacao ao corpo
- if(ent.userData.earL)ent.userData.earL.rotation.z=earLag;
- if(ent.userData.earR)ent.userData.earR.rotation.z=earLag;
+ if(ent.userData.earL)ent.userData.earL.rotation.z=earLag+(wound?0.35*woundK:0);
+ if(ent.userData.earR)ent.userData.earR.rotation.z=earLag-(wound?0.18*woundK:0);
  if(ent.userData.head)ent.userData.head.rotation.z=Math.sin(ph-0.4)*0.10;
  if(ent.userData.tail)ent.userData.tail.position.y=0.52+hop*0.08;
  // patas sincronizadas com o squash: traseiras esticam atras no ar
  // (empurrao) e recolhem ao aterrar; dianteiras alcancam a frente
  const ud=ent.userData, dashK=ud.dash?1.25:1;
- const hindAng=(0.32*(1-hop)-0.98*hop*hop)*dashK;
+ const hindAng=(0.32*(1-hop)-0.98*hop*hop)*dashK*(1-woundK*0.30);
  const footAng=(-0.25*(1-hop)-0.55*hop)*dashK;
  const frontAng=(0.62*hop-0.18*(1-hop))*dashK;
  if(ud.hindL){ud.hindL.leg.rotation.z=hindAng;ud.hindL.foot.rotation.z=footAng;}
@@ -4822,6 +4867,8 @@ function monteResetPose(ent){
 // a pastar/vigiar mantem o alvo justo.
 function monteIdlePose(ent,dt,gnow,mode){
  const ud=ent.userData, seed=ent.id*2.39;
+ const woundK=ud.pelletDamage?Math.min(1,ud.pelletDamage/(pelletNeeded(ent)||5)):0;
+ if(woundK)ent.rotation.x=Math.sin(gnow*0.035+seed)*0.08*woundK;
  const k=Math.min(1,dt*7); // transicoes suaves entre poses
  ent.scale.set(1,1,1);
  if(mode==='vigilant'){
@@ -4900,6 +4947,7 @@ function spookMonteRabbits(impactPos){
 function stepMonteBrancoEntities(dt,gnow){
  targets.forEach(ent=>{
   const ud=ent.userData;
+  const prevPos=ent.position.clone();
   ud.timer-=dt;
 
   if(ud.state==='hidden'){
@@ -4969,8 +5017,9 @@ function stepMonteBrancoEntities(dt,gnow){
    const dz=goal.z-ent.position.z;
    const dist=Math.hypot(dx,dz);
    if(dist>0.35){
-    ent.position.x+=(dx/dist)*ud.speed*dt;
-    ent.position.z+=(dz/dist)*ud.speed*dt;
+    const woundSpd=1-Math.min(0.35,(ud.pelletDamage||0)*0.07);
+    ent.position.x+=(dx/dist)*ud.speed*woundSpd*dt;
+    ent.position.z+=(dz/dist)*ud.speed*woundSpd*dt;
     monteHopPose(ent,gnow,0.014,0.36);
     ent.rotation.y=Math.atan2(-dz,dx);
    }
@@ -4997,7 +5046,7 @@ function stepMonteBrancoEntities(dt,gnow){
    const home=ud.destBurrow||ud.burrow;
    const dx=home.x-ent.position.x,dz=home.z-ent.position.z;
    const dist=Math.hypot(dx,dz);
-   const spd=ud.speed*(ud.dash?2.0:1.25); // arranque rapido ao assustar
+   const spd=ud.speed*(ud.dash?2.0:1.25)*(1-Math.min(0.28,(ud.pelletDamage||0)*0.055)); // ferido foge afectado
    if(dist>0.22){
     ent.position.x+=(dx/dist)*spd*dt;
     ent.position.z+=(dz/dist)*spd*dt;
@@ -5027,6 +5076,8 @@ function stepMonteBrancoEntities(dt,gnow){
     ud.hiddenDue=gnow+ud.timer*1000;
    }
   }
+  if(!ud.vel)ud.vel=new THREE.Vector3();
+  if(dt>0)ud.vel.copy(ent.position).sub(prevPos).divideScalar(dt);
  });
 }
 
@@ -6283,16 +6334,17 @@ function applyOnlinePelletWound(msg){
  if(prey){
   prey.userData.pelletDamage=msg.total; // total autoritario do anfitriao
   prey.userData.featheredUntil=gameNow+1200;
-  spawnFeatherBurst(prey.position,msg.n||1);
+  prey.userData.pelletWoundUntil=gameNow+1200;
+  spawnPelletBurst(pelletTargetPoint(prey),msg.n||1,prey.userData.spec);
  }
  if(msg.claimId)delete online.pendingClaims[msg.claimId];
  const shooter=onlineSlot(msg.shooter);
  if(msg.shooter===online.myId){
   showHitmarker(false);
-  say(pelletWoundText({n:msg.n,total:msg.total,missing:msg.missing}),1400);
+  say(pelletWoundText({obj:prey,n:msg.n,total:msg.total,needed:msg.needed||pelletNeeded(prey),missing:msg.missing}),1400);
   tone(330,0.12,'triangle',0.1);
  }else if(shooter){
-  say(shooter.name+' FERIU '+msg.label+' · '+msg.total+'/'+PELLET_NEEDED+' CHUMBOS',1100);
+  say(shooter.name+' FERIU '+msg.label+' · '+msg.total+'/'+(msg.needed||'?')+' CHUMBOS · FALTAM '+msg.missing,1100);
  }
 }
 
@@ -6322,17 +6374,19 @@ function hostValidateClaim(msg,shooterId){
   return;
  }
  const spec=prey.userData.spec;
- if(currentMap==='olival'&&msg.pelletHits>0){
-  // v72: anfitriao soma os chumbos ao dano acumulado do pombo;
-  // so cai ao atingir 4 no total (2+2, 1+1+2...), manso incluido.
+ const needed=pelletNeeded(prey);
+ if(isPelletMap()&&needed&&msg.pelletHits>0){
+  // Anfitriao soma os chumbos de todos ao dano acumulado; so cai ao
+  // atingir o limiar (pato 6, coelho 5, pombo/protegidos do mapa).
   const total=(prey.userData.pelletDamage||0)+msg.pelletHits;
   prey.userData.pelletDamage=total;
   prey.userData.featheredUntil=gameNow+1200;
-  spawnFeatherBurst(prey.position,msg.pelletHits);
-  if(total<PELLET_NEEDED){
+  prey.userData.pelletWoundUntil=gameNow+1200;
+  spawnPelletBurst(pelletTargetPoint(prey),msg.pelletHits,spec);
+  if(total<needed){
    const wound={type:'pelletWound',claimId:msg.claimId,preyId:msg.preyId,
-    shooter:shooterId,label:spec.label,n:msg.pelletHits,total,
-    missing:PELLET_NEEDED-total};
+    shooter:shooterId,label:spec.label,n:msg.pelletHits,total,needed,
+    missing:needed-total};
    sendOnline(wound);applyOnlinePelletWound(wound);
    return;
   }
@@ -6637,8 +6691,9 @@ function updateRulesPane(){
    <b>Reserva da Pedra Ferida (Patos em Bandos):</b><br>
    • <b>Pato Comum:</b> +10 pts · <b>Pato-Real:</b> +20 pts · <b>Pato Dourado:</b> +35 pts<br>
    • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
-   • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15)<br>
-   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
+   • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15) — a penalização só conta se caírem.<br>
+   • <b>Cartucho:</b> cada tiro abre <b>10 chumbos em leque</b>; pato e proibidos caem com <b>6 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (3+3 derruba). Ferido perde penas, voa mais baixo e a abanar; o jogo diz quantos faltam.<br>
+   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
  }else if(currentMap==='penedofurado'){
@@ -6666,7 +6721,8 @@ function updateRulesPane(){
    • Os <b>${MONTE_TOTAL_RABBITS} coelhos</b> entram e saem aleatoriamente das 9 tocas espalhadas pela herdade — não nascem infinitos!<br>
    • <b>Coelho Bravo:</b> +15 pts · <b>Coelho Ágil:</b> +25 pts · <b>Coelho Monte Branco:</b> +40 pts<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
-   • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — partilha as mesmas tocas dos coelhos; identifica bem antes de disparar!
+   • <b>Cartucho:</b> cada tiro abre <b>10 chumbos em leque</b>; coelho cai com <b>5 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (2+3 derruba). Ferido perde pelo, salta mais baixo e irregular; o jogo diz quantos faltam.<br>
+   • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — também acumula até 5 e a penalização só conta se cair; partilha as mesmas tocas dos coelhos, identifica bem antes de disparar!
   `;
  }
 }
@@ -6871,6 +6927,7 @@ function stepAIHunters(dt,now){
    let v=Math.pow(Math.max(1,t.userData.spec.pts||1),0.55+0.45*(prof.valor??0.6))*distF*moveFactor(t);
    if(prof.trofeu)v*=(t.userData.spec.pts>=30?1.5:0.12); // so trofeu: dourado/branco/javali/veado
    if(currentMap==='penedofurado'&&(t.userData.hp??100)<=50)v*=1.8; // acabar a ferida
+   if(t.userData.pelletDamage)v*=1+Math.min(1,t.userData.pelletDamage/(pelletNeeded(t)||6)); // acabar presa ferida a chumbos
    if(activeAI.some(o=>o!==ai&&o.userData.currentTarget===t))v*=0.55; // nao duplicar mira
    return v;
   };
@@ -6947,52 +7004,61 @@ function stepAIHunters(dt,now){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
     }
    }
-   if(hasShot&&currentMap==='olival'){
-    // Mesmo cartucho do jogador: 10 chumbos em leque, 4 no total derruba.
-    // Sem batota: a mira do rival tem erro gaussiano do perfil/nivel
-    // e os chumbos abrem com a distancia como os do jogador.
+   if(hasShot&&isPelletMap()){
+    // Mesmo cartucho do jogador: 10 chumbos em leque; limiar acumulado
+    // pato 6, coelho 5, pombo 4 (protegidos pelo limiar do mapa).
+    // Sem batota: erro gaussiano do perfil/nivel e mesma fisica.
     const origin=ai.position.clone();origin.y+=1.6;
     const tgt=ai.userData.currentTarget;
-    const aimSigma=tgtDist*0.0325/((prof.precisao||1)*levelCfg().acc); // v71: compensa leque/velocidade novos, rivais sem inflacao
-    const dir0=tgt.position.clone().sub(origin).normalize();
+    const aimFactor=currentMap==='olival'?0.0325:currentMap==='pedra'?0.021:0.026;
+    const aimSigma=tgtDist*aimFactor/((prof.precisao||1)*levelCfg().acc);
+    const dir0=pelletTargetPoint(tgt).sub(origin).normalize();
     const ref=Math.abs(dir0.y)>0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
     const right=new THREE.Vector3().crossVectors(dir0,ref).normalize();
     const up=new THREE.Vector3().crossVectors(right,dir0).normalize();
     // v70: mesma fisica do jogador — o rival tambem tem de dar o
     // avanco pelo tempo de voo, com erro de avanco do perfil/nivel
     // (Marta/Ines estimam quase certo; Rui/Tiago ficam curtos).
-    const flightT=tgt.position.distanceTo(origin)/PELLET_SPEED;
+    const flightT=pelletTargetPoint(tgt).distanceTo(origin)/PELLET_SPEED;
     const leadSkill=Math.min(0.95,0.55+0.30*(prof.precisao||1))*Math.min(1.15,levelCfg().acc);
     const leadFactor=Math.max(0.25,leadSkill+gaussRand()*0.10/((prof.precisao||1)*levelCfg().acc));
-    const aimPoint=tgt.position.clone()
+    const aimPoint=pelletTargetPoint(tgt)
      .addScaledVector(tgt.userData.vel||new THREE.Vector3(),flightT*leadFactor)
      .addScaledVector(right,gaussRand()*aimSigma)
      .addScaledVector(up,gaussRand()*aimSigma);
-    const candidates=targets.filter(t=>t.visible&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso')&&t.position.distanceTo(ai.position)<=aiMaxRange());
+    const candidates=pelletCandidates().filter(t=>t.position.distanceTo(ai.position)<=aiMaxRange());
     const counts=pelletPattern(origin,aimPoint.sub(origin),candidates,false);
-    // v72: mesma regra do jogador — chumbos acumulam (2+2 cai).
+    // Mesma regra do jogador — chumbos acumulam entre todos.
     const dmg=applyPelletDamage(counts,now);
     const killed=dmg.killed;
     if(online.active&&online.role==='host'){
      const slot=online.roster.find(x=>x.kind==='ai'&&x.aiName===ai.userData.name);
      dmg.wounded.forEach(r=>sendOnline({type:'pelletWound',preyId:onlinePreyId(r.obj),
-      shooter:slot?slot.id:null,label:r.obj.userData.spec.label,n:r.n,total:r.total,missing:r.missing}));
+      shooter:slot?slot.id:null,label:r.obj.userData.spec.label,n:r.n,total:r.total,needed:r.needed,missing:r.missing}));
     }
     killed.forEach(r=>{
      const pick=r.obj;
      const aiPts=pick.userData.spec.kind==='pigeon'?pigeonPoints(pick,ai.position):pick.userData.spec.pts;
      if(online.active&&online.role==='host')hostOnlineAiKill(ai,pick,aiPts);
-     else{ai.userData.score+=aiPts;triggerHitReaction(pick);}
+     else{
+      ai.userData.score+=aiPts;
+      if(currentMap==='montebranco'&&pick.userData.spec.kind==='rabbit')remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
+      if(pick.userData.spec.jamsOthers){
+       playerAimBlockedUntil=gameNow+3500;
+       ALL_AI.forEach(o=>{if(o!==ai)o.userData.jammedUntil=gameNow+3500;});
+      }
+      triggerHitReaction(pick);
+     }
     });
-    if(killed.length>1)say(ai.userData.name+': '+killed.length+' POMBOS COM UM TIRO!',1400);
-    else if(killed.length===1&&killed[0].obj.userData.spec.sub==='manso')
-     say(ai.userData.name+' ABATEU O POMBO MANSO! -25',1400);
+    if(killed.length>1)say(ai.userData.name+': '+killed.length+' PRESAS COM UM TIRO!',1400);
+    else if(killed.length===1&&killed[0].obj.userData.spec.pts<0)
+     say(ai.userData.name+' ABATEU '+killed[0].obj.userData.spec.label+' '+killed[0].obj.userData.spec.pts,1400);
     else if(dmg.wounded.length){
      const w=dmg.wounded.reduce((a,b)=>b.total>a.total?b:a);
-     say(ai.userData.name+' FERIU '+w.obj.userData.spec.label+' · '+w.total+'/'+PELLET_NEEDED+' CHUMBOS',1100);
+     say(ai.userData.name+' FERIU '+w.obj.userData.spec.label+' · '+w.total+'/'+w.needed+' CHUMBOS · FALTAM '+w.missing,1100);
     }
     ai.userData.currentTarget=null;
-    updateHUD();
+    updateHUD();checkMonteBrancoDepleted();
    }else if(hasShot && Math.random()<Math.min(0.9,baseAcc*levelCfg().acc*distFactor*moveFactor(ai.userData.currentTarget)*(prof.precisao||1))){
     const pick=ai.userData.currentTarget;
     if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50&&Math.random()>=(prof.vital??0.15)){
@@ -8154,15 +8220,16 @@ function shoot(){
  flashMat.opacity=0.9;
 
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
- if(currentMap==='olival'){
-  const candidates=targets.filter(t=>t.visible&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso'));
+ if(isPelletMap()){
+  const candidates=pelletCandidates();
+  if(currentMap==='montebranco')spookMonteRabbits(raycaster.ray.at(45,new THREE.Vector3()));
   const counts=pelletPattern(camera.position,raycaster.ray.direction.clone(),candidates,true);
   if(online.active){
-   // v72: anfitriao soma ao dano acumulado; feedback vem do pelletWound/kill.
+   // Anfitriao soma ao dano acumulado; feedback vem do pelletWound/kill.
    if(counts.size)[...counts].forEach(([obj,n])=>onlineShootHit(obj,obj.userData.spec,{pelletHits:n}));
    else{streak=0;updateCombo();}
   }else{
-   // v72: chumbos acumulam entre tiros — 2+2 derruba.
+   // Chumbos acumulam entre tiros/cacadores ate ao limiar da presa.
    const dmg=applyPelletDamage(counts,gameNow);
    const killed=dmg.killed,wounded=dmg.wounded;
    const bestWound=wounded.length?wounded.reduce((a,b)=>b.total>a.total||(b.total===a.total&&b.n>a.n)?b:a):null;
@@ -8173,14 +8240,16 @@ function shoot(){
      streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
      const combo=(good&&streak>0&&streak%4===0)?10:0;
      const pts=(spec.kind==='pigeon'?pigeonPoints(obj,camera.position):spec.pts)+combo;
-     total+=pts;detail.push(r.total+' chumbos no total · '+spec.label+' '+(pts>0?'+':'')+pts);
+     total+=pts;detail.push(r.total+'/'+r.needed+' chumbos · '+spec.label+' '+(pts>0?'+':'')+pts);
+     if(spec.kind==='rabbit'&&currentMap==='montebranco')remainingRabbitsPool=Math.max(0,remainingRabbitsPool-1);
+     if(spec.jamsOthers){ALL_AI.forEach(o=>o.userData.jammedUntil=gameNow+3500);detail.push('MIRA DOS RIVAIS INIBIDA!');}
      triggerHitReaction(obj);
     });
     playerScore+=total;
     showHitmarker(total<0);
     scorePopup((total>0?'+':'')+total,total<0);
-    say((killed.length>1?(killed.length+' POMBOS COM UM TIRO! '+detail.join(' · ')):detail[0]+' PTS!')
-     +(bestWound?' · OUTRO FERIDO '+bestWound.total+'/'+PELLET_NEEDED:''),1550);
+    say((killed.length>1?(killed.length+' PRESAS COM UM TIRO! '+detail.join(' · ')):detail.join(' · ')+' PTS!')
+     +(bestWound?' · OUTRO FERIDO '+bestWound.total+'/'+bestWound.needed+' · FALTAM '+bestWound.missing:''),1550);
     tone(total<0?150:520,0.14,total<0?'sawtooth':'triangle',0.12);
     if(navigator.vibrate)navigator.vibrate(total<0?[35,40,35]:18);
     updateCombo();
@@ -8191,7 +8260,7 @@ function shoot(){
      tone(330,0.12,'triangle',0.1);}
    }
   }
-  updateHUD();
+  updateHUD();checkMonteBrancoDepleted();
   if(clipAmmo===0&&reserveAmmo>0)startReload();
   else if(clipAmmo===0&&reserveAmmo===0)say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);
   return;
@@ -8506,10 +8575,10 @@ document.getElementById('play').onclick=()=>{
  overlay.style.display='none';
  startCountdown(3);
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
- else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
+ else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · CARTUCHO: 10 CHUMBOS, 6 NO TOTAL DERRUBAM (ACUMULAM) · 90S',2400);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
  else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 NO TOTAL DERRUBAM (ACUMULAM) · MIRA EM CIMA OU UM TOQUE À FRENTE · 90S',2400);
- else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
+ else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS · CARTUCHO: 10 CHUMBOS, 5 NO TOTAL DERRUBAM (ACUMULAM)',2400);
 };
 
 setInterval(()=>{
@@ -8598,18 +8667,25 @@ function loop(now){
    const sway=Math.sin(ud.t*Math.PI)*ud.curve;
    const nx=ud.startX+dx*ud.t+px*sway;
    const nz=ud.startZ+dz*ud.t+pz*sway;
-   const ny=ud.baseY+Math.sin(gnow*0.0014+ud.phase)*ud.bobAmp;
+   const pelletDmg=ud.pelletDamage||0;
+   const woundK=pelletDmg?Math.min(1,pelletDmg/(pelletNeeded(b)||6)):0;
+   const featherDip=(ud.featheredUntil&&gnow<ud.featheredUntil)?Math.sin((ud.featheredUntil-gnow)/1200*Math.PI)*0.9:0;
+   const woundDip=pelletDmg?pelletDmg*0.42+Math.sin(gnow*0.011+ud.phase*4)*0.20*pelletDmg:0;
+   const ny=ud.baseY+Math.sin(gnow*0.0014+ud.phase)*ud.bobAmp-featherDip-woundDip;
    const vx=dx/ud.duration+px*Math.cos(ud.t*Math.PI)*ud.curve*Math.PI/ud.duration;
    const vz=dz/ud.duration+pz*Math.cos(ud.t*Math.PI)*ud.curve*Math.PI/ud.duration;
+   const vy=Math.cos(gnow*0.0014+ud.phase)*ud.bobAmp*1.4;
+   if(!ud.vel)ud.vel=new THREE.Vector3();
+   ud.vel.set(vx,vy,vz);
    b.position.set(nx,ny,nz);
    b.rotation.y=Math.atan2(-vz,vx);
-   b.rotation.z=Math.cos(ud.t*Math.PI)*0.14;
+   b.rotation.z=Math.cos(ud.t*Math.PI)*0.14+(pelletDmg?Math.sin(gnow*0.013+ud.phase*3)*0.15*pelletDmg:0);
 
    const glide=(Math.sin(gnow*0.00045+ud.phase*3)+1)/2;
-   const flapAmp=0.18+glide*0.72;
-   const flap=Math.sin(gnow*0.016+ud.phase)*flapAmp+(1-glide)*0.22;
-   ud.wingL.rotation.x=flap;
-   ud.wingR.rotation.x=-flap;
+   const flapAmp=(0.18+glide*0.72)*(1-woundK*0.25);
+   const flap=Math.sin(gnow*0.016*(1-woundK*0.15)+ud.phase)*flapAmp+(1-glide)*0.22;
+   ud.wingL.rotation.x=flap*(1-woundK*0.35);
+   ud.wingR.rotation.x=-flap*(1+woundK*0.18);
    b.rotation.x=Math.sin(gnow*0.002+ud.phase)*0.07;
   }
  }else if(playing&&currentMap==='penedofurado'){
