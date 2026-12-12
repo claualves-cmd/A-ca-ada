@@ -643,7 +643,7 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
    <button type="button" class="accBtn" data-hub-acc="loja">LOJA<span class="accArrow">▾</span></button>
    <div class="accBody" id="hubacc-loja">
     <div class="walletLine"><span>CARTEIRA · PONTOS DA CLASSIFICAÇÃO</span><b id="shopWallet">0</b></div>
-    <div class="shopNote">Ganhas pontos da loja ficando no <b>top 5</b> contra IA ou em multiplayer: 1.º 100 · 2.º 70 · 3.º 50 · 4.º 35 · 5.º 20. Do 6.º para baixo, zero. Sozinho e treino não pontuam. A arma equipada vale em todos os modos, torneio incluído.</div>
+    <div class="shopNote">Ganhas pontos da loja pela classificação contra IA ou em multiplayer: 1.º 10 · 2.º 10 · 3.º 5 · restantes 1. No torneio, o eliminado recebe zero. Sozinho e treino não pontuam. A arma equipada vale em todos os modos, torneio incluído.</div>
     <div class="shopGrid" id="shopGrid"></div>
    </div>
    <button type="button" class="accBtn" data-hub-acc="armeiro">ARMEIRO<span class="accArrow">▾</span></button>
@@ -672,7 +672,7 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
     <div class="boxPane">
      <b>Modos:</b> <b>Sozinho</b> — só tu, posto sorteado, objetivo é o recorde local de cada mapa. <b>Contra IA</b> — 8 caçadores, tu e 7 rivais. <b>Multiplayer</b> — sala online com código, espera de 60 segundos e a IA preenche os lugares vagos.<br><br>
      <b>Torneio — último sai:</b> 8 caçadores, 7 rondas, sai o último de cada ronda. A reserva é sorteada em cada ronda, como os postos, sem repetir a anterior. Desempate: com os mesmos pontos, fica à frente quem disparou menos tiros.<br><br>
-     <b>Loja e armeiro:</b> compra espingardas com pontos da classificação (top 5 contra IA/multiplayer) e equipa a tua no armeiro. Rápidas recarregam depressa com menos chumbos; lentas demoram mas abrem leque maior. A arma vale em todos os modos.<br><br>
+     <b>Loja e armeiro:</b> compra espingardas com pontos da classificação contra IA/multiplayer (1.º/2.º 10 · 3.º 5 · restantes 1; eliminado do torneio zero) e equipa a tua no armeiro. Rápidas recarregam depressa com menos chumbos; lentas demoram mas abrem leque maior. A arma vale em todos os modos.<br><br>
      <b>Controlos:</b> arrasta para mirar, toque rápido dispara, postos 1–8 para mudar/trocar de posto. Dentro de cada mapa: Começar, Nível e Informações com classificação, campeonato, recordes e nome em gavetas.
     </div>
    </div>
@@ -5748,7 +5748,7 @@ const LEAGUE_KEY='patus_local_league_v2';
 const MAP_RECORD_PREFIX='patus_map_rec_';
 const SOLO_RECORD_PREFIX='patus_solo_rec_';
 
-// --- v89 LOJA + ARMEIRO ---
+// --- v89 LOJA + ARMEIRO · v90 economia 10/10/5/1 ---
 // Seis espingardas com trocas reais: rapida/leve, lenta/pesada,
 // equilibrada, precisao e dourada. Nenhuma ganha em tudo sem custo:
 // chumbos, carregador, recarga, leque e alcance equilibram-se.
@@ -5757,23 +5757,23 @@ const WEAPONS=[
  {id:'velha',name:'A Velha do Avô',style:'De partida · gasta e fiel',price:0,clip:3,reloadMs:3400,pellets:6,sigma:0.016,rangeMul:1,
   desc:'A espingarda de sempre. Poucos tiros e recarga lenta, mas já derrubou muita caça.',
   wood:0x6e4525,barrel:0x343a40,trim:0x8a6420,barrelLen:0.36,barrelThick:0.052,double:false},
- {id:'relampago',name:'Relâmpago do Monte',style:'Rápida e leve',price:500,clip:6,reloadMs:1500,pellets:6,sigma:0.017,rangeMul:1,
+ {id:'relampago',name:'Relâmpago do Monte',style:'Rápida e leve',price:100,clip:6,reloadMs:1500,pellets:6,sigma:0.017,rangeMul:1,
   desc:'Seis tiros e recarga num instante. Perdoa falhas, mas cada cartucho leva poucos chumbos.',
   wood:0x23282a,barrel:0x1d2226,trim:0xc75146,barrelLen:0.34,barrelThick:0.046,double:false},
- {id:'companheira',name:'A Companheira',style:'Equilibrada',price:900,clip:5,reloadMs:2500,pellets:8,sigma:0.016,rangeMul:1,
+ {id:'companheira',name:'A Companheira',style:'Equilibrada',price:180,clip:5,reloadMs:2500,pellets:8,sigma:0.016,rangeMul:1,
   desc:'Meio-termo em tudo: cinco tiros, recarga certa e leque de oito chumbos.',
   wood:0x9e5b2b,barrel:0x2e3338,trim:0xe8b94c,barrelLen:0.38,barrelThick:0.054,double:false},
- {id:'boca-de-fogo',name:'Boca de Fogo',style:'Lenta e pesada',price:1400,clip:3,reloadMs:3800,pellets:12,sigma:0.019,rangeMul:1,
+ {id:'boca-de-fogo',name:'Boca de Fogo',style:'Lenta e pesada',price:280,clip:3,reloadMs:3800,pellets:12,sigma:0.019,rangeMul:1,
   desc:'Recarrega devagar e só leva três, mas abre doze chumbos. Um tiro bem dado derruba; falhar custa caro.',
   wood:0x4d2f1c,barrel:0x24282c,trim:0xb87333,barrelLen:0.34,barrelThick:0.066,double:true},
- {id:'olho-de-falcao',name:'Olho de Falcão',style:'Precisão · leque fechado',price:2000,clip:5,reloadMs:2800,pellets:8,sigma:0.012,rangeMul:1.25,
+ {id:'olho-de-falcao',name:'Olho de Falcão',style:'Precisão · leque fechado',price:400,clip:5,reloadMs:2800,pellets:8,sigma:0.012,rangeMul:1.25,
   desc:'Choke fechado e alcance maior. Os oito chumbos vão juntos: recompensa mira certa, castiga tiro ao lado.',
   wood:0x5d3a22,barrel:0x20262b,trim:0xd8c08a,barrelLen:0.46,barrelThick:0.042,double:false},
- {id:'dourada',name:'Dourada do Clube',style:'Luxo · a melhor da casa',price:4000,clip:6,reloadMs:1500,pellets:10,sigma:0.015,rangeMul:1.1,
+ {id:'dourada',name:'Dourada do Clube',style:'Luxo · a melhor da casa',price:800,clip:6,reloadMs:1500,pellets:10,sigma:0.015,rangeMul:1.1,
   desc:'Seis tiros, recarga rápida, dez chumbos e acabamento dourado. Objetivo de quem ganha torneios.',
   wood:0x7a4a24,barrel:0xc49a4a,trim:0xffe39e,barrelLen:0.42,barrelThick:0.052,double:false}
 ];
-const SHOP_POINTS_BY_RANK=[100,70,50,35,20];
+const SHOP_POINTS_BY_RANK=[10,10,5];
 function weaponById(id){return WEAPONS.find(w=>w.id===id)||WEAPONS[0];}
 function defaultShopState(){return {points:0,owned:['velha'],equipped:'velha'};}
 function normalizeShopState(raw){
@@ -5785,9 +5785,10 @@ function normalizeShopState(raw){
  }
  return st;
 }
-function shopPointsForRank(rank,score){
- if(!(score>0)||rank<1||rank>5)return 0;
- return SHOP_POINTS_BY_RANK[rank-1]||0;
+function shopPointsForRank(rank,score,eliminated=false){
+ if(eliminated||rank<1)return 0;
+ if(rank<=3)return SHOP_POINTS_BY_RANK[rank-1]||0;
+ return 1;
 }
 function buyWeaponInState(st,id){
  const w=weaponById(id);
@@ -6680,7 +6681,7 @@ function finishOnlineRound(payload,reasonLabel){
  const awardKey=online.code+'|'+online.seed+'|'+online.round+'|'+online.mode;
  if(online.shopAwardKey!==awardKey){
   online.shopAwardKey=awardKey;
-  awardShopPoints(myRank,playerScore,playerScore>0&&(!!payload||timeLeft<=getRoundSecondsForMap()*0.25));
+  awardShopPoints(myRank,playerScore,playerScore>0&&(!!payload||timeLeft<=getRoundSecondsForMap()*0.25)&&!(online.mode==='tournament'&&((payload&&payload.eliminatedId===online.myId)||(!payload&&myRank===rows.length))));
  }
  document.getElementById('ovTitle').textContent=reasonLabel||'FIM DA CAÇADA ONLINE';
  document.getElementById('ovTag').textContent=verdict+' · '+myRank+'.º LUGAR · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%)'+shopAwardText();
@@ -6899,7 +6900,7 @@ function renderRankingUI(){
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">'+tTitle+'</div>'+
    rows.map((r,i)=>{
     const isOut=tournament&&tournament.lastEliminated&&((r.isMe&&tournament.lastEliminated==='PLAYER')||(!r.isMe&&r.name===tournament.lastEliminated))&&tournament.phase!=='playing';
-    const shopPts=shopPointsForRank(i+1,r.pts);
+    const shopPts=shopPointsForRank(i+1,r.pts,isOut);
     const badge=isOut?' <small style="color:#ff9a86;font-weight:900">✕ ELIMINADO</small>':(r.pts>0&&(shopPts||podiumLabels[i])?' <small style="color:var(--gold)">('+(shopPts?'+'+shopPts+' LOJA':'')+(shopPts&&podiumLabels[i]&&!online.active&&!tournamentRoundActive?' · ':'')+(!online.active&&!tournamentRoundActive?podiumLabels[i]:'')+')</small>':'');
     return '<div class="rankRow '+(r.isMe?'me':'')+(isOut?' eliminated':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(r.name)+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
    }).join('');
@@ -6988,7 +6989,7 @@ function prependModeRules(pane){
   '• <b>Sozinho:</b> só tu no terreno, posto sorteado, sem rivais nem corpos nos outros postos. Mesmo tempo e 40 munições — o objetivo é o <b>recorde local deste mapa</b>, guardado com pontuação e data neste telemóvel. Não conta para o Campeonato Local.<br>'+
   '• <b>Contra IA:</b> 8 caçadores, tu e 7 rivais com personalidade, postos sorteados. O nível muda só os rivais.<br>'+
   '• <b>Multiplayer:</b> sala online com código de 4 letras e espera de 60 segundos; quem entrar ocupa um posto e os lugares vagos são preenchidos pela IA. Caçada livre ou torneio.<br>'+
-  '• <b>Loja e armeiro:</b> pontos da classificação no top 5 contra IA/multiplayer (100/70/50/35/20; 6.º ou abaixo zero; sozinho e treino não pontuam) compram espingardas na LOJA. Equipa a tua no ARMEIRO — vale em todos os modos, torneio incluído. Carteira atual: <b>'+shopState.points+' pontos</b> · equipada: <b>'+equippedWeapon().name+'</b>.<br><br>';
+  '• <b>Loja e armeiro:</b> pontos da classificação contra IA/multiplayer (1.º/2.º 10 · 3.º 5 · restantes 1; eliminado do torneio zero; sozinho e treino não pontuam) compram espingardas na LOJA. Equipa a tua no ARMEIRO — vale em todos os modos, torneio incluído. Carteira atual: <b>'+shopState.points+' pontos</b> · equipada: <b>'+equippedWeapon().name+'</b>.<br><br>';
  pane.innerHTML=modes+pane.innerHTML;
 }
 function getPostCount(postId){return (postOccupants[postId]||[]).length;}
@@ -8609,7 +8610,7 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
  showMapInfo();
  if(tournamentRoundActive&&tournament){
-  awardShopPoints(myRank,playerScore,shopRoundEligible());
+  awardShopPoints(myRank,playerScore,shopRoundEligible()&&!(standings[standings.length-1]&&standings[standings.length-1].isMe));
   const playedRound=tournament.round;
   const elimId=handleTournamentRoundEnd(standings);
   renderRankingUI();
