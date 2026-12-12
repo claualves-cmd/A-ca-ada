@@ -1876,7 +1876,7 @@ const MONTE_POSTS=POST_DEFS.map(p=>({id:p.id,pos:p.pos.clone()}));
 const OLIVAL_POSTS=[[-54,42],[-18,54],[18,54],[54,42],[66,0],[36,-54],[-36,-54],[-66,0]]
  .map(([x,z],i)=>({id:i+1,pos:new THREE.Vector3(x,2.0,z)}));
 // v94 Herdade do Gado Bravo: 8 portas em linha no pinhal nevado.
-const MONTARIA_POSTS=[-63,-45,-27,-9,9,27,45,63].map((x,i)=>({id:i+1,pos:new THREE.Vector3(x,2.1,42)}));
+const MONTARIA_POSTS=[-63,-45,-27,-9,9,27,45,63].map((x,i)=>({id:i+1,pos:new THREE.Vector3(x,2.1,74)})); // v99: portas puxadas para tras, campo longo a frente
 MONTE_POSTS[2].pos.set(-2,2.2,-40);
 // Posto 3 aproximado dos setores de voo (antes isolado atrás da Pedra)
 PEDRA_POSTS[2].pos.set(-6,2.2,-84);
@@ -2175,17 +2175,17 @@ function buildOlivalTerrain(targetGroup){
 
 function montariaTerrainHeight(wx,wz){
  let h=Math.sin(wx*0.018+0.7)*Math.cos(wz*0.021)*0.55+Math.sin(wx*0.007-1.1)*0.8;
- const lane=pedraSmooth01((Math.abs(wz+18)-34)/30); // clareira das portas/passagens
- h*=0.25+lane*0.75;
- if(wz<-78)h+=pedraSmooth01((-wz-78)/70)*17;
- if(wz>66)h+=pedraSmooth01((wz-66)/54)*12;
+ const lane=pedraSmooth01((Math.abs(wz+30)-70)/55); // v99: vale longo a frente das portas
+ h*=0.22+lane*0.78;
+ if(wz<-168)h+=pedraSmooth01((-wz-168)/62)*20;
+ if(wz>92)h+=pedraSmooth01((wz-92)/34)*14; // pouco espaco atras: serra fecha depressa
  if(Math.abs(wx)>105)h+=pedraSmooth01((Math.abs(wx)-105)/65)*16;
  for(const pp of MONTARIA_POSTS){const d=Math.hypot(wx-pp.pos.x,wz-pp.pos.z);if(d<9){const t=pedraSmooth01((d-4)/5);h=0.35+(h-0.35)*t;}}
  return h;
 }
 MONTARIA_POSTS.forEach(pp=>{pp.pos.y=montariaTerrainHeight(pp.pos.x,pp.pos.z)+2.1;});
 function buildMontariaTerrain(targetGroup){
- const X0=-190,X1=190,Z0=-190,Z1=130,SEG_X=96,SEG_Z=82,STEP_X=(X1-X0)/SEG_X,STEP_Z=(Z1-Z0)/SEG_Z;
+ const X0=-200,X1=200,Z0=-238,Z1=128,SEG_X=100,SEG_Z=96,STEP_X=(X1-X0)/SEG_X,STEP_Z=(Z1-Z0)/SEG_Z;
  const rng=seededRng(94094),verts=[];
  for(let gz=0;gz<=SEG_Z;gz++)for(let gx=0;gx<=SEG_X;gx++){
   let x=X0+gx*STEP_X,z=Z0+gz*STEP_Z;
@@ -2198,7 +2198,7 @@ function buildMontariaTerrain(targetGroup){
   const patch=0.5+0.5*Math.sin(cx*0.035+1.4)*Math.cos(cz*0.03-0.6);
   tmp.copy(cSnow).lerp(patch>0.62?cWarm:cBlue,Math.min(1,Math.abs(patch-0.5)*1.5));
   // rastos antigos nas faixas de passagem, paralelos as portas
-  const laneDist=Math.min(Math.abs(cz+34),Math.abs(cz+18),Math.abs(cz+2));
+  const laneDist=Math.min(Math.abs(cz+120),Math.abs(cz+70),Math.abs(cz+20),Math.abs(cz-40));
   if(laneDist<2.2&&Math.abs(cx)<105)tmp.lerp(cTrack,0.42*(1-laneDist/2.2));
   const v=0.94+(((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1)+1)%1*0.09;
   return [tmp.r*v,tmp.g*v,tmp.b*v];
@@ -3963,7 +3963,7 @@ addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
 
 // ===== v94 HERDADE DO GADO BRAVO: pinhal nevado, portas em linha =====
 buildMontariaTerrain(worldMontaria);
-// v98: sem estruturas nas portas da Herdade — so circulo no chao
+// v99: portas pequenas puxadas para tras, campo longo a frente
 // (max. 2 cacadores por posto).
 {
  const rngM=seededRng(94012),dummy=new THREE.Object3D();
@@ -3972,14 +3972,14 @@ buildMontariaTerrain(worldMontaria);
  const snowMat=new THREE.MeshStandardMaterial({color:0xf2f6fa,roughness:.9,flatShading:true});
  const barkMat=new THREE.MeshStandardMaterial({color:0x4a3423,roughness:.97,flatShading:true});
  const trees=[];
- for(let i=0;i<2600&&trees.length<680;i++){
-  const x=-180+rngM()*360,z=-180+rngM()*300;
+ for(let i=0;i<4200&&trees.length<860;i++){
+  const x=-190+rngM()*380,z=-215+rngM()*325;
   // v95: pinhal muito mais denso em camadas, mas corredores de tiro
   // livres: faixas dos javalis e vista frontal de cada porta.
-  if([-34,-18,-2].some(lz=>Math.abs(z-lz)<4.2)&&Math.abs(x)<118)continue;
-  if(MONTARIA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<9))continue;
-  if(z>-46&&z<44&&MONTARIA_POSTS.some(pp=>Math.abs(pp.pos.x-x)<3.6))continue;
-  if(z>24&&z<58&&Math.abs(x)<82&&rngM()<0.82)continue;
+  if(MONTARIA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<8))continue;
+  if(z>-190&&z<76&&MONTARIA_POSTS.some(pp=>Math.abs(pp.pos.x-x)<3.4))continue; // corredores de tiro longos
+  if(z>58&&z<92&&Math.abs(x)<84&&rngM()<0.88)continue; // linha das portas limpa
+  if(z>=92&&rngM()<0.55)continue; // atras quase nada
   trees.push({x,z,s:0.85+rngM()*1.05,rot:rngM()*Math.PI*2});
  }
  const trunkInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.34,1,7),barkMat,trees.length);
@@ -4001,31 +4001,45 @@ buildMontariaTerrain(worldMontaria);
  // rochas com neve e troncos caidos
  const rockInst=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),new THREE.MeshStandardMaterial({color:0x77818a,roughness:.97,flatShading:true}),90);
  const rockSnow=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),snowMat,90);
- for(let i=0;i<90;i++){const x=-150+rngM()*300,z=-150+rngM()*240,sc=0.5+rngM()*1.5,gy=montariaTerrainHeight(x,z);
+ for(let i=0;i<90;i++){const x=-165+rngM()*330,z=-205+rngM()*300,sc=0.5+rngM()*1.5,gy=montariaTerrainHeight(x,z);
   dummy.position.set(x,gy+sc*0.22,z);dummy.rotation.set(rngM()*3,rngM()*3,rngM()*3);dummy.scale.set(sc*1.5,sc*0.85,sc);dummy.updateMatrix();rockInst.setMatrixAt(i,dummy.matrix);
   dummy.position.y+=sc*0.38;dummy.scale.set(sc*1.25,sc*0.28,sc*0.8);dummy.updateMatrix();rockSnow.setMatrixAt(i,dummy.matrix);}
  [rockInst,rockSnow].forEach(m=>{m.castShadow=m.receiveShadow=true;m.instanceMatrix.needsUpdate=true;worldMontaria.add(m);});
  // pegadas/rastos frescos nas faixas (pares alternados)
  const printInst=new THREE.InstancedMesh(new THREE.CircleGeometry(0.16,7),new THREE.MeshBasicMaterial({color:0xaebfd0,transparent:true,opacity:.75,depthWrite:false}),520);
  let pi=0;
- [-34,-18,-2].forEach(laneZ=>{for(let x=-104;x<104&&pi<520;x+=1.35){const side=((x/1.35)|0)%2?0.22:-0.22,z=laneZ+side+Math.sin(x*0.05+laneZ)*0.8;
-  dummy.position.set(x,montariaTerrainHeight(x,z)+0.035,z);dummy.rotation.set(-Math.PI/2,0,0.15);dummy.scale.set(1.5,0.75,1);dummy.updateMatrix();printInst.setMatrixAt(pi++,dummy.matrix);}});
+ MONTARIA_POSTS.forEach(pp=>{for(let z=-185;z<86&&pi<520;z+=4.6){const x=pp.pos.x+5+Math.sin(z*0.045+pp.id)*1.1+(((z/4.6)|0)%2?0.22:-0.22);
+  dummy.position.set(x,montariaTerrainHeight(x,z)+0.035,z);dummy.rotation.set(-Math.PI/2,0,0.15);dummy.scale.set(0.75,1.5,1);dummy.updateMatrix();printInst.setMatrixAt(pi++,dummy.matrix);}});
  printInst.count=pi;printInst.instanceMatrix.needsUpdate=true;worldMontaria.add(printInst);
- // v98: sem estruturas nas portas — so um pequeno circulo no chao a
- // marcar o local do posto (max. 2 cacadores, regra em maxPerPost).
- // Vista totalmente livre para os javalis de frente na neve.
- const postRingMat=new THREE.MeshBasicMaterial({color:0xc9a227,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide});
- const postDiscMat=new THREE.MeshBasicMaterial({color:0x173d2a,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide});
+ // v99: portas pequenas outra vez (Claudio gostou), puxadas para tras:
+ // estrado baixo para 2 cacadores, parapeito abaixo da cintura e placa
+ // lateral pequena fora da mira. Campo longo e livre a frente.
+ const gateWood=new THREE.MeshStandardMaterial({color:0x5a3d24,roughness:.95,flatShading:true});
+ const gateWoodDark=new THREE.MeshStandardMaterial({color:0x3d2817,roughness:.97,flatShading:true});
+ const gateSignMat=new THREE.MeshStandardMaterial({color:0x173d2a,roughness:.8,flatShading:true});
+ const gateGoldMat=new THREE.MeshBasicMaterial({color:0xc9a227});
  MONTARIA_POSTS.forEach(pp=>{
-  const gy=montariaTerrainHeight(pp.pos.x,pp.pos.z);
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(0.62,28),postDiscMat);
-  disc.rotation.x=-Math.PI/2;disc.position.set(pp.pos.x,gy+0.035,pp.pos.z);worldMontaria.add(disc);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(0.54,0.66,32),postRingMat);
-  ring.rotation.x=-Math.PI/2;ring.position.set(pp.pos.x,gy+0.045,pp.pos.z);worldMontaria.add(ring);
+  const gy=montariaTerrainHeight(pp.pos.x,pp.pos.z),gate=new THREE.Group();
+  gate.position.set(pp.pos.x,gy,pp.pos.z);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.16,1.5),gateWood);
+  deck.position.y=0.08;deck.castShadow=deck.receiveShadow=true;gate.add(deck);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.09,0.09),gateWoodDark);
+  rail.position.set(0,0.72,-0.68);rail.castShadow=true;gate.add(rail);
+  [-1.08,1.08].forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.72,0.1),gateWoodDark);
+   post.position.set(x,0.36,-0.68);post.castShadow=true;gate.add(post);});
+  [-1.08,1.08].forEach(x=>{const side=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,1.35),gateWoodDark);
+   side.position.set(x,0.58,0);gate.add(side);});
+  const signPost=new THREE.Mesh(new THREE.BoxGeometry(0.09,1.05,0.09),gateWoodDark);
+  signPost.position.set(1.55,0.52,0.35);signPost.castShadow=true;gate.add(signPost);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.34,0.05),gateSignMat);
+  sign.position.set(1.55,1.02,0.35);sign.castShadow=true;gate.add(sign);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.05,0.056),gateGoldMat);
+  stripe.position.set(1.55,1.02,0.35);gate.add(stripe);
+  worldMontaria.add(gate);
  });
  // neve a cair leve (pontos, barato no telemovel)
  const snowGeo=new THREE.BufferGeometry(),snowPos=[];
- for(let i=0;i<700;i++)snowPos.push(-130+rngM()*260,rngM()*42,-130+rngM()*220);
+ for(let i=0;i<850;i++)snowPos.push(-150+rngM()*300,rngM()*42,-205+rngM()*310);
  snowGeo.setAttribute('position',new THREE.Float32BufferAttribute(snowPos,3));
  const snowfall=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:0.16,transparent:true,opacity:.75,depthWrite:false}));
  snowfall.name='montariaSnowfall';worldMontaria.add(snowfall);
@@ -5685,7 +5699,7 @@ function stepPenedoEntities(dt,gnow){
 // Experiência pedida pelo Cláudio: saem do fundo do pinhal, vêm de frente
 // em direção à linha das portas, passam perto ao lado de uma porta e
 // seguem para trás da linha. Feridos disparam em fuga a grande velocidade.
-const MONTARIA_TOTAL=54,MONTARIA_MAX_VISIBLE=6;
+const MONTARIA_TOTAL=60,MONTARIA_MAX_VISIBLE=8;
 let montariaPoolLeft=MONTARIA_TOTAL,montariaNextAt=0;
 const montariaTracks=[];
 function spawnMontariaBoar(atEntry=false,remote=null){
@@ -5698,7 +5712,7 @@ function spawnMontariaBoar(atEntry=false,remote=null){
  // passar perto sem atravessar o caçador nem ficar escondido atrás dele.
  const postX=remote&&typeof remote.laneX==='number'?remote.laneX:
    MONTARIA_POSTS[Math.floor(onlineRand()*MONTARIA_POSTS.length)].pos.x+(onlineRand()<0.5?-1:1)*(3.5+onlineRand()*4.5);
- const startZ=remote&&typeof remote.z==='number'?remote.z:(atEntry?-112:(-95+onlineRand()*70));
+ const startZ=remote&&typeof remote.z==='number'?remote.z:(atEntry?-178:(-172+onlineRand()*145)); // v99: muito mais longe
  const startX=remote&&typeof remote.x==='number'?remote.x:postX+(onlineRand()-0.5)*22;
  mesh.position.set(startX,0,startZ);
  mesh.position.y=montariaTerrainHeight(mesh.position.x,mesh.position.z);
@@ -5710,7 +5724,7 @@ function spawnMontariaBoar(atEntry=false,remote=null){
  mesh.add(hpBar);mesh.add(hpFill);
  Object.assign(mesh.userData,{
   preyId:online.active?(remote?remote.preyId:('m'+(online.spawnSeq++))):null,
-  laneX:postX,speed:remote&&remote.speed?remote.speed:(10.5+onlineRand()*4),phase:onlineRand()*Math.PI*2,
+  laneX:postX,speed:remote&&remote.speed?remote.speed:(12+onlineRand()*4.5),phase:onlineRand()*Math.PI*2,
   hp:100,hpFill,baseScale,wounded:false,woundedBy:null,trackAt:0,
   drift:(onlineRand()-0.5)*1.2,vel:new THREE.Vector3(0,0,12)
  });
@@ -5722,15 +5736,15 @@ function spawnMontariaBoar(atEntry=false,remote=null){
 }
 function seedMontariaPopulation(){
  montariaPoolLeft=MONTARIA_TOTAL;montariaNextAt=gameNow+2600;
- for(let i=0;i<4;i++)spawnMontariaBoar(false);
+ for(let i=0;i<6;i++)spawnMontariaBoar(false);
 }
 function stepMontariaEntities(dt,gnow){
  const snow=worldMontaria.getObjectByName('montariaSnowfall');
  if(snow){snow.position.y=-((gnow*0.0016)%42);snow.position.x=Math.sin(gnow*0.0002)*3;}
  if(playing&&montariaPoolLeft>0&&targets.length<MONTARIA_MAX_VISIBLE&&gnow>=montariaNextAt){
   spawnMontariaBoar(true);
-  if(onlineRand()<0.38&&targets.length<MONTARIA_MAX_VISIBLE)spawnMontariaBoar(true); // por vezes dois
-  montariaNextAt=gnow+2400+onlineRand()*2600;
+  if(onlineRand()<0.45&&targets.length<MONTARIA_MAX_VISIBLE)spawnMontariaBoar(true); // por vezes dois
+  montariaNextAt=gnow+1900+onlineRand()*2200;
  }
  for(let i=targets.length-1;i>=0;i--){
   const ent=targets[i],ud=ent.userData;
@@ -5751,7 +5765,7 @@ function stepMontariaEntities(dt,gnow){
    ud.legs[2].rotation.z=Math.sin(stride+Math.PI)*amp;ud.legs[3].rotation.z=Math.sin(stride+Math.PI+0.28)*amp;}
   if(ud.vel)ud.vel.set(vx,0,spd);
   // rasto fresco na neve, atrás do javali
-  if(gnow>ud.trackAt&&ent.position.z>-112&&ent.position.z<78){
+  if(gnow>ud.trackAt&&ent.position.z>-180&&ent.position.z<96){
    ud.trackAt=gnow+(ud.wounded?110:170);
    const tr=new THREE.Mesh(new THREE.CircleGeometry(0.17,7),new THREE.MeshBasicMaterial({color:0x9fb4c6,transparent:true,opacity:.8,depthWrite:false}));
    tr.rotation.x=-Math.PI/2;tr.scale.set(0.75,1.6,1);
@@ -5759,7 +5773,7 @@ function stepMontariaEntities(dt,gnow){
    scene.add(tr);montariaTracks.push({mesh:tr,until:gnow+9000});
    if(montariaTracks.length>260){const old=montariaTracks.shift();scene.remove(old.mesh);}
   }
-  if(ent.position.z>82){ // passou as portas e desapareceu atrás da linha
+  if(ent.position.z>94){ // passou ao lado e desapareceu logo atras (pouco espaco atras)
    scene.remove(ent);targets.splice(i,1);
    if(playing&&montariaPoolLeft>0)montariaNextAt=Math.min(montariaNextAt,gnow+900);
   }
@@ -7347,7 +7361,7 @@ function updateRulesPane(){
  }else if(currentMap==='montaria'){
   pane.innerHTML=`
    <b>Herdade do Gado Bravo (Montaria na Neve · 90s · ${MONTARIA_TOTAL} javalis):</b><br>
-   • Oito <b>postos em linha</b> no pinhal nevado, marcados só por um <b>pequeno círculo no chão</b>, cada um para <b>2 caçadores no máximo</b>. A matilha ladra ao longe e os <b>javalis vêm de frente</b> pelo pinhal em direção aos postos, <b>passam perto ao teu lado</b> e seguem para trás da linha, deixando rasto na neve.<br>
+   • Oito <b>portas pequenas em linha</b>, puxadas para trás no pinhal nevado, cada uma para <b>2 caçadores no máximo</b> e com <b>muito campo à frente</b>. A matilha ladra ao longe e os <b>javalis vêm de frente, de muito longe</b>, <b>passam perto ao teu lado</b> e desaparecem logo atrás. <b>Só se atira para a frente e para o lado.</b><br>
    • <b>Javali da Montaria:</b> +45 pts · <b>Tiro vital</b> (cabeça/coração) mata logo e dá +15. Tiro ao corpo tira meia barra de vida e o javali <b>dispara em fuga a grande velocidade</b> — acaba-o antes que passe por ti.<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (a tua arma: carregador de ${equippedWeapon().clip}, recarga de ${(equippedWeapon().reloadMs/1000).toFixed(1).replace('.',',')}s; rivais carregador de 5, recarga de 2,5s).<br>
    • De frente ele cresce depressa na mira: atira cedo ao longe ou espera a passagem perto — mas ferido, passa num instante.
@@ -7425,7 +7439,7 @@ function syncEntitiesToPosts(){
 }
 function facingYaw(postId){
  const pd=postDefs().find(p=>p.id===postId)||postDefs()[0];
- const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?(trainingMode==='clay'?[SKEET_CENTER.x,SKEET_CENTER.z]:[0,-24]):currentMap==='penedofurado'?[0,-104]:currentMap==='olival'?[0,0]:currentMap==='montaria'?[pd.pos.x,-18]:[2,-2] // Monte: covas; Olival: centro do olival (bandos altos);
+ const alvo=currentMap==='pedra'?[LAKE_X,LAKE_Z]:currentMap==='treino'?(trainingMode==='clay'?[SKEET_CENTER.x,SKEET_CENTER.z]:[0,-24]):currentMap==='penedofurado'?[0,-104]:currentMap==='olival'?[0,0]:currentMap==='montaria'?[pd.pos.x,-120]:[2,-2] // Monte: covas; Olival: centro do olival (bandos altos);
  return Math.atan2(-(alvo[0]-pd.pos.x),-(alvo[1]-pd.pos.z));
 }
 function selectPost(postId){
@@ -7472,7 +7486,7 @@ function selectPost(postId){
  say(rival?('TROCASTE COM '+rival.toUpperCase()+' · AGORA POSTO '+postId):('POSTO '+postId+' ATIVO'),1500);
 }
 
-function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:currentMap==='olival'?150:currentMap==='montaria'?125:242;} // Penedo v51: vale longe, mira telescopica
+function aiMaxRange(){return currentMap==='pedra'?95:currentMap==='montebranco'?55:currentMap==='olival'?150:currentMap==='montaria'?170:242;} // Penedo v51: vale longe, mira telescopica
 const OCCLUDERS={
  pedra:[{x:-56,z:-48,r:7,h:8},{x:SCAR_X,z:SCAR_Z,r:20,h:15},{x:LAKE_X+8,z:LAKE_Z-52,r:8,h:12},{x:PEDRA_BOAT.x,z:PEDRA_BOAT.z,r:4.2,h:1.5,gy:-0.4}],
  montebranco:[{x:0,z:-48,r:8,h:7},{x:-18,z:-28,r:3.4,h:3.5},{x:-34,z:26,r:1.6,h:2},{x:-8,z:34,r:1.6,h:2},{x:20,z:32,r:1.6,h:2},{x:40,z:20,r:1.6,h:2},{x:-44,z:-4,r:1.6,h:2},{x:34,z:-34,r:1.6,h:2},{x:-26,z:-34,r:1.6,h:2}],
@@ -7493,6 +7507,7 @@ function aiCanSee(ai,t){
   ?Math.hypot(t.position.x-ai.position.x,t.position.y-(ai.position.y+1.7),t.position.z-ai.position.z)
   :Math.hypot(t.position.x-ai.position.x,t.position.z-ai.position.z);
  if(d>aiMaxRange())return false;
+ if(currentMap==='montaria'&&t.position.z>ai.position.z+6)return false; // v99: rivais so frente/lado
  // v52: cache curta por par rival/presa — sem isto eram ~400 oclusores
  // x presas x rivais a cada frame no Penedo (peso no telemovel).
  if(!aiCanSee._vis)aiCanSee._vis=new Map();
@@ -7644,7 +7659,7 @@ function stepAIHunters(dt,now){
    ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad*levelCfg().cad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
    const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
-   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:currentMap==='olival'?0.21:currentMap==='montaria'?0.30:0.52; // v67: alvo maior/lento/baixo nao pode inflacionar rivais (formula nao ve velocidade) // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
+   const baseAcc=currentMap==='penedofurado'?0.40:currentMap==='pedra'?0.45:currentMap==='olival'?0.21:currentMap==='montaria'?0.27:0.52; // v67: alvo maior/lento/baixo nao pode inflacionar rivais (formula nao ve velocidade) // mira telescopica a 160-200m (v52: rivais um toque menos certeiros ao longe)
    if(hasShot){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
@@ -9123,6 +9138,8 @@ function shoot(){
  if(online.active&&online.spectating){say('ELIMINADO · A ASSISTIR À RONDA',900);return;}
  const nowMs=gameNow;
  if(nowMs<playerAimBlockedUntil){say('MIRA BLOQUEADA!',700);return;}
+ if(currentMap==='montaria'){const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);
+  if(fwd.z>0.05){say('SÓ PARA A FRENTE E PARA O LADO',900);return;}}
  const skeetShot=currentMap==='treino'&&trainingMode==='clay';
  if(skeetShot&&!clayState.active){say('CHAMA PULL PRIMEIRO',900);return;}
  if(nowMs-lastShotAt<(skeetShot?220:450))return; // cadência mínima
@@ -9336,6 +9353,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  totalDragDist+=Math.hypot(dx,dy);
  const sens=zoomed?0.0015:0.0031;
  targetYaw-=dx*sens;
+ if(currentMap==='montaria')targetYaw=THREE.MathUtils.clamp(targetYaw,-1.35,1.35); // v99: so frente/lado, nunca atras
  targetPitch-=dy*sens;
  targetPitch=THREE.MathUtils.clamp(targetPitch,-0.42,0.92);
  aimVel=Math.min(1,aimVel+Math.hypot(dx,dy)*0.012);
