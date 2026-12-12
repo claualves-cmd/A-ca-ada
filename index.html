@@ -3444,6 +3444,7 @@ addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
    if(Math.abs(x)>92||Math.abs(z)>92)continue;
    if(OLIVAL_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<11))continue; // ceu aberto no posto
    if(Math.hypot(x+80,z+80)<17)continue; // terreiro da casa
+   if(Math.hypot(x-62,z-18)<8.5)continue; // clareira da carrinha abandonada
    trees.push({x,z,s:0.85+rngO()*0.5,rot:rngO()*Math.PI*2,lean:(rngO()-0.5)*0.24});
   }
  }
@@ -3545,96 +3546,118 @@ addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
  }
  casa.add(pombal);
  worldOlival.add(casa);
- // v68: carrinha abandonada dos anos 60 encostada ao muro este, entre
- // fileiras — decorativa, baixa (~2.1m), nao tapa ceu nem mira dos postos.
+ // v72: carrinha abandonada dos anos 60 refeita — proporcoes classicas
+ // de carrinha de caixa (frente curta e arredondada, tejadilho em arco
+ // suave, dois tons sage/creme desbotados, ferrugem subtil so nas
+ // saias e cantos). Encostada a fileira este, virada de tres quartos
+ // para o centro: le-se dos postos do oeste/sul sem tapar ceu (2,05m)
+ // nem mira (pombos voam a 30-44m).
  const van=new THREE.Group();
- van.position.set(88,olivalTerrainHeight(88,14),14);
- van.rotation.y=Math.PI/2+0.07; van.rotation.z=0.018; // adernada p/ pneus vazios
- const vMat=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
- const vTeal=vMat(0x5f7f78),vCream=vMat(0xd8cdb4),vRust=vMat(0x8a4f2c,0.98),vRust2=vMat(0x6e3d24,0.98),
-       vDark=vMat(0x22271f,0.95),vGlass=vMat(0x2c3a3c,0.35),vChrome=vMat(0x9aa0a0,0.45),vTyre=vMat(0x1d1d1f,0.98);
- const vBox=(x,y,z,sx,sy,sz,m,rz=0,ry=0)=>{const q=addVoxel(van,x,y,z,sx,sy,sz,m);q.rotation.z=rz;q.rotation.y=ry;return q;};
- vBox(0,0.72,0,4.6,0.9,1.86,vTeal);                       // saia inferior desbotada
- vBox(-0.1,1.52,0,4.4,0.78,1.8,vCream);                   // parte superior creme
- const vRoof=new THREE.Mesh(new THREE.CylinderGeometry(0.94,0.94,4.35,10,1,false,0,Math.PI),vCream);
- vRoof.rotation.z=Math.PI/2;vRoof.rotation.y=Math.PI/2;vRoof.scale.set(1,1,0.42);
- vRoof.position.set(-0.1,1.9,0);vRoof.castShadow=vRoof.receiveShadow=true;van.add(vRoof);
- vBox(2.28,1.05,0,0.14,1.5,1.78,vTeal);                   // frente chata anos 60
- vBox(-2.28,1.1,0,0.12,1.6,1.8,vTeal);                    // traseira
- // para-brisas partido em dois, com rachas
- [-0.45,0.45].forEach((zo,i)=>{
-  vBox(2.36,1.62,zo,0.05,0.62,0.8,i?vDark:vGlass,-0.1);
-  vBox(2.39,1.62,zo,0.02,0.55,0.035,vCream,0.7);
-  vBox(2.39,1.55,zo+0.15,0.02,0.4,0.03,vCream,-0.9);
+ van.position.set(62,olivalTerrainHeight(62,18),18);
+ van.rotation.y=2.71; van.rotation.z=0.012; // frente p/ sudoeste, adernada ligeira
+ const vMat=(c,r=0.88)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+ const vSage=vMat(0x7d968a),vSageD=vMat(0x688276),vCream=vMat(0xe6dcc4),vCreamD=vMat(0xd9cdae),
+       vRust=vMat(0x9a6238,0.97),vDark=vMat(0x27302a,0.95),vGlass=vMat(0x44585a,0.32),
+       vChrome=vMat(0xb9bcb4,0.42),vTyre=vMat(0x232323,0.98),vHub=vMat(0xd8cfb2,0.7);
+ const vBox=(x,y,z,sx,sy,sz,m,rz=0,ry=0,rx=0)=>{const q=addVoxel(van,x,y,z,sx,sy,sz,m);q.rotation.set(rx,ry,rz);return q;};
+ // sombra de contacto suave
+ const vShadow=new THREE.Mesh(new THREE.CircleGeometry(2.9,20),
+  new THREE.MeshBasicMaterial({color:0x1c2416,transparent:true,opacity:0.32,depthWrite:false}));
+ vShadow.rotation.x=-Math.PI/2;vShadow.scale.set(1,0.52,1);vShadow.position.y=0.03;van.add(vShadow);
+ // carroceria: saia sage, cintura creme, pilares e tejadilho em arco
+ vBox(-0.15,0.68,0,4.55,0.78,1.82,vSage);                 // parte inferior
+ vBox(-0.15,1.13,0,4.58,0.14,1.86,vChrome);               // friso da cintura
+ vBox(-0.25,1.52,0,4.25,0.66,1.78,vCream);                // parte superior / caixa
+ vBox(-0.25,1.88,0,4.05,0.16,1.66,vCreamD);               // ombro do tejadilho
+ vBox(-0.25,1.99,0,3.75,0.10,1.42,vCream);                // arco do tejadilho
+ vBox(-0.25,2.05,0,3.2,0.05,1.12,vCreamD);                // topo
+ // frente curta arredondada (cabine anos 60): nariz, para-brisas inclinado
+ vBox(2.18,0.82,0,0.34,0.95,1.78,vSage);
+ vBox(2.30,1.28,0,0.16,0.28,1.72,vSageD);
+ vBox(2.02,1.58,0,0.10,0.62,1.66,vCream,0.28);            // moldura para-brisas
+ [-0.42,0.42].forEach((zo,i)=>{                            // vidro dividido, um rachado
+  vBox(2.08,1.58,zo,0.05,0.54,0.74,i?vGlass:vDark,0.28);
+  if(!i)vBox(2.11,1.58,zo+0.08,0.02,0.42,0.025,vCream,0.95);
  });
- // janelas laterais: umas partidas, uma sem vidro (buraco escuro)
+ vBox(2.06,1.58,0,0.06,0.58,0.07,vCream,0.28);            // pilar central
+ // traseira direita com porta dupla e vidros pequenos
+ vBox(-2.42,1.18,0,0.12,1.62,1.78,vSage);
+ [-0.44,0.44].forEach(zo=>{
+  vBox(-2.49,1.58,zo,0.04,0.5,0.68,vGlass);
+  vBox(-2.49,1.05,zo,0.04,0.55,0.7,vSageD);
+ });
+ vBox(-2.50,1.2,0,0.04,1.5,0.05,vDark);                   // junta das portas
+ // janelas laterais alinhadas com pilares finos (caixa de passageiros)
  [-1,1].forEach(side=>{
-  [1.55,0.45,-0.75,-1.7].forEach((xo,i)=>{
-   const broken=(side<0&&i===2)||(side>0&&i===1);
-   vBox(xo,1.58,side*0.915,0.85,0.55,0.04,broken?vDark:vGlass);
-   vBox(xo,1.88,side*0.92,0.9,0.05,0.05,vChrome);
-   if(i%2===0)vBox(xo+0.1,1.58,side*0.94,0.02,0.5,0.02,vCream,0.8); // racha
+  [1.42,0.52,-0.42,-1.36,-2.0].forEach((xo,i)=>{
+   const broken=(side<0&&i===3);
+   vBox(xo,1.56,side*0.905,0.72,0.5,0.035,broken?vDark:vGlass);
+   vBox(xo,1.83,side*0.91,0.78,0.045,0.045,vCreamD);
+   vBox(xo,1.29,side*0.91,0.78,0.04,0.045,vChrome);
   });
-  // contorno das portas e macanetas
-  vBox(1.55,1.0,side*0.94,0.95,1.15,0.03,vDark);
-  vBox(1.55,1.02,side*0.95,0.87,1.07,0.03,vTeal);
-  vBox(1.25,1.18,side*0.98,0.22,0.05,0.05,vChrome);
+  // portas dianteiras: contorno discreto e macaneta cromada
+  vBox(1.42,0.92,side*0.925,0.92,1.18,0.025,vSageD);
+  vBox(1.42,0.94,side*0.94,0.84,1.1,0.025,vSage);
+  vBox(1.08,1.16,side*0.97,0.2,0.045,0.045,vChrome);
+  // cavas das rodas escuras
+  [1.55,-1.55].forEach(xo=>{
+   const arch=new THREE.Mesh(new THREE.TorusGeometry(0.46,0.07,6,14,Math.PI),vDark);
+   arch.position.set(xo,0.42,side*0.92);arch.castShadow=true;van.add(arch);
+  });
  });
- // porta lateral corredica aberta do lado visivel (oeste), interior escuro
- vBox(-0.35,1.05,-0.93,1.0,1.35,0.05,vDark);
- vBox(-1.15,1.05,-1.0,0.95,1.35,0.06,vTeal);
- vBox(-1.15,1.5,-1.04,0.7,0.45,0.03,vDark);
- // ferrugem: manchas e escorridos nas saias, cantos e tejadilho
- const rustSpots=[[1.9,0.45,-0.94,0.7,0.35],[-1.8,0.4,-0.94,0.9,0.4],[0.4,0.35,-0.94,0.55,0.3],
-  [2.0,0.5,0.94,0.6,0.35],[-0.6,0.38,0.94,0.8,0.32],[1.2,1.25,-0.92,0.4,0.18],[-2.0,1.3,0.92,0.45,0.2],
-  [0.8,2.12,0.3,0.7,0.06],[-1.3,2.08,-0.35,0.9,0.06],[2.36,0.55,-0.6,0.05,0.5]];
- rustSpots.forEach(([x,y,z,sx,sy],i)=>vBox(x,y,z,sx,sy,0.035,i%2?vRust:vRust2,(i%3-1)*0.12));
- [1.55,-0.75].forEach(xo=>vBox(xo,1.15,-0.93,0.09,0.5,0.03,vRust)); // escorridos sob janelas
- // farois redondos (um partido), grelha, para-choques torto, matricula antiga
+ // porta corredica entreaberta do lado visivel (sudoeste), interior escuro
+ vBox(-0.42,1.02,-0.93,0.92,1.32,0.04,vDark);
+ vBox(-1.18,1.02,-0.98,0.88,1.32,0.05,vSage);
+ vBox(-1.18,1.5,-1.02,0.62,0.42,0.03,vGlass);
+ vBox(-0.82,1.14,-1.02,0.18,0.04,0.04,vChrome);
+ // farois redondos com aro cromado, grelha oval, para-choques
  [-0.58,0.58].forEach((zo,i)=>{
-  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.08,10),i?vDark:vMat(0xe8dfc0,0.4));
-  lamp.rotation.z=Math.PI/2;lamp.position.set(2.38,0.92,zo);lamp.castShadow=true;van.add(lamp);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.028,6,12),vChrome);
-  rim.rotation.y=Math.PI/2;rim.position.set(2.42,0.92,zo);van.add(rim);
+  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.09,12),i?vMat(0xf0e3ba,0.35):vDark);
+  lamp.rotation.z=Math.PI/2;lamp.position.set(2.38,0.95,zo);lamp.castShadow=true;van.add(lamp);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.026,6,14),vChrome);
+  rim.rotation.y=Math.PI/2;rim.position.set(2.43,0.95,zo);van.add(rim);
+  vBox(2.36,0.68,zo,0.05,0.1,0.2,vMat(0xd98a3a,0.6));    // piscas ambar
  });
- vBox(2.37,0.62,0,0.05,0.3,0.9,vDark);
- for(let i=0;i<4;i++)vBox(2.4,0.52+i*0.07,0,0.03,0.03,0.85,vChrome);
- vBox(2.45,0.32,0.12,0.12,0.16,1.9,vChrome,0,0.05);       // para-choques dianteiro torto
- vBox(-2.42,0.34,-0.1,0.12,0.16,1.85,vRust,0,-0.04);
- vBox(2.52,0.34,0,0.03,0.2,0.55,vDark);                   // matricula
- vBox(2.54,0.34,0,0.02,0.12,0.42,vCream);
- // espelhos: um pendurado pelo fio
- vBox(2.15,1.72,-1.08,0.05,0.3,0.2,vChrome,0.5);
- vBox(2.15,1.85,1.05,0.05,0.3,0.2,vDark);
- // porta traseira entreaberta
- const vRear=vBox(-2.55,1.15,-0.62,0.06,1.45,0.85,vTeal,0,0.55);
- vBox(-2.62,1.55,-0.78,0.03,0.45,0.55,vDark,0,0.55);
- // rodas: pneus vazios achatados; traseira visivel em falta, assente em tijolos
- [[1.55,-0.88],[1.55,0.88],[-1.55,0.88]].forEach(([xo,zo])=>{
-  const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.24,12),vTyre);
-  wh.rotation.x=Math.PI/2;wh.scale.y=1;wh.position.set(xo,0.3,zo);wh.scale.set(1,1,0.78);
+ vBox(2.37,0.78,0,0.05,0.34,0.72,vDark);
+ for(let i=0;i<3;i++)vBox(2.40,0.68+i*0.1,0,0.03,0.035,0.66,vChrome);
+ vBox(2.44,0.38,0,0.14,0.15,1.86,vChrome);                // para-choques dianteiro
+ vBox(-2.52,0.38,0,0.14,0.15,1.82,vChrome);
+ vBox(2.52,0.38,0,0.03,0.19,0.52,vDark);                  // matricula antiga
+ vBox(2.54,0.38,0,0.02,0.11,0.4,vCream);
+ // espelhos redondos em hastes
+ [-1,1].forEach(side=>{
+  vBox(1.95,1.72,side*1.02,0.04,0.04,0.24,vChrome);
+  const mir=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.04,10),side<0?vChrome:vDark);
+  mir.rotation.x=Math.PI/2;mir.position.set(1.95,1.78,side*1.14);mir.castShadow=true;van.add(mir);
+ });
+ // rodas com jante creme; uma vazia e achatada, carrinha adernada
+ [[1.55,-0.86,1],[1.55,0.86,1],[-1.55,-0.86,0.78],[-1.55,0.86,1]].forEach(([xo,zo,flat])=>{
+  const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.37,0.37,0.23,14),vTyre);
+  wh.rotation.x=Math.PI/2;wh.position.set(xo,0.37*flat,zo);wh.scale.set(1,flat,1);
   wh.castShadow=wh.receiveShadow=true;van.add(wh);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.27,8),vRust);
-  hub.rotation.x=Math.PI/2;hub.position.set(xo,0.3,zo);van.add(hub);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.25,10),vHub);
+  hub.rotation.x=Math.PI/2;hub.position.set(xo,0.37*flat,zo);van.add(hub);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.27,8),vChrome);
+  cap.rotation.x=Math.PI/2;cap.position.set(xo,0.37*flat,zo);van.add(cap);
  });
- vBox(-1.55,0.16,-0.85,0.55,0.32,0.4,vRust2);             // tijolos no lugar da roda
- vBox(-1.5,0.42,-0.85,0.45,0.2,0.35,vRust);
- const hubBare=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.2,8),vRust);
- hubBare.rotation.x=Math.PI/2;hubBare.position.set(-1.55,0.48,-0.88);van.add(hubBare);
- // pneu velho encostado ao muro + escape ferrugento
- const spare=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.13,7,14),vTyre);
- spare.position.set(-2.9,0.36,-0.7);spare.rotation.set(0.25,0.4,0.1);spare.castShadow=true;van.add(spare);
- vBox(-2.5,0.22,0.55,0.55,0.09,0.09,vRust2,0.15);
- // erva e silvas a crescer a volta das rodas e pela saia
- for(let i=0;i<46;i++){
-  const gx=-2.6+rngO()*5.2,gz=(rngO()<0.72?-1:1)*(0.95+rngO()*0.55);
-  const tuft=new THREE.Mesh(new THREE.ConeGeometry(0.16+rngO()*0.14,0.55+rngO()*0.65,5),monteMats.grassBlade);
-  tuft.position.set(gx,0.3,gz);tuft.rotation.set((rngO()-0.5)*0.5,rngO()*3,(rngO()-0.5)*0.5);
+ // ferrugem subtil: so saias, cantos baixos e um escorrido
+ const rustSpots=[[1.85,0.38,-0.93,0.5,0.2],[-2.05,0.36,-0.93,0.65,0.22],[0.2,0.34,-0.93,0.4,0.16],
+  [1.6,0.4,0.93,0.45,0.18],[-1.2,0.35,0.93,0.55,0.18],[2.32,0.48,-0.55,0.04,0.3],[-2.48,0.5,0.6,0.04,0.34]];
+ rustSpots.forEach(([x,y,z,sx,sy])=>vBox(x,y,z,sx,sy,0.03,vRust));
+ vBox(-1.36,1.12,-0.92,0.07,0.34,0.025,vRust);            // escorrido sob janela partida
+ // escape, pneu sobresselente encostado e erva a volta (sem esconder a carrinha)
+ vBox(-2.62,0.2,0.5,0.5,0.08,0.08,vRust,0.1);
+ const spare=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.12,7,14),vTyre);
+ spare.position.set(-2.85,0.34,-0.55);spare.rotation.set(0.2,0.5,0.08);spare.castShadow=true;van.add(spare);
+ for(let i=0;i<30;i++){
+  const gx=-2.7+rngO()*5.4,gz=(rngO()<0.7?-1:1)*(1.0+rngO()*0.5);
+  const tuft=new THREE.Mesh(new THREE.ConeGeometry(0.14+rngO()*0.12,0.45+rngO()*0.5,5),monteMats.grassBlade);
+  tuft.position.set(gx,0.24,gz);tuft.rotation.set((rngO()-0.5)*0.45,rngO()*3,(rngO()-0.5)*0.45);
   tuft.castShadow=true;van.add(tuft);
  }
- for(let i=0;i<14;i++){ // hera a trepar pelo canto traseiro e tejadilho
-  const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(0.16+rngO()*0.14,0),monteMats.leafOlive);
-  leaf.position.set(-2.25+rngO()*0.7,0.6+rngO()*1.6,-0.95+rngO()*0.25);
+ for(let i=0;i<8;i++){ // hera discreta no canto traseiro
+  const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(0.13+rngO()*0.1,0),monteMats.leafOlive);
+  leaf.position.set(-2.35+rngO()*0.5,0.55+rngO()*1.1,-0.95+rngO()*0.18);
   leaf.castShadow=true;van.add(leaf);
  }
  worldOlival.add(van);
@@ -4485,8 +4508,9 @@ function pigeonPoints(obj,fromPos){
 // v69 CARTUCHO (so pombos; patos nao mexer): pombo caca-se com
 // cartuchos, nao balas. Cada tiro abre 10 chumbos em leque (cone
 // gaussiano, mais denso no centro, a abrir com a distancia).
-// Cai com >=4 chumbos no mesmo tiro; 1-3 = penas e escapa. Dois
-// pombos podem cair no mesmo tiro se ambos levarem >=4.
+// v72: os chumbos ACUMULAM entre tiros (2+2 cai; nao e preciso
+// levar 4 no mesmo tiro). Ferido perde penas, voa afectado e o
+// jogo diz quantos faltam. Dois pombos podem cair no mesmo tiro.
 // v70 FISICA DO TIRO: os chumbos tem velocidade finita, por isso
 // demoram a chegar (distancia/velocidade) e o pombo continua a
 // voar entretanto — o acerto e avaliado na posicao FUTURA do
@@ -4543,6 +4567,29 @@ function pelletPattern(origin,dir,candidates,visual=false){
  }
  return counts;
 }
+// v72: dano acumulado por pombo. Cada tiro soma os chumbos que
+// acertaram; cai ao atingir 4 no total, venham de um tiro ou de
+// varios (2+2, 1+1+2...). Vale para jogador, rivais e manso.
+function applyPelletDamage(counts,now){
+ const results=[];
+ for(const [obj,n] of counts){
+  if(!n||!targets.includes(obj))continue;
+  const total=(obj.userData.pelletDamage||0)+n;
+  obj.userData.pelletDamage=total;
+  obj.userData.featheredUntil=now+1200;
+  spawnFeatherBurst(obj.position,n);
+  results.push({obj,n,total,missing:Math.max(0,PELLET_NEEDED-total),
+   killed:total>=PELLET_NEEDED});
+ }
+ return {results,
+  killed:results.filter(r=>r.killed),
+  wounded:results.filter(r=>!r.killed)};
+}
+function pelletWoundText(r){
+ return r.n+' CHUMBO'+(r.n>1?'S':'')+' · FERIDO '+r.total+'/'+PELLET_NEEDED+
+  ' · FALTA'+(r.missing>1?'M ':' ')+r.missing+' PARA CAIR';
+}
+
 function spawnFeatherBurst(pos,n){
  const mat=new THREE.MeshBasicMaterial({color:0xe8edf0,transparent:true,opacity:0.95});
  for(let i=0;i<7+n*4;i++){
@@ -4643,8 +4690,10 @@ function stepOlivalEntities(dt,gnow){
   const dive=Math.pow(Math.max(0,Math.sin(ud.t*Math.PI*2.4+f.divePhase)),3)*f.diveAmp;
   const nx=f.startX+dx*ud.t+px*(sway+ud.offSide)-(dx/len)*ud.offBack;
   const nz=f.startZ+dz*ud.t+pz*(sway+ud.offSide)-(dz/len)*ud.offBack;
-  const featherDip=(ud.featheredUntil&&gnow<ud.featheredUntil)?Math.sin((ud.featheredUntil-gnow)/900*Math.PI)*1.1:0;
-  const ny=Math.max(15,f.baseY+Math.sin(ud.t*Math.PI*2+f.bobPhase)*1.8-dive-featherDip+ud.offY
+  const featherDip=(ud.featheredUntil&&gnow<ud.featheredUntil)?Math.sin((ud.featheredUntil-gnow)/1200*Math.PI)*1.1:0;
+  const pelletDmg=ud.pelletDamage||0; // v72: ferido voa mais baixo e a abanar
+  const woundDip=pelletDmg?pelletDmg*0.5+Math.sin(gnow*0.012+ud.phase*4)*0.22*pelletDmg:0;
+  const ny=Math.max(13,f.baseY+Math.sin(ud.t*Math.PI*2+f.bobPhase)*1.8-dive-featherDip-woundDip+ud.offY
              +Math.sin(gnow*0.002+ud.phase)*0.35);
   const vx=dx/f.duration+px*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
   const vz=dz/f.duration+pz*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
@@ -4657,10 +4706,10 @@ function stepOlivalEntities(dt,gnow){
   ud.vel.set(vx,vy,vz);
   b.position.set(nx,ny,nz);
   b.rotation.y=Math.atan2(-vz,vx);
-  b.rotation.z=Math.max(-0.85,Math.min(0.85,Math.cos(ud.t*Math.PI)*f.curve*0.011)); // inclina na viragem
+  b.rotation.z=Math.max(-0.95,Math.min(0.95,Math.cos(ud.t*Math.PI)*f.curve*0.011+(pelletDmg?Math.sin(gnow*0.014+ud.phase*3)*0.13*pelletDmg:0))); // viragem + abano do ferido
   const glide=(Math.sin(gnow*0.0006+ud.phase*3)+1)/2;
   const flap=Math.sin(gnow*0.021+ud.phase)*(0.25+glide*0.75); // v67: batida ao ritmo do voo mais lento
-  if(ud.wingL){ud.wingL.rotation.x=flap;ud.wingR.rotation.x=-flap;}
+  if(ud.wingL){const wf=pelletDmg?1-pelletDmg*0.14:1;ud.wingL.rotation.x=flap*wf;ud.wingR.rotation.x=-flap*(pelletDmg?1+pelletDmg*0.08:1);}
   b.rotation.x=Math.sin(gnow*0.0024+ud.phase)*0.06;
  }
 }
@@ -6225,6 +6274,24 @@ function applyOnlineWound(msg){
  if(shooter)say(shooter.name+' FERIU '+msg.label+'!',1100);
  if(msg.claimId)delete online.pendingClaims[msg.claimId];
 }
+function applyOnlinePelletWound(msg){
+ const prey=targets.find(t=>onlinePreyId(t)===msg.preyId);
+ if(prey){
+  prey.userData.pelletDamage=msg.total; // total autoritario do anfitriao
+  prey.userData.featheredUntil=gameNow+1200;
+  spawnFeatherBurst(prey.position,msg.n||1);
+ }
+ if(msg.claimId)delete online.pendingClaims[msg.claimId];
+ const shooter=onlineSlot(msg.shooter);
+ if(msg.shooter===online.myId){
+  showHitmarker(false);
+  say(pelletWoundText({n:msg.n,total:msg.total,missing:msg.missing}),1400);
+  tone(330,0.12,'triangle',0.1);
+ }else if(shooter){
+  say(shooter.name+' FERIU '+msg.label+' · '+msg.total+'/'+PELLET_NEEDED+' CHUMBOS',1100);
+ }
+}
+
 function onlineShootHit(obj,spec,extra){
  extra=extra||{};
  const streakAfter=spec.pts>0?streak+1:0;
@@ -6232,7 +6299,7 @@ function onlineShootHit(obj,spec,extra){
  const claimId='c'+(++online.claimSeq);
  online.pendingClaims[claimId]={streakAfter};
  const claim={type:'claim',claimId,preyId:onlinePreyId(obj),comboBonus,
-  vital:!!extra.vital,woundedOnly:!!extra.woundedOnly,ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired};
+  vital:!!extra.vital,woundedOnly:!!extra.woundedOnly,pelletHits:extra.pelletHits||0,ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired};
  if(online.role==='host')hostValidateClaim(claim,online.myId);
  else sendOnline(claim);
 }
@@ -6251,6 +6318,21 @@ function hostValidateClaim(msg,shooterId){
   return;
  }
  const spec=prey.userData.spec;
+ if(currentMap==='olival'&&msg.pelletHits>0){
+  // v72: anfitriao soma os chumbos ao dano acumulado do pombo;
+  // so cai ao atingir 4 no total (2+2, 1+1+2...), manso incluido.
+  const total=(prey.userData.pelletDamage||0)+msg.pelletHits;
+  prey.userData.pelletDamage=total;
+  prey.userData.featheredUntil=gameNow+1200;
+  spawnFeatherBurst(prey.position,msg.pelletHits);
+  if(total<PELLET_NEEDED){
+   const wound={type:'pelletWound',claimId:msg.claimId,preyId:msg.preyId,
+    shooter:shooterId,label:spec.label,n:msg.pelletHits,total,
+    missing:PELLET_NEEDED-total};
+   sendOnline(wound);applyOnlinePelletWound(wound);
+   return;
+  }
+ }
  if(msg.woundedOnly&&spec.kind==='deer'&&(prey.userData.hp??100)>50){
   const wound={type:'wound',claimId:msg.claimId,preyId:msg.preyId,shooter:shooterId,label:spec.label};
   sendOnline(wound);applyOnlineWound(wound);onlineBroadcastState();
@@ -6381,6 +6463,8 @@ function handleOnlineMessage(msg,conn){
   applyOnlineKill(msg);
  }else if(msg.type==='wound'&&online.role==='guest'){
   applyOnlineWound(msg);
+ }else if(msg.type==='pelletWound'&&online.role==='guest'){
+  applyOnlinePelletWound(msg);
  }else if(msg.type==='state'&&online.role==='guest'){
   onlineApplyRoster(msg.roster);
  }else if(msg.type==='spawnPrey'&&online.role==='guest'){
@@ -6567,7 +6651,7 @@ function updateRulesPane(){
    • Bandos de <b>pombos-bravos</b> pequenos cruzam lá no alto entre as oliveiras velhas e viram juntos como uma nuvem, com mergulhos ocasionais. População finita de <b>${OLIVAL_TOTAL}</b> por ronda.<br>
    • <b>Pombo-Bravo:</b> 15–45 pts conforme a distância e a altura · <b>Pombo-Torcaz:</b> vale mais · <b>Jovem:</b> mais pequeno e rápido.<br>
    • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do Monte do Olival.<br>
-   • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — cada tiro abre <b>10 chumbos em leque</b> e o pombo só cai com <b>4 ou mais chumbos</b> no mesmo tiro. Com 1–3 só saem penas e ele escapa; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
+   • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — cada tiro abre <b>10 chumbos em leque</b> e o pombo cai ao levar <b>4 chumbos no total</b> — <b>acumulam entre tiros</b> (2+2 derruba). Com 1–3 fica ferido, perde penas e voa afectado; o jogo diz quantos faltam; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
    • <b>Avanço:</b> <b>mira em cima ou um toque à frente</b> do pombo. Perto, mira em cima chega; longe e a cruzar, um pouquinho à frente acerta mais.<br>
    • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s).<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
@@ -6859,7 +6943,7 @@ function stepAIHunters(dt,now){
     }
    }
    if(hasShot&&currentMap==='olival'){
-    // Mesmo cartucho do jogador: 10 chumbos em leque, >=4 derruba.
+    // Mesmo cartucho do jogador: 10 chumbos em leque, 4 no total derruba.
     // Sem batota: a mira do rival tem erro gaussiano do perfil/nivel
     // e os chumbos abrem com a distancia como os do jogador.
     const origin=ai.position.clone();origin.y+=1.6;
@@ -6881,17 +6965,27 @@ function stepAIHunters(dt,now){
      .addScaledVector(up,gaussRand()*aimSigma);
     const candidates=targets.filter(t=>t.visible&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso')&&t.position.distanceTo(ai.position)<=aiMaxRange());
     const counts=pelletPattern(origin,aimPoint.sub(origin),candidates,false);
-    const killed=[...counts].filter(([,n])=>n>=PELLET_NEEDED);
-    [...counts].filter(([,n])=>n>=1&&n<PELLET_NEEDED)
-     .forEach(([obj,n])=>{spawnFeatherBurst(obj.position,n);obj.userData.featheredUntil=now+900;});
-    killed.forEach(([pick])=>{
+    // v72: mesma regra do jogador — chumbos acumulam (2+2 cai).
+    const dmg=applyPelletDamage(counts,now);
+    const killed=dmg.killed;
+    if(online.active&&online.role==='host'){
+     const slot=online.roster.find(x=>x.kind==='ai'&&x.aiName===ai.userData.name);
+     dmg.wounded.forEach(r=>sendOnline({type:'pelletWound',preyId:onlinePreyId(r.obj),
+      shooter:slot?slot.id:null,label:r.obj.userData.spec.label,n:r.n,total:r.total,missing:r.missing}));
+    }
+    killed.forEach(r=>{
+     const pick=r.obj;
      const aiPts=pick.userData.spec.kind==='pigeon'?pigeonPoints(pick,ai.position):pick.userData.spec.pts;
      if(online.active&&online.role==='host')hostOnlineAiKill(ai,pick,aiPts);
      else{ai.userData.score+=aiPts;triggerHitReaction(pick);}
     });
     if(killed.length>1)say(ai.userData.name+': '+killed.length+' POMBOS COM UM TIRO!',1400);
-    else if(killed.length===1&&killed[0][0].userData.spec.sub==='manso')
+    else if(killed.length===1&&killed[0].obj.userData.spec.sub==='manso')
      say(ai.userData.name+' ABATEU O POMBO MANSO! -25',1400);
+    else if(dmg.wounded.length){
+     const w=dmg.wounded.reduce((a,b)=>b.total>a.total?b:a);
+     say(ai.userData.name+' FERIU '+w.obj.userData.spec.label+' · '+w.total+'/'+PELLET_NEEDED+' CHUMBOS',1100);
+    }
     ai.userData.currentTarget=null;
     updateHUD();
    }else if(hasShot && Math.random()<Math.min(0.9,baseAcc*levelCfg().acc*distFactor*moveFactor(ai.userData.currentTarget)*(prof.precisao||1))){
@@ -7561,36 +7655,39 @@ function shoot(){
  if(currentMap==='olival'){
   const candidates=targets.filter(t=>t.visible&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso'));
   const counts=pelletPattern(camera.position,raycaster.ray.direction.clone(),candidates,true);
-  const killed=[...counts].filter(([,n])=>n>=PELLET_NEEDED);
-  const feathered=[...counts].filter(([,n])=>n>=1&&n<PELLET_NEEDED);
-  feathered.forEach(([obj,n])=>{spawnFeatherBurst(obj.position,n);obj.userData.featheredUntil=gameNow+900;});
-  const maxFeather=feathered.length?Math.max(...feathered.map(([,n])=>n)):0;
   if(online.active){
-   if(killed.length)killed.forEach(([obj])=>onlineShootHit(obj,obj.userData.spec,{}));
-   else{streak=0;updateCombo();
-    if(maxFeather)say(maxFeather+' CHUMBOS · PENAS! PRECISA DE '+PELLET_NEEDED,1250);}
-  }else if(killed.length){
-   shotsHit++;let total=0,detail=[];
-   killed.forEach(([obj,n])=>{
-    const spec=obj.userData.spec,good=spec.pts>0;
-    streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
-    const combo=(good&&streak>0&&streak%4===0)?10:0;
-    const pts=(spec.kind==='pigeon'?pigeonPoints(obj,camera.position):spec.pts)+combo;
-    total+=pts;detail.push(n+' chumbos · '+spec.label+' '+(pts>0?'+':'')+pts);
-    triggerHitReaction(obj);
-   });
-   playerScore+=total;
-   showHitmarker(total<0);
-   scorePopup((total>0?'+':'')+total,total<0);
-   say(killed.length>1?(killed.length+' POMBOS COM UM TIRO! '+detail.join(' · ')):detail[0]+' PTS!',1550);
-   tone(total<0?150:520,0.14,total<0?'sawtooth':'triangle',0.12);
-   if(navigator.vibrate)navigator.vibrate(total<0?[35,40,35]:18);
-   updateCombo();
+   // v72: anfitriao soma ao dano acumulado; feedback vem do pelletWound/kill.
+   if(counts.size)[...counts].forEach(([obj,n])=>onlineShootHit(obj,obj.userData.spec,{pelletHits:n}));
+   else{streak=0;updateCombo();}
   }else{
-   streak=0;updateCombo();
-   if(maxFeather){showHitmarker(false);
-    say(maxFeather+' CHUMBO'+(maxFeather>1?'S':'')+' · PENAS! FALTOU'+(PELLET_NEEDED-maxFeather>1?'M ':' ')+(PELLET_NEEDED-maxFeather)+' PARA CAIR',1300);
-    tone(330,0.12,'triangle',0.1);}
+   // v72: chumbos acumulam entre tiros — 2+2 derruba.
+   const dmg=applyPelletDamage(counts,gameNow);
+   const killed=dmg.killed,wounded=dmg.wounded;
+   const bestWound=wounded.length?wounded.reduce((a,b)=>b.total>a.total||(b.total===a.total&&b.n>a.n)?b:a):null;
+   if(killed.length){
+    shotsHit++;let total=0,detail=[];
+    killed.forEach(r=>{
+     const obj=r.obj,spec=obj.userData.spec,good=spec.pts>0;
+     streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
+     const combo=(good&&streak>0&&streak%4===0)?10:0;
+     const pts=(spec.kind==='pigeon'?pigeonPoints(obj,camera.position):spec.pts)+combo;
+     total+=pts;detail.push(r.total+' chumbos no total · '+spec.label+' '+(pts>0?'+':'')+pts);
+     triggerHitReaction(obj);
+    });
+    playerScore+=total;
+    showHitmarker(total<0);
+    scorePopup((total>0?'+':'')+total,total<0);
+    say((killed.length>1?(killed.length+' POMBOS COM UM TIRO! '+detail.join(' · ')):detail[0]+' PTS!')
+     +(bestWound?' · OUTRO FERIDO '+bestWound.total+'/'+PELLET_NEEDED:''),1550);
+    tone(total<0?150:520,0.14,total<0?'sawtooth':'triangle',0.12);
+    if(navigator.vibrate)navigator.vibrate(total<0?[35,40,35]:18);
+    updateCombo();
+   }else{
+    streak=0;updateCombo();
+    if(bestWound){showHitmarker(false);
+     say(pelletWoundText(bestWound),1400);
+     tone(330,0.12,'triangle',0.1);}
+   }
   }
   updateHUD();
   if(clipAmmo===0&&reserveAmmo>0)startReload();
@@ -7909,7 +8006,7 @@ document.getElementById('play').onclick=()=>{
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
- else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 DERRUBAM · MIRA EM CIMA OU UM TOQUE À FRENTE · 90S',2400);
+ else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 NO TOTAL DERRUBAM (ACUMULAM) · MIRA EM CIMA OU UM TOQUE À FRENTE · 90S',2400);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
 };
 
