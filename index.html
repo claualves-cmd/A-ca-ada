@@ -499,6 +499,13 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 .modeHint{font-size:11.5px;line-height:1.5;color:#c3d2c4;margin:8px 0 14px;text-align:left}
 .soloRecordLine{font-size:12px;font-weight:850;letter-spacing:.6px;color:#f0d99a;background:rgba(196,154,74,.10);border:1px solid rgba(196,154,74,.35);border-radius:6px;padding:10px 12px;margin:0 0 4px;text-align:left}
 #levelBtn:disabled{opacity:.55}
+/* v79 gavetas: informacoes/fim de ronda limpos no telemovel */
+.accBtn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 14px;margin:0 0 8px;border:1px solid rgba(196,154,74,.45);border-radius:6px;background:#121d17;color:#f0e2ba;font:inherit;font-size:14px;font-weight:950;letter-spacing:2.5px;cursor:pointer;text-align:left}
+.accBtn .accArrow{font-size:16px;color:#c49a4a;transition:transform .18s}
+.accBtn.open{background:rgba(196,154,74,.16);border-color:#c49a4a}
+.accBtn.open .accArrow{transform:rotate(180deg)}
+.accBody{display:none;margin:0 0 12px}
+.accBody.open{display:block}
 #onlinePanel{margin-top:16px;background:rgba(255,255,255,.025);border:1px solid rgba(196,154,74,.35)}
 .onlinePanel .onlineTitle{color:#d8c08a;letter-spacing:2.5px}
 .onlineBtns button,.onlineWide,#onlineJoinBtn{border-radius:6px;letter-spacing:1.2px}
@@ -706,24 +713,40 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
    </div>
 
    <div id="infoPanel" style="display:none">
-    <div class="boxPane"><b>Torneio — último sai:</b> 8 caçadores, 7 rondas, em cada ronda sai o último classificado. <b>Desempate:</b> com os mesmos pontos, fica à frente quem disparou <b>menos tiros</b> — quem disparou mais fica atrás e é esse que sai.</div>
-    <div id="tournamentBoard"></div>
-    <div class="boxPane" id="paneRules"></div>
-    <div class="boxPane" id="paneRank">
-     <div id="liveMatchStandings" style="margin-bottom:8px"></div>
-     <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO LOCAL · NESTE TELEMÓVEL (8/5/3/1)</div>
-     <div id="globalLeagueList" style="margin-bottom:8px"></div>
-     <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES</div>
-     <div id="highScoresList"></div>
+    <button type="button" class="accBtn" data-acc="classificacao">CLASSIFICAÇÃO<span class="accArrow">▾</span></button>
+    <div class="accBody" id="acc-classificacao">
+     <div class="boxPane"><b>Torneio — último sai:</b> 8 caçadores, 7 rondas, em cada ronda sai o último classificado. <b>Desempate:</b> com os mesmos pontos, fica à frente quem disparou <b>menos tiros</b> — quem disparou mais fica atrás e é esse que sai.</div>
+     <div id="tournamentBoard"></div>
+     <div class="boxPane" id="paneRank">
+      <div id="liveMatchStandings"></div>
+     </div>
+     <div class="boxPane" id="paneRules"></div>
     </div>
-    <div class="playerProfile">
-   <label for="playerNameInput">O TEU NOME DE JOGADOR</label>
-   <div class="playerProfileRow">
-    <input id="playerNameInput" type="text" maxlength="24" autocomplete="name" placeholder="Escreve o teu nome">
-    <button id="savePlayerName" type="button">GUARDAR</button>
-   </div>
-   <div id="playerNameFeedback">Guardado neste telemóvel.</div>
-  </div>
+    <button type="button" class="accBtn" data-acc="campeonato">CAMPEONATO<span class="accArrow">▾</span></button>
+    <div class="accBody" id="acc-campeonato">
+     <div class="boxPane">
+      <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">CAMPEONATO LOCAL · NESTE TELEMÓVEL (8/5/3/1)</div>
+      <div id="globalLeagueList"></div>
+     </div>
+    </div>
+    <button type="button" class="accBtn" data-acc="recordes">RECORDES<span class="accArrow">▾</span></button>
+    <div class="accBody" id="acc-recordes">
+     <div class="boxPane">
+      <div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800" id="mapRecordTitle">RECORDES</div>
+      <div id="highScoresList"></div>
+     </div>
+    </div>
+    <button type="button" class="accBtn" data-acc="nome">NOME<span class="accArrow">▾</span></button>
+    <div class="accBody" id="acc-nome">
+     <div class="playerProfile">
+      <label for="playerNameInput">O TEU NOME DE JOGADOR</label>
+      <div class="playerProfileRow">
+       <input id="playerNameInput" type="text" maxlength="24" autocomplete="name" placeholder="Escreve o teu nome">
+       <button id="savePlayerName" type="button">GUARDAR</button>
+      </div>
+      <div id="playerNameFeedback">Guardado neste telemóvel.</div>
+     </div>
+    </div>
    </div>
   </div>
  </div>
@@ -7971,7 +7994,7 @@ function showHubHome(){
  renderTournamentUI();
  overlay.querySelector('.card').scrollTop=0;
 }
-function showMapInfo(){document.getElementById('infoPanel').style.display='block';document.getElementById('levelPanel').style.display='none';}
+function showMapInfo(){document.getElementById('infoPanel').style.display='block';document.getElementById('levelPanel').style.display='none';closeAccordions();}
 function openMapPanel(map,opts={}){
  if(!opts.keepState){
   if(tournamentRoundActive){tournamentRoundActive=false;if(tournament){tournament.phase='ready';saveTournament();renderTournamentUI();}}
@@ -8016,11 +8039,29 @@ document.getElementById('levelBtn').onclick=()=>{
  lp.style.display=open?'block':'none';
  if(open)document.getElementById('infoPanel').style.display='none';
 };
+function closeAccordions(){
+ document.querySelectorAll('.accBtn').forEach(b=>b.classList.remove('open'));
+ document.querySelectorAll('.accBody').forEach(b=>b.classList.remove('open'));
+}
+function toggleAccordion(name){
+ const body=document.getElementById('acc-'+name);
+ const wasOpen=body&&body.classList.contains('open');
+ closeAccordions(); // abre uma de cada vez
+ if(body&&!wasOpen){
+  body.classList.add('open');
+  const btn=document.querySelector('[data-acc="'+name+'"]');
+  if(btn)btn.classList.add('open');
+  updateRulesPane();renderRankingUI();
+ }
+}
+document.querySelectorAll('[data-acc]').forEach(btn=>{
+ btn.onclick=()=>toggleAccordion(btn.dataset.acc);
+});
 document.getElementById('infoBtn').onclick=()=>{
  const ip=document.getElementById('infoPanel');
  const open=ip.style.display!=='block';
  ip.style.display=open?'block':'none';
- if(open){document.getElementById('levelPanel').style.display='none';updateRulesPane();renderRankingUI();}
+ if(open){document.getElementById('levelPanel').style.display='none';closeAccordions();updateRulesPane();renderRankingUI();}
 };
 document.querySelectorAll('.levelChoices button').forEach(btn=>{
  btn.onclick=()=>{
