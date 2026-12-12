@@ -428,7 +428,7 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
 .reserveCard .reserveTitle{font-size:17px;margin:0;letter-spacing:.6px}
 .reserveCard.active:after{display:none}
 .treinoLink{width:100%;margin-top:12px;padding:11px;background:none;border:0;color:#a8c8ae;font:inherit;font-size:12px;font-weight:800;letter-spacing:1.4px;cursor:pointer}
-.backBtn{background:none;border:0;color:#cfe0d2;font:inherit;font-size:12px;font-weight:900;letter-spacing:1.6px;padding:4px 2px 12px;cursor:pointer;display:block}
+.backBtn{position:sticky;top:0;z-index:5;background:rgba(10,32,20,.92);border:1.5px solid #c9a227;border-radius:999px;color:#f3e5c3;font:inherit;font-size:14px;font-weight:900;letter-spacing:1.6px;padding:10px 16px;margin:0 0 12px;cursor:pointer;display:inline-block;min-height:44px}
 .mapHead{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:4px}
 .mapHead .mapEmoji{font-size:44px;line-height:1}
 #mapPanelTitle{font-size:21px;font-weight:950;letter-spacing:1px;color:#ffe29e;text-align:left;line-height:1.2}
@@ -687,7 +687,7 @@ button.playCard:active{transform:scale(.985)}
  <button id="install" class="ctrl">INSTALAR</button>
  <button id="zoomBtn" class="ctrl" style="display:none">MIRA 2.2X</button>
  <button id="reloadBtn" class="ctrl">↻ RECARREGAR</button>
- <button id="menuBtn" class="ctrl">☰ PATU'S HUB</button>
+ <button id="menuBtn" class="ctrl" aria-label="Voltar ao menu anterior">‹ VOLTAR</button>
 </div>
 
 <div id="cross"></div>
@@ -8669,6 +8669,13 @@ function toggleAccordion(name){
   updateRulesPane();renderRankingUI();
  }
 }
+// v100: botao VOLTAR claro em todos os paineis/gavetas
+document.querySelectorAll('.accBody,#levelPanel,#infoPanel').forEach(pn=>{
+ if(pn.querySelector('.panelBackBtn'))return;
+ const b=document.createElement('button');b.type='button';b.className='backBtn panelBackBtn';b.textContent='‹ VOLTAR';
+ b.onclick=()=>{pn.classList.remove('open');if(pn.id==='levelPanel'||pn.id==='infoPanel')pn.style.display='none';closeAccordions();document.querySelectorAll('[data-hub-acc]').forEach(x=>x.classList.remove('open'));};
+ pn.prepend(b);
+});
 document.querySelectorAll('[data-acc]').forEach(btn=>{
  btn.onclick=()=>toggleAccordion(btn.dataset.acc);
 });
@@ -9353,7 +9360,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  totalDragDist+=Math.hypot(dx,dy);
  const sens=zoomed?0.0015:0.0031;
  targetYaw-=dx*sens;
- if(currentMap==='montaria')targetYaw=THREE.MathUtils.clamp(targetYaw,-1.35,1.35); // v99: so frente/lado, nunca atras
+ if(currentMap==='montaria')targetYaw=THREE.MathUtils.clamp(targetYaw,-1.52,1.52); // v100: quase ate a porta ao lado (87 graus), nunca atras
  targetPitch-=dy*sens;
  targetPitch=THREE.MathUtils.clamp(targetPitch,-0.42,0.92);
  aimVel=Math.min(1,aimVel+Math.hypot(dx,dy)*0.012);
