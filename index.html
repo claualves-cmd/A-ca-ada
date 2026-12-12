@@ -585,7 +585,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 
  <div class="letterboxBottom">
   <span class="studioStamp">PATU'S © 2026 · KLAUS ALVES · TODOS OS DIREITOS RESERVADOS</span>
-  <label class="introVolume" for="introVolume">Volume <input id="introVolume" type="range" min="0" max="100" step="1" value="82" aria-label="Volume do som"></label>
+  <label class="introVolume" for="introVolume">Volume <input id="introVolume" type="range" min="5" max="100" step="1" value="82" aria-label="Volume do som"></label>
  </div>
 </div>
 
@@ -6193,8 +6193,7 @@ function startOnlineRound(seed,map,mode,roster,round){
  roundPaused=false;tournamentRoundActive=false;
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
  document.getElementById('countdown').style.display='none';
- ensureAudio();
- if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+ unlockAudio();
  resetRound();
  overlay.style.display='none';
  document.getElementById('endRound').style.display='none';
@@ -7170,21 +7169,52 @@ function say(txt,dur=1050){
 // aos tiros (silencio breve + fuga de aves), sem pesar no telemovel.
 let audioCtx=null, soundOn=true, masterVolume=0.82;
 let masterGain=null,musicGain=null,ambienceGain=null,sfxGain=null,noiseBuffer=null;
+let audioUnlockAttempt=0;
+// v74: chaves novas. A v73 lia Number(localStorage.getItem(...)); sem valor
+// guardado, Number(null)===0 e o jogo nascia mudo. Valores antigos/zero nao
+// podem voltar a prender o utilizador sem som.
+const SOUND_ON_KEY='patus-sound-on-v74',VOLUME_KEY='patus-volume-v74';
+function sanitizeSavedAudioState(rawSound,rawVolume){
+ const parsed=rawVolume===null||rawVolume==='' ? NaN : Number(rawVolume);
+ return {
+  soundOn:rawSound!=='0',
+  masterVolume:Number.isFinite(parsed)&&parsed>=0.05&&parsed<=1 ? parsed : 0.82
+ };
+}
+function saveAudioPrefs(){
+ try{
+  localStorage.setItem(SOUND_ON_KEY,soundOn?'1':'0');
+  localStorage.setItem(VOLUME_KEY,String(masterVolume));
+ }catch(_){}
+}
 try{
- const sv=localStorage.getItem('patus-sound-on');if(sv!==null)soundOn=sv==='1';
- const vv=Number(localStorage.getItem('patus-volume'));if(Number.isFinite(vv)&&vv>=0&&vv<=1)masterVolume=vv;
-}catch(_){}
+ const saved=sanitizeSavedAudioState(localStorage.getItem(SOUND_ON_KEY),localStorage.getItem(VOLUME_KEY));
+ soundOn=saved.soundOn;masterVolume=saved.masterVolume;
+}catch(_){soundOn=true;masterVolume=0.82;}
+saveAudioPrefs();
 function applyMasterVolume(){
  if(!masterGain||!audioCtx)return;
  const t=audioCtx.currentTime;
  masterGain.gain.cancelScheduledValues(t);
- masterGain.gain.setTargetAtTime(soundOn?masterVolume:0,t,0.035);
+ masterGain.gain.setTargetAtTime(document.hidden?0:(soundOn?masterVolume:0),t,0.035);
 }
 function ensureAudio(){
- if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return audioCtx;}
+ if(audioCtx){
+  if(audioCtx.state==='suspended'||audioCtx.state==='interrupted'){
+   try{const p=audioCtx.resume();if(p&&p.catch)p.catch(()=>{});}catch(_){}
+  }
+  return audioCtx;
+ }
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return null;
- audioCtx=new AC();
+ try{audioCtx=new AC();}catch(_){audioCtx=null;return null;}
+ if(audioCtx.addEventListener)audioCtx.addEventListener('statechange',()=>{
+  try{refreshSoundUI();}catch(_){}
+  if(audioCtx.state==='running'){
+   applyMasterVolume();
+   if(soundOn&&!introActive&&ambience.desiredMap)startAmbience(ambience.desiredMap,ambience.desiredLevel||0.45);
+  }
+ });
  masterGain=audioCtx.createGain();masterGain.gain.value=soundOn?masterVolume:0;
  const comp=audioCtx.createDynamicsCompressor();
  comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=5;comp.attack.value=0.004;comp.release.value=0.22;
@@ -7197,7 +7227,44 @@ function ensureAudio(){
  noiseBuffer=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
  const ch=noiseBuffer.getChannelData(0);let last=0;
  for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.035*w)/1.035;ch[i]=(last*2.6+w*0.28)*0.72;}
+ applyMasterVolume();
+ try{refreshSoundUI();}catch(_){}
  return audioCtx;
+}
+// Desbloqueio robusto Android/Chrome: chamado sincronamente em qualquer
+// gesto. Nunca fica preso numa promise antiga de resume(): cada toque volta
+// a chamar resume() e toca um buffer silencioso dentro do gesto.
+function unlockAudio(){
+ if(!soundOn){try{refreshSoundUI();}catch(_){}return Promise.resolve(false);}
+ const ctx=ensureAudio();
+ if(!ctx){try{refreshSoundUI();}catch(_){}return Promise.resolve(false);}
+ applyMasterVolume();
+ const attempt=++audioUnlockAttempt;
+ const finish=()=>{
+  applyMasterVolume();
+  try{refreshSoundUI();}catch(_){}
+  if(ctx.state!=='running')return false;
+  if(introActive){
+   if(introMusic.state==='idle'||introMusic.state==='starting')beginIntroExperience(false);
+  }else if(ambience.desiredMap){
+   startAmbience(ambience.desiredMap,ambience.desiredLevel||0.45);
+  }
+  return true;
+ };
+ if(ctx.state==='running')return Promise.resolve(finish());
+ try{
+  const silent=ctx.createBufferSource();
+  silent.buffer=ctx.createBuffer(1,1,ctx.sampleRate);
+  silent.connect(ctx.destination);silent.start(0);
+ }catch(_){}
+ let resumed;
+ try{resumed=ctx.resume();}catch(_){resumed=null;}
+ return Promise.resolve(resumed).then(()=>{
+  const ok=finish();
+  // Alguns Android resolvem resume() antes de state passar a running.
+  if(!ok&&attempt===audioUnlockAttempt)setTimeout(finish,80);
+  return ok;
+ }).catch(()=>{try{refreshSoundUI();}catch(_){}return false;});
 }
 function tone(freq,dur,type='sine',vol=0.12){
  if(!soundOn||!audioCtx)return;
@@ -7259,8 +7326,12 @@ function stopAmbienceSession(fade=0.65){
 function startAmbience(map=currentMap,level=1){
  ambience.desiredMap=AMBIENCE_PROFILES[map]?map:'pedra';
  ambience.desiredLevel=level;
- if(!soundOn||!audioCtx)return;
- if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+ if(!soundOn)return;
+ if(!audioCtx||audioCtx.state!=='running'){
+  // Guarda o destino; o proximo gesto/desbloqueio arranca o ambiente.
+  unlockAudio();
+  return;
+ }
  ambience.level=level;
  if(ambience.map===ambience.desiredMap&&ambience.sessionGain){applyAmbienceGain(0.55);return;}
  stopAmbienceSession(0.55);
@@ -7480,13 +7551,27 @@ function startIntroTheme(){
  if(!soundOn||introMusic.state==='playing')return false;
  ensureAudio();
  if(!audioCtx)return false;
- if(audioCtx.state==='suspended'){
-  if(introMusic.state!=='starting'){
-   introMusic.state='starting';
-   audioCtx.resume().then(()=>{
-    if(introMusic.state==='starting'){introMusic.state='idle';beginIntroExperience(false);}
-   }).catch(()=>{if(introMusic.state==='starting')introMusic.state='idle';});
-  }
+ if(audioCtx.state!=='running'){
+  introMusic.state='starting';
+  try{refreshSoundUI();}catch(_){}
+  // Cada toque tenta outra vez; timeout liberta o estado se o Chrome
+  // mantiver resume() pendente sem gesto valido.
+  const attempt=++audioUnlockAttempt;
+  let resumed;try{resumed=audioCtx.resume();}catch(_){resumed=null;}
+  Promise.resolve(resumed).then(()=>{
+   if(attempt!==audioUnlockAttempt||introMusic.state!=='starting')return;
+   introMusic.state='idle';
+   if(audioCtx.state==='running')beginIntroExperience(false);
+   else try{refreshSoundUI();}catch(_){}
+  }).catch(()=>{
+   if(introMusic.state==='starting')introMusic.state='idle';
+   try{refreshSoundUI();}catch(_){}
+  });
+  setTimeout(()=>{
+   if(attempt===audioUnlockAttempt&&introMusic.state==='starting'&&audioCtx.state!=='running'){
+    introMusic.state='idle';try{refreshSoundUI();}catch(_){}
+   }
+  },1400);
   return false;
  }
  if(audioCtx.state!=='running')return false;
@@ -7532,25 +7617,37 @@ document.getElementById('zoomBtn').onclick=()=>{
 };
 
 const soundBtn=document.getElementById('sound');
-function refreshSoundUI(){soundBtn.textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';}
+function refreshSoundUI(){
+ const running=!!audioCtx&&audioCtx.state==='running';
+ soundBtn.textContent=!soundOn?'♫ SOM OFF':(running?'♫ SOM ON':'♫ TOCA P/ SOM');
+ soundBtn.setAttribute('aria-label',!soundOn?'Som desligado':(running?'Som ligado':'Toca para ligar o som'));
+ soundBtn.title=soundBtn.getAttribute('aria-label');
+ const press=document.getElementById('pressStartBtn');
+ if(press&&introActive&&introMusic.state==='starting')press.textContent='A LIGAR O SOM…';
+ else if(press&&introActive&&introMusic.state==='idle')press.textContent='ABERTURA COM MÚSICA';
+}
 soundBtn.onclick=()=>{
  soundOn=!soundOn;
- try{localStorage.setItem('patus-sound-on',soundOn?'1':'0');}catch(_){}
- refreshSoundUI();
+ if(soundOn&&masterVolume<0.05)masterVolume=0.82;
+ saveAudioPrefs();refreshSoundUI();
  if(soundOn){
-  ensureAudio();applyMasterVolume();
-  if(introActive)beginIntroExperience(false);
-  else startAmbience(ambience.desiredMap||currentMap,ambience.desiredLevel||0.45);
+  unlockAudio().then(()=>{
+   if(introActive)beginIntroExperience(false);
+   else startAmbience(ambience.desiredMap||currentMap,ambience.desiredLevel||0.45);
+  });
  }else{
-  stopIntroTheme(0.18);applyMasterVolume();
+  stopIntroTheme(0.18);applyMasterVolume();refreshSoundUI();
  }
 };
 refreshSoundUI();
+// Qualquer botao/toque/tecla serve para desbloquear. Capture garante que
+// acontece dentro do gesto, antes do onclick do alvo.
+['pointerdown','touchend','click','keydown'].forEach(ev=>{
+ document.addEventListener(ev,()=>{if(soundOn)unlockAudio();},{capture:true,passive:true});
+});
 document.addEventListener('visibilitychange',()=>{
- if(!masterGain||!audioCtx)return;
- const t=audioCtx.currentTime;
- masterGain.gain.cancelScheduledValues(t);
- masterGain.gain.setTargetAtTime(document.hidden?0:(soundOn?masterVolume:0),t,0.05);
+ applyMasterVolume();refreshSoundUI();
+ if(!document.hidden&&soundOn&&audioCtx&&audioCtx.state!=='running')unlockAudio();
 });
 
 const introScreen=document.getElementById('introScreen');
@@ -7561,13 +7658,12 @@ const overlay=document.getElementById('overlay');
 const introVolume=document.getElementById('introVolume');
 if(introVolume){
  introVolume.value=String(Math.round(masterVolume*100));
- introVolume.addEventListener('pointerdown',e=>e.stopPropagation());
+ introVolume.addEventListener('pointerdown',e=>{e.stopPropagation();if(soundOn)unlockAudio();});
  introVolume.addEventListener('input',()=>{
-  masterVolume=Math.max(0,Math.min(1,Number(introVolume.value)/100));
-  try{localStorage.setItem('patus-volume',String(masterVolume));}catch(_){}
-  if(masterVolume>0&&!soundOn){soundOn=true;try{localStorage.setItem('patus-sound-on','1');}catch(_){}refreshSoundUI();}
-  ensureAudio();applyMasterVolume();
-  if(introActive&&introMusic.state==='idle')beginIntroExperience(false);
+  masterVolume=Math.max(0.05,Math.min(1,Number(introVolume.value)/100));
+  if(!soundOn)soundOn=true;
+  saveAudioPrefs();refreshSoundUI();
+  unlockAudio().then(()=>{applyMasterVolume();if(introActive&&introMusic.state==='idle')beginIntroExperience(false);});
  });
 }
 setTimeout(()=>{pressStartBtn.classList.add('ready');},1850);
@@ -7595,7 +7691,8 @@ function openMainMenuFromIntro(){
  stopIntroTheme(0.38);
  introActive=false;
  introScreen.classList.add('hidden');
- ensureAudio();applyMasterVolume();
+ ambience.desiredMap=currentMap;ambience.desiredLevel=0.45;
+ unlockAudio();applyMasterVolume();
  startAmbience(currentMap,0.45);
  setTimeout(()=>{
   introScreen.style.display='none';
@@ -7607,7 +7704,8 @@ function openMainMenuFromIntro(){
 }
 introScreen.addEventListener('pointerdown',e=>{
  if(e.target.closest('#skipIntroBtn')||e.target.closest('.introVolume'))return;
- if(introMusic.state==='idle'){
+ if(introMusic.state==='idle'||introMusic.state==='starting'){
+  unlockAudio();
   beginIntroExperience(e.target.closest('#pressStartBtn')!==null);
  }else if(introMusic.state==='playing'&&!e.target.closest('#pressStartBtn')){
   // Segundo toque fora dos botoes salta a abertura.
@@ -7615,15 +7713,16 @@ introScreen.addEventListener('pointerdown',e=>{
  }
 });
 pressStartBtn.onclick=()=>{
- if(introMusic.state==='starting')return;
+ if(introMusic.state==='starting'){unlockAudio();beginIntroExperience(true);return;}
  if(performance.now()<introSuppressPressUntil)return;
  if(soundOn&&introMusic.state==='idle'&&beginIntroExperience(true))return;
  openMainMenuFromIntro();
 };
 skipIntroBtn.onclick=openMainMenuFromIntro;
-// Tenta arrancar com a animacao; se o navegador exigir gesto, o
-// primeiro toque reinicia imagem+musica sincronizadas.
-setTimeout(()=>{if(introActive&&soundOn)beginIntroExperience(false);},60);
+// Nao criar AudioContext antes de gesto: no Android isso nascia suspended
+// e a promise antiga prendia a abertura. O primeiro toque desbloqueia e
+// reinicia imagem+musica sincronizadas.
+refreshSoundUI();
 
 document.getElementById('menuBtn').onclick=()=>{
  if(online.active&&online.started&&!online.finished){say('RONDA ONLINE NÃO PAUSA!',1100);return;}
@@ -7828,7 +7927,7 @@ function beginTournamentRound(){
  if(!tournament.alive.includes('PLAYER')){simulateTournamentRest();return;}
  autoSavePlayerName();
  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
- ensureAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+ unlockAudio();
  if(cdTimer)return;
  roundPaused=false;countdownPending=false;
  document.getElementById('endRound').style.display='none';
@@ -8363,7 +8462,7 @@ function resetRound(){
 document.getElementById('reloadBtn').onclick=()=>{if(playing)startReload();};
 function startCountdown(fromN){
  if(cdTimer)return; // nunca dois countdowns
- ensureAudio();applyMasterVolume();startAmbience(currentMap,1);
+ ambience.desiredMap=currentMap;ambience.desiredLevel=1;unlockAudio();applyMasterVolume();startAmbience(currentMap,1);
  countdownPending=true;playing=false;cdN=fromN;
  const cd=document.getElementById('countdown');
  cd.style.display='flex';cd.textContent=cdN>0?cdN:'CAÇA!';tone(cdN>0?440:880,0.16,'triangle',0.13);
@@ -8382,8 +8481,7 @@ document.getElementById('play').onclick=()=>{
   return;
  }
  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
- ensureAudio();
- if(audioCtx && audioCtx.state==='suspended')audioCtx.resume();
+ unlockAudio();
  if(cdTimer)return;
  if(roundPaused){
   roundPaused=false;overlay.style.display='none';
