@@ -148,32 +148,11 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 #introScreen{
  position:fixed;inset:0;z-index:100;overflow:hidden;isolation:isolate;
  display:flex;flex-direction:column;justify-content:space-between;
- pointer-events:auto;background:#102018;
+ pointer-events:auto;background:transparent;
  transition:opacity .7s cubic-bezier(.22,.8,.36,1);
 }
 #introScreen.hidden{opacity:0;pointer-events:none}
-.introLandscape{position:absolute;inset:0;z-index:-2;overflow:hidden;background:linear-gradient(180deg,#7fa6b8 0%,#c8c39a 38%,#e8bd7d 55%,#40543a 72%,#16251c 100%)}
-.introLandscape svg{position:absolute;inset:0;width:100%;height:100%;display:block;animation:introSlowZoom 18s ease-in-out infinite alternate}
-.introShade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(3,10,8,.42),rgba(3,10,8,.08) 34%,rgba(3,10,8,.18) 58%,rgba(2,7,5,.72)),radial-gradient(ellipse at 50% 42%,transparent 0%,rgba(2,8,6,.28) 72%,rgba(1,5,4,.72) 100%)}
-.introMist{position:absolute;left:-25%;width:150%;height:13vh;border-radius:50%;background:radial-gradient(ellipse,rgba(255,246,220,.34),rgba(255,246,220,0) 68%);filter:blur(8px);animation:introMistDrift 13s ease-in-out infinite alternate}
-.introMist.m1{top:48%}.introMist.m2{top:62%;animation-duration:17s;animation-delay:-6s;opacity:.7}
-.introBirds{position:absolute;top:22%;left:-22%;width:min(58vw,340px);height:90px;animation:introBirdFlight 19s linear infinite;pointer-events:none}
-.introBirds.b2{top:30%;animation-duration:26s;animation-delay:-11s;transform:scale(.72);opacity:.82}
-.gull{position:absolute;width:74px;height:34px;filter:drop-shadow(0 3px 5px rgba(10,25,20,.35));animation:gullBob 2.8s ease-in-out infinite}
-.gull.g2{left:92px;top:26px;width:58px;animation-delay:-.9s}
-.gull.g3{left:178px;top:4px;width:64px;animation-delay:-1.7s}
-.gull .wing{transform-origin:38px 18px;animation:gullFlap 2.8s ease-in-out infinite}
-.gull .wingR{transform-origin:42px 18px;animation:gullFlapR 2.8s ease-in-out infinite}
-.gull.g2 .wing,.gull.g2 .wingR{animation-delay:-.9s}
-.gull.g3 .wing,.gull.g3 .wingR{animation-delay:-1.7s}
-@keyframes gullBob{0%,100%{transform:translateY(0) rotate(-1deg)}18%{transform:translateY(-4px) rotate(1deg)}38%{transform:translateY(1px)}62%{transform:translateY(-2px)}82%{transform:translateY(2px)}}
-/* Bate as asas, plana de asas abertas, volta a bater: nao e parapente. */
-@keyframes gullFlap{0%,12%,24%,36%{transform:rotate(24deg)}6%,18%,30%{transform:rotate(-20deg)}42%,72%{transform:rotate(3deg)}80%,92%{transform:rotate(22deg)}86%,100%{transform:rotate(-18deg)}}
-@keyframes gullFlapR{0%,12%,24%,36%{transform:rotate(-24deg)}6%,18%,30%{transform:rotate(20deg)}42%,72%{transform:rotate(-3deg)}80%,92%{transform:rotate(-22deg)}86%,100%{transform:rotate(18deg)}}
-#introAudioDiag{font-size:9.5px;letter-spacing:2px;color:#f3e5bd;text-transform:uppercase;text-shadow:0 2px 8px rgba(0,0,0,.9);opacity:.82;min-height:13px}
-@keyframes introSlowZoom{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.10) translateY(-1.5%)}}
-@keyframes introMistDrift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
-@keyframes introBirdFlight{from{transform:translateX(0) translateY(0)}50%{transform:translateX(62vw) translateY(-2vh)}to{transform:translateX(125vw) translateY(1vh)}}
+.introShade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(3,10,8,.30),rgba(3,10,8,.02) 34%,rgba(3,10,8,.10) 58%,rgba(2,7,5,.55)),radial-gradient(ellipse at 50% 42%,transparent 0%,rgba(2,8,6,.16) 72%,rgba(1,5,4,.55) 100%)}
 .letterboxTop,.letterboxBottom{
  position:relative;width:100%;height:11vh;min-height:54px;max-height:92px;
  background:linear-gradient(180deg,rgba(2,5,4,.88),rgba(3,8,6,.58));
@@ -598,29 +577,8 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
 <div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–8</div>
 <button id="pullBtn" type="button">PULL<small id="pullSub">POSTO 1 · CASA ALTA</small></button>
 
-<!-- Abertura: paisagem animada, titulo e START. Nada do jogo atras. -->
+<!-- Abertura antiga: video 3D da Pedra Ferida atras do titulo; melodia embutida na intro. -->
 <div id="introScreen">
- <div class="introLandscape" aria-hidden="true">
-  <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Paisagem de caça ao amanhecer">
-   <defs>
-    <linearGradient id="introSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f9db2"/><stop offset=".42" stop-color="#d9c99b"/><stop offset=".62" stop-color="#efbd78"/><stop offset="1" stop-color="#31483a"/></linearGradient>
-    <radialGradient id="introSun"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".35" stop-color="#f4c96d" stop-opacity=".55"/><stop offset="1" stop-color="#f4c96d" stop-opacity="0"/></radialGradient>
-   </defs>
-   <rect width="1000" height="1000" fill="url(#introSky)"/>
-   <circle cx="690" cy="430" r="230" fill="url(#introSun)"/><circle cx="690" cy="430" r="46" fill="#ffe9ad" opacity=".9"/>
-   <path d="M0 520 L170 410 L330 500 L500 390 L690 505 L850 420 L1000 510 L1000 1000 L0 1000Z" fill="#5d7358" opacity=".78"/>
-   <path d="M0 610 L180 520 L360 605 L560 505 L760 610 L1000 530 L1000 1000 L0 1000Z" fill="#38513e" opacity=".92"/>
-   <path d="M0 735 Q240 660 480 725 T1000 700 L1000 1000 L0 1000Z" fill="#1d3428"/>
-   <path d="M0 850 Q300 790 560 845 T1000 825 L1000 1000 L0 1000Z" fill="#102219"/>
-   <g fill="#13271d">
-    <path d="M92 760 l28-105 28 105z"/><path d="M142 785 l24-88 24 88z"/><path d="M798 770 l30-118 30 118z"/><path d="M858 795 l24-92 24 92z"/><path d="M720 800 l22-82 22 82z"/>
-   </g>
-   <g stroke="#13271d" stroke-width="7" stroke-linecap="round"><path d="M120 760v70M166 785v55M828 770v75M882 795v58M742 800v52"/></g>
-   <ellipse cx="500" cy="905" rx="430" ry="48" fill="#d9b978" opacity=".16"/>
-  </svg>
-  <div class="introMist m1"></div><div class="introMist m2"></div>
-  <div class="introBirds"><svg class="gull g1" viewBox="0 0 80 36" aria-hidden="true"><g class="wing"><path d="M39 18 Q20 2 3 8 Q18 16 37 21Z" fill="#f4f1e6"/><path d="M39 18 Q22 7 8 10 Q22 17 37 20Z" fill="#c9d2d2"/></g><g class="wingR"><path d="M41 18 Q60 2 77 8 Q62 16 43 21Z" fill="#fbf8ee"/><path d="M41 18 Q58 7 72 10 Q58 17 43 20Z" fill="#d7dfdd"/></g><path d="M25 23 L14 29 L27 28Z" fill="#e8e4d4"/><ellipse cx="40" cy="21" rx="15" ry="5.5" fill="#fffdf4"/><path d="M48 17 Q56 12 61 16 Q57 21 49 21Z" fill="#fffdf4"/><circle cx="59" cy="15.5" r="1.25" fill="#22302b"/><path d="M61 16 L71 18.5 L61 20Z" fill="#e8a33d"/></svg><svg class="gull g2" viewBox="0 0 80 36" aria-hidden="true"><g class="wing"><path d="M39 18 Q20 2 3 8 Q18 16 37 21Z" fill="#f4f1e6"/><path d="M39 18 Q22 7 8 10 Q22 17 37 20Z" fill="#c9d2d2"/></g><g class="wingR"><path d="M41 18 Q60 2 77 8 Q62 16 43 21Z" fill="#fbf8ee"/><path d="M41 18 Q58 7 72 10 Q58 17 43 20Z" fill="#d7dfdd"/></g><path d="M25 23 L14 29 L27 28Z" fill="#e8e4d4"/><ellipse cx="40" cy="21" rx="15" ry="5.5" fill="#fffdf4"/><path d="M48 17 Q56 12 61 16 Q57 21 49 21Z" fill="#fffdf4"/><circle cx="59" cy="15.5" r="1.25" fill="#22302b"/><path d="M61 16 L71 18.5 L61 20Z" fill="#e8a33d"/></svg><svg class="gull g3" viewBox="0 0 80 36" aria-hidden="true"><g class="wing"><path d="M39 18 Q20 2 3 8 Q18 16 37 21Z" fill="#f4f1e6"/><path d="M39 18 Q22 7 8 10 Q22 17 37 20Z" fill="#c9d2d2"/></g><g class="wingR"><path d="M41 18 Q60 2 77 8 Q62 16 43 21Z" fill="#fbf8ee"/><path d="M41 18 Q58 7 72 10 Q58 17 43 20Z" fill="#d7dfdd"/></g><path d="M25 23 L14 29 L27 28Z" fill="#e8e4d4"/><ellipse cx="40" cy="21" rx="15" ry="5.5" fill="#fffdf4"/><path d="M48 17 Q56 12 61 16 Q57 21 49 21Z" fill="#fffdf4"/><circle cx="59" cy="15.5" r="1.25" fill="#22302b"/><path d="M61 16 L71 18.5 L61 20Z" fill="#e8a33d"/></svg></div><div class="introBirds b2"><svg class="gull g1" viewBox="0 0 80 36" aria-hidden="true"><g class="wing"><path d="M39 18 Q20 2 3 8 Q18 16 37 21Z" fill="#f4f1e6"/><path d="M39 18 Q22 7 8 10 Q22 17 37 20Z" fill="#c9d2d2"/></g><g class="wingR"><path d="M41 18 Q60 2 77 8 Q62 16 43 21Z" fill="#fbf8ee"/><path d="M41 18 Q58 7 72 10 Q58 17 43 20Z" fill="#d7dfdd"/></g><path d="M25 23 L14 29 L27 28Z" fill="#e8e4d4"/><ellipse cx="40" cy="21" rx="15" ry="5.5" fill="#fffdf4"/><path d="M48 17 Q56 12 61 16 Q57 21 49 21Z" fill="#fffdf4"/><circle cx="59" cy="15.5" r="1.25" fill="#22302b"/><path d="M61 16 L71 18.5 L61 20Z" fill="#e8a33d"/></svg><svg class="gull g2" viewBox="0 0 80 36" aria-hidden="true"><g class="wing"><path d="M39 18 Q20 2 3 8 Q18 16 37 21Z" fill="#f4f1e6"/><path d="M39 18 Q22 7 8 10 Q22 17 37 20Z" fill="#c9d2d2"/></g><g class="wingR"><path d="M41 18 Q60 2 77 8 Q62 16 43 21Z" fill="#fbf8ee"/><path d="M41 18 Q58 7 72 10 Q58 17 43 20Z" fill="#d7dfdd"/></g><path d="M25 23 L14 29 L27 28Z" fill="#e8e4d4"/><ellipse cx="40" cy="21" rx="15" ry="5.5" fill="#fffdf4"/><path d="M48 17 Q56 12 61 16 Q57 21 49 21Z" fill="#fffdf4"/><circle cx="59" cy="15.5" r="1.25" fill="#22302b"/><path d="M61 16 L71 18.5 L61 20Z" fill="#e8a33d"/></svg></div>
- </div>
  <div class="introShade" aria-hidden="true"></div>
  <div class="letterboxTop">
   <span class="studioStamp">KLAUS ALVES PRESENTS</span>
@@ -633,7 +591,6 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
   <div class="cineActions">
    <button id="pressStartBtn" type="button">START</button>
    <button id="skipIntroBtn" type="button">SALTAR ABERTURA</button>
-   <div id="introAudioDiag" aria-live="polite">ÁUDIO: TOCA START</div>
   </div>
  </div>
  <div class="letterboxBottom">
@@ -5765,6 +5722,7 @@ let activeAI=[];
 let playing=false;
 let roundPaused=false;
 let introActive=true;
+let introClockStart=performance.now(); // v82: relogio do video da Pedra Ferida, reinicia com a melodia
 let timeLeft=90;
 let playerScore=0;
 let shotsFired=0,shotsHit=0,streak=0,bestStreak=0;
@@ -7507,7 +7465,7 @@ function unlockAudio(){
   }
   return true;
  };
- playAudioConfirm();
+ // v82: sem tons de confirmacao; a prova de som e a propria melodia da intro.
  if(ctx.state==='running')return Promise.resolve(finish());
  try{
   const silent=ctx.createBufferSource();
@@ -7930,9 +7888,9 @@ function restartIntroVisual(){
 }
 function beginIntroExperience(fromPress){
  if(!introActive||!soundOn)return false;
- const delayed=performance.now()-introLoadedAt>350;
  if(startIntroTheme()){
-  if(delayed)restartIntroVisual();
+  introClockStart=performance.now();
+  restartIntroVisual();
   pressStartBtn.textContent='ENTRAR';
   pressStartBtn.classList.add('ready');
   // Qualquer via de arranque (toque, touchend, statechange) protege o
@@ -7983,10 +7941,17 @@ pressStartBtn.onclick=()=>{
  openMainMenuFromIntro();
 };
 skipIntroBtn.onclick=openMainMenuFromIntro;
-// Nao criar AudioContext antes de gesto: no Android isso nascia suspended
-// e a promise antiga prendia a abertura. O primeiro toque desbloqueia e
-// reinicia imagem+musica sincronizadas.
+// v82: ao abrir pelo icone, tentar logo a melodia embutida no video da
+// Pedra Ferida. Se o browser bloquear audio sem gesto, o primeiro toque
+// em START reinicia video+titulo+melodia sincronizados.
 refreshSoundUI();
+(function tryIntroAutoplay(){
+ if(!soundOn||!introActive)return;
+ ensureAudio();
+ if(!audioCtx)return;
+ if(audioCtx.state==='running'){beginIntroExperience(false);return;}
+ try{const p=audioCtx.resume();if(p&&p.catch)p.catch(()=>{});}catch(_){}
+})();
 
 document.getElementById('menuBtn').onclick=()=>{
  if(online.active&&online.started&&!online.finished){say('RONDA ONLINE NÃO PAUSA!',1100);return;}
@@ -9031,7 +8996,7 @@ function loop(now){
 
  if(introActive){
   gunView.visible=false;
-  const t=now*0.00022;
+  const t=(now-introClockStart)*0.00022;
   camera.position.set(Math.sin(t)*38,16+Math.sin(t*1.7)*3.5,Math.cos(t)*42);
   camera.lookAt(0,5,-24);
  }else{
