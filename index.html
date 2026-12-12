@@ -4492,16 +4492,17 @@ function pigeonPoints(obj,fromPos){
 // voar entretanto — o acerto e avaliado na posicao FUTURA do
 // pombo. Mira em cima de pombo a cruzar longe falha atras; e
 // preciso dar o tiro um pouquinho a frente (avanco/lead).
-// Calibracao telemovel: a 420 u/s, pombo a ~15 u/s a cruzar pede
-// avanco de ~1,5 m a 40 m, ~2,2 m a 60 m, ~2,9 m a 80 m — pequeno
-// e aprendivel, sem ser impossivel. Leque um toque mais largo
-// (sigma 0,0128) e envergadura util 0,95 para o tiro bem dado
-// com avanco ser recompensado (Claudio so acertou 1 na v69).
-const PELLET_COUNT=10,PELLET_NEEDED=4,PELLET_SIGMA=0.0128; // rad
-const PELLET_SPEED=420; // u/s, tempo de voo = distancia/420
+// v71 CALIBRACAO TELEMOVEL (Claudio: mira em cima nao acertava):
+// chumbos mais rapidos (850 u/s), leque mais largo (sigma 0,016)
+// e envergadura util 1,15. Pombo a ~15 u/s a cruzar pede avanco
+// de so ~0,7 m a 40 m, ~1,1 m a 60 m, ~1,4 m a 80 m: mira em
+// cima ja acerta razoavelmente e um toque a frente recompensa,
+// sem punir totalmente quem mira em cima.
+const PELLET_COUNT=10,PELLET_NEEDED=4,PELLET_SIGMA=0.016; // rad
+const PELLET_SPEED=850; // u/s, tempo de voo = distancia/850
 function gaussRand(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
-function pigeonHitRadius(obj){return 0.95*((obj.userData.spec.scale||0.62)/0.62);}
+function pigeonHitRadius(obj){return 1.15*((obj.userData.spec.scale||0.62)/0.62);}
 function pelletPattern(origin,dir,candidates,visual=false){
  const counts=new Map();
  const d=dir.clone().normalize();
@@ -6567,7 +6568,7 @@ function updateRulesPane(){
    • <b>Pombo-Bravo:</b> 15–45 pts conforme a distância e a altura · <b>Pombo-Torcaz:</b> vale mais · <b>Jovem:</b> mais pequeno e rápido.<br>
    • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do Monte do Olival.<br>
    • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — cada tiro abre <b>10 chumbos em leque</b> e o pombo só cai com <b>4 ou mais chumbos</b> no mesmo tiro. Com 1–3 só saem penas e ele escapa; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
-   • <b>Avanço:</b> os chumbos demoram a chegar e o pombo continua a voar — <b>dá o tiro um pouquinho à frente</b> do pombo, mais à frente quanto mais longe ele estiver. Mira em cima de um pombo a cruzar longe e o tiro passa atrás.<br>
+   • <b>Avanço:</b> <b>mira em cima ou um toque à frente</b> do pombo. Perto, mira em cima chega; longe e a cruzar, um pouquinho à frente acerta mais.<br>
    • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s).<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
@@ -6863,7 +6864,7 @@ function stepAIHunters(dt,now){
     // e os chumbos abrem com a distancia como os do jogador.
     const origin=ai.position.clone();origin.y+=1.6;
     const tgt=ai.userData.currentTarget;
-    const aimSigma=tgtDist*0.0275/((prof.precisao||1)*levelCfg().acc);
+    const aimSigma=tgtDist*0.0325/((prof.precisao||1)*levelCfg().acc); // v71: compensa leque/velocidade novos, rivais sem inflacao
     const dir0=tgt.position.clone().sub(origin).normalize();
     const ref=Math.abs(dir0.y)>0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
     const right=new THREE.Vector3().crossVectors(dir0,ref).normalize();
@@ -7908,7 +7909,7 @@ document.getElementById('play').onclick=()=>{
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
- else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 DERRUBAM · DÁ O TIRO UM POUQUINHO À FRENTE · 90S',2400);
+ else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 DERRUBAM · MIRA EM CIMA OU UM TOQUE À FRENTE · 90S',2400);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
 };
 
