@@ -509,6 +509,31 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
 .optionsVolume{display:flex;align-items:center;gap:12px;color:#d8c08a;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
 .optionsVolume input{flex:1;accent-color:#efb94c;cursor:pointer;height:28px}
 .optionsNote{font-size:11.5px;line-height:1.5;color:#c3d2c4}
+
+/* v89 loja + armeiro */
+.walletLine{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;margin:0 0 10px;border:1px solid rgba(196,154,74,.45);border-radius:6px;background:rgba(196,154,74,.10);color:#f0d99a;font-size:12px;font-weight:900;letter-spacing:1.4px;text-align:left}
+.walletLine b{font-size:18px;color:#ffe39e;white-space:nowrap}
+.shopGrid{display:grid;gap:10px}
+.weaponCard{border:1px solid rgba(255,255,255,.16);border-radius:8px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(0,0,0,.24));padding:12px;text-align:left;overflow:hidden}
+.weaponCard.equipped{border-color:#c49a4a;box-shadow:0 0 0 1px rgba(196,154,74,.35),0 8px 22px rgba(0,0,0,.32)}
+.weaponCard.locked{opacity:.88}
+.weaponArt{height:58px;border-radius:6px;background:radial-gradient(ellipse at 70% 20%,rgba(239,185,76,.20),transparent 55%),linear-gradient(135deg,#18251d,#0b120e);display:flex;align-items:center;padding:0 12px;margin-bottom:10px}
+.weaponArt svg{width:100%;height:46px;filter:drop-shadow(0 5px 7px rgba(0,0,0,.55))}
+.weaponTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.weaponName{font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:700;letter-spacing:1px;color:#f5eedd;line-height:1.15}
+.weaponStyle{font-size:9.5px;font-weight:950;letter-spacing:2.4px;color:#d8c08a;margin-top:4px;text-transform:uppercase}
+.weaponPrice{font-size:15px;font-weight:950;color:#ffe39e;white-space:nowrap;text-align:right}
+.weaponPrice small{display:block;font-size:8.5px;letter-spacing:1.6px;color:#93a596;margin-top:2px}
+.weaponDesc{font-size:12px;line-height:1.45;color:#c3d2c4;margin:8px 0 10px}
+.weaponStats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:11px}
+.weaponStats span{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);border-radius:5px;padding:7px 4px;text-align:center;font-size:12px;font-weight:900;color:#f0e2ba}
+.weaponStats small{display:block;font-size:8px;letter-spacing:1.1px;color:#93a596;margin-top:2px}
+.weaponBtn{width:100%;padding:14px 10px;border-radius:6px;border:1px solid #c49a4a;background:linear-gradient(180deg,#8a6420,#5f4212);color:#fff3cf;font:inherit;font-size:13px;font-weight:950;letter-spacing:2px;cursor:pointer}
+.weaponBtn.equip{background:#16231b;color:#f0d99a}
+.weaponBtn:disabled{opacity:.48;cursor:not-allowed}
+.shopNote{font-size:11.5px;line-height:1.55;color:#c3d2c4;margin:0 0 10px;text-align:left}
+.equippedLine{font-size:12px;font-weight:850;letter-spacing:.6px;color:#f0d99a;background:rgba(196,154,74,.10);border:1px solid rgba(196,154,74,.35);border-radius:6px;padding:10px 12px;margin:8px 0 4px;text-align:left}
+@media(max-width:420px){.weaponStats{grid-template-columns:repeat(2,1fr)}.weaponName{font-size:17px}}
 #onlinePanel{margin-top:16px;background:rgba(255,255,255,.025);border:1px solid rgba(196,154,74,.35)}
 .onlinePanel .onlineTitle{color:#d8c08a;letter-spacing:2.5px}
 .onlineBtns button,.onlineWide,#onlineJoinBtn{border-radius:6px;letter-spacing:1.2px}
@@ -615,6 +640,18 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
     </div>
     <div class="modeHint" id="hubModeHint" style="margin-bottom:2px"></div>
    </div>
+   <button type="button" class="accBtn" data-hub-acc="loja">LOJA<span class="accArrow">▾</span></button>
+   <div class="accBody" id="hubacc-loja">
+    <div class="walletLine"><span>CARTEIRA · PONTOS DA CLASSIFICAÇÃO</span><b id="shopWallet">0</b></div>
+    <div class="shopNote">Ganhas pontos da loja ficando no <b>top 5</b> contra IA ou em multiplayer: 1.º 100 · 2.º 70 · 3.º 50 · 4.º 35 · 5.º 20. Do 6.º para baixo, zero. Sozinho e treino não pontuam. A arma equipada vale em todos os modos, torneio incluído.</div>
+    <div class="shopGrid" id="shopGrid"></div>
+   </div>
+   <button type="button" class="accBtn" data-hub-acc="armeiro">ARMEIRO<span class="accArrow">▾</span></button>
+   <div class="accBody" id="hubacc-armeiro">
+    <div class="walletLine"><span>ARMA EQUIPADA</span><b id="armoryEquipped">—</b></div>
+    <div class="shopNote">Escolhe a espingarda que levas para a caçada. Fica equipada até trocares aqui no armeiro.</div>
+    <div class="shopGrid" id="armoryGrid"></div>
+   </div>
    <button type="button" class="accBtn" data-hub-acc="opcoes">OPÇÕES<span class="accArrow">▾</span></button>
    <div class="accBody" id="hubacc-opcoes">
     <div class="optionsRow">
@@ -635,6 +672,7 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
     <div class="boxPane">
      <b>Modos:</b> <b>Sozinho</b> — só tu, posto sorteado, objetivo é o recorde local de cada mapa. <b>Contra IA</b> — 8 caçadores, tu e 7 rivais. <b>Multiplayer</b> — sala online com código, espera de 60 segundos e a IA preenche os lugares vagos.<br><br>
      <b>Torneio — último sai:</b> 8 caçadores, 7 rondas, sai o último de cada ronda. A reserva é sorteada em cada ronda, como os postos, sem repetir a anterior. Desempate: com os mesmos pontos, fica à frente quem disparou menos tiros.<br><br>
+     <b>Loja e armeiro:</b> compra espingardas com pontos da classificação (top 5 contra IA/multiplayer) e equipa a tua no armeiro. Rápidas recarregam depressa com menos chumbos; lentas demoram mas abrem leque maior. A arma vale em todos os modos.<br><br>
      <b>Controlos:</b> arrasta para mirar, toque rápido dispara, postos 1–8 para mudar/trocar de posto. Dentro de cada mapa: Começar, Nível e Informações com classificação, campeonato, recordes e nome em gavetas.
     </div>
    </div>
@@ -716,6 +754,7 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
     </div>
     <div class="modeHint" id="mapModeHint" style="margin-bottom:8px"></div>
     <div class="soloRecordLine" id="soloRecordLine" style="display:none"></div>
+    <div class="equippedLine" id="equippedWeaponLine"></div>
    </div>
    <div class="mapBtns">
     <button id="play" class="primary" type="button">COMEÇAR</button>
@@ -3735,14 +3774,9 @@ addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
 const gunView=new THREE.Group();
 gunView.position.set(0.28,-0.25,-0.52);
 gunView.rotation.set(0.04,-0.08,0.02);
-const barrelMat=new THREE.MeshStandardMaterial({color:0x2e3338,roughness:.38,metalness:.75});
-const woodGunMat=new THREE.MeshStandardMaterial({color:0x9e5b2b,roughness:.72});
-const sightMat=new THREE.MeshStandardMaterial({color:0xe8b94c,roughness:.35,metalness:.5});
 const flashMat=new THREE.MeshBasicMaterial({color:0xffe680,transparent:true,opacity:0});
-addVoxel(gunView,0,0.02,-0.12,0.055,0.055,0.38,barrelMat,false,false);
-addVoxel(gunView,0,-0.025,-0.05,0.062,0.045,0.24,woodGunMat,false,false);
-addVoxel(gunView,0,0.058,-0.28,0.014,0.024,0.022,sightMat,false,false);
-const muzzleFlash=addVoxel(gunView,0,0.02,-0.35,0.11,0.11,0.11,flashMat,false,false);
+const gunParts=new THREE.Group();gunView.add(gunParts); // v89: aspeto muda com a arma equipada
+const muzzleFlash=addVoxel(gunView,0,0.02,-0.42,0.11,0.11,0.11,flashMat,false,false);
 camera.add(gunView);
 
 let gunRecoil=0;
@@ -3802,7 +3836,7 @@ const online={active:false,role:null,peer:null,conn:null,code:'',seed:0,rng:null
  connecting:false,joinTimer:null,codeRetries:0,guestWaitTimer:null,
  map:'pedra',mode:'free',round:1,myId:null,guests:[],guestSeq:0,roster:[],
  lobbyPlayers:[],lobbyDeadline:0,lobbySeconds:0,lobbyTick:null,stateTimer:null,
- tournamentAlive:null,spectating:false,_remoteSpawn:null};
+ tournamentAlive:null,spectating:false,_remoteSpawn:null,shopAwardKey:null};
 function onlineRand(){return (online.active&&online.rng)?online.rng():Math.random();}
 function pickWeighted(list){
  const tot=list.reduce((s,x)=>s+x.w,0);
@@ -4634,16 +4668,19 @@ function pelletHitRadius(obj){
  if(spec.kind==='mole')return 0.58;
  return 1;
 }
-function pelletPattern(origin,dir,candidates,visual=false){
+function pelletPattern(origin,dir,candidates,visual=false,opts={}){
+ const pelletCount=opts.count||PELLET_COUNT;
+ const pelletSigma=opts.sigma||PELLET_SIGMA;
+ const pelletMaxDist=opts.maxDist||175;
  const counts=new Map();
  const d=dir.clone().normalize();
  const ref=Math.abs(d.y)>0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
  const right=new THREE.Vector3().crossVectors(d,ref).normalize();
  const up=new THREE.Vector3().crossVectors(right,d).normalize();
- for(let i=0;i<PELLET_COUNT;i++){
+ for(let i=0;i<pelletCount;i++){
   const pd=d.clone()
-   .addScaledVector(right,gaussRand()*PELLET_SIGMA)
-   .addScaledVector(up,gaussRand()*PELLET_SIGMA).normalize();
+   .addScaledVector(right,gaussRand()*pelletSigma)
+   .addScaledVector(up,gaussRand()*pelletSigma).normalize();
   if(visual){ // rasto dos chumbos a viajar ate ao bando (tempo de voo visivel)
    const m=new THREE.Mesh(boxGeo,pMatGold);
    m.scale.set(0.045,0.045,2.4);
@@ -4659,7 +4696,7 @@ function pelletPattern(origin,dir,candidates,visual=false){
   for(const b of candidates){
    const toB=pelletTargetPoint(b).sub(origin);
    const dist=toB.length();
-   if(dist>175||toB.dot(pd)<=0)continue;
+   if(dist>pelletMaxDist||toB.dot(pd)<=0)continue;
    const birdVel=b.userData.vel||new THREE.Vector3();
    const relVel=pelletVel.clone().sub(birdVel);
    const vv=relVel.lengthSq();
@@ -5711,6 +5748,86 @@ const LEAGUE_KEY='patus_local_league_v2';
 const MAP_RECORD_PREFIX='patus_map_rec_';
 const SOLO_RECORD_PREFIX='patus_solo_rec_';
 
+// --- v89 LOJA + ARMEIRO ---
+// Seis espingardas com trocas reais: rapida/leve, lenta/pesada,
+// equilibrada, precisao e dourada. Nenhuma ganha em tudo sem custo:
+// chumbos, carregador, recarga, leque e alcance equilibram-se.
+// SHOP-PURE-START
+const WEAPONS=[
+ {id:'velha',name:'A Velha do Avô',style:'De partida · gasta e fiel',price:0,clip:3,reloadMs:3400,pellets:6,sigma:0.016,rangeMul:1,
+  desc:'A espingarda de sempre. Poucos tiros e recarga lenta, mas já derrubou muita caça.',
+  wood:0x6e4525,barrel:0x343a40,trim:0x8a6420,barrelLen:0.36,barrelThick:0.052,double:false},
+ {id:'relampago',name:'Relâmpago do Monte',style:'Rápida e leve',price:500,clip:6,reloadMs:1500,pellets:6,sigma:0.017,rangeMul:1,
+  desc:'Seis tiros e recarga num instante. Perdoa falhas, mas cada cartucho leva poucos chumbos.',
+  wood:0x23282a,barrel:0x1d2226,trim:0xc75146,barrelLen:0.34,barrelThick:0.046,double:false},
+ {id:'companheira',name:'A Companheira',style:'Equilibrada',price:900,clip:5,reloadMs:2500,pellets:8,sigma:0.016,rangeMul:1,
+  desc:'Meio-termo em tudo: cinco tiros, recarga certa e leque de oito chumbos.',
+  wood:0x9e5b2b,barrel:0x2e3338,trim:0xe8b94c,barrelLen:0.38,barrelThick:0.054,double:false},
+ {id:'boca-de-fogo',name:'Boca de Fogo',style:'Lenta e pesada',price:1400,clip:3,reloadMs:3800,pellets:12,sigma:0.019,rangeMul:1,
+  desc:'Recarrega devagar e só leva três, mas abre doze chumbos. Um tiro bem dado derruba; falhar custa caro.',
+  wood:0x4d2f1c,barrel:0x24282c,trim:0xb87333,barrelLen:0.34,barrelThick:0.066,double:true},
+ {id:'olho-de-falcao',name:'Olho de Falcão',style:'Precisão · leque fechado',price:2000,clip:5,reloadMs:2800,pellets:8,sigma:0.012,rangeMul:1.25,
+  desc:'Choke fechado e alcance maior. Os oito chumbos vão juntos: recompensa mira certa, castiga tiro ao lado.',
+  wood:0x5d3a22,barrel:0x20262b,trim:0xd8c08a,barrelLen:0.46,barrelThick:0.042,double:false},
+ {id:'dourada',name:'Dourada do Clube',style:'Luxo · a melhor da casa',price:4000,clip:6,reloadMs:1500,pellets:10,sigma:0.015,rangeMul:1.1,
+  desc:'Seis tiros, recarga rápida, dez chumbos e acabamento dourado. Objetivo de quem ganha torneios.',
+  wood:0x7a4a24,barrel:0xc49a4a,trim:0xffe39e,barrelLen:0.42,barrelThick:0.052,double:false}
+];
+const SHOP_POINTS_BY_RANK=[100,70,50,35,20];
+function weaponById(id){return WEAPONS.find(w=>w.id===id)||WEAPONS[0];}
+function defaultShopState(){return {points:0,owned:['velha'],equipped:'velha'};}
+function normalizeShopState(raw){
+ const st=defaultShopState();
+ if(raw&&typeof raw==='object'){
+  st.points=Math.max(0,Math.floor(Number(raw.points)||0));
+  if(Array.isArray(raw.owned))st.owned=[...new Set(['velha',...raw.owned.filter(id=>WEAPONS.some(w=>w.id===id))])];
+  if(st.owned.includes(raw.equipped))st.equipped=raw.equipped;
+ }
+ return st;
+}
+function shopPointsForRank(rank,score){
+ if(!(score>0)||rank<1||rank>5)return 0;
+ return SHOP_POINTS_BY_RANK[rank-1]||0;
+}
+function buyWeaponInState(st,id){
+ const w=weaponById(id);
+ if(st.owned.includes(id))return {ok:false,reason:'owned',weapon:w};
+ if(st.points<w.price)return {ok:false,reason:'points',weapon:w,missing:w.price-st.points};
+ st.points-=w.price;st.owned.push(id);st.equipped=id;
+ return {ok:true,weapon:w};
+}
+function equipWeaponInState(st,id){
+ if(!st.owned.includes(id))return {ok:false,reason:'locked',weapon:weaponById(id)};
+ st.equipped=id;return {ok:true,weapon:weaponById(id)};
+}
+// SHOP-PURE-END
+const SHOP_KEY='patus_shop_v1';
+let shopState=defaultShopState();
+try{shopState=normalizeShopState(JSON.parse(localStorage.getItem(SHOP_KEY)||'null'));}catch(_){}
+function saveShopState(){try{localStorage.setItem(SHOP_KEY,JSON.stringify(shopState));}catch(_){}}
+function equippedWeapon(){return weaponById(shopState.equipped);}
+function playerClipSize(){return equippedWeapon().clip;}
+function playerReloadMs(){return equippedWeapon().reloadMs;}
+function canChangeWeapon(){return !playing&&!roundPaused&&!countdownPending&&!(online.active&&online.started&&!online.finished);}
+let lastShopAward=null;
+function awardShopPoints(rank,score,eligible=true){
+ const pts=eligible?shopPointsForRank(rank,score):0;
+ if(pts>0){shopState.points+=pts;saveShopState();}
+ lastShopAward={rank,pts,wallet:shopState.points};
+ if(typeof renderShopUI==='function')renderShopUI();
+ return lastShopAward;
+}
+function shopRoundEligible(){
+ // Anti-farm: pontos da loja so em ronda competitiva jogada ate
+ // perto do fim (ou herdade limpa). Terminar cedo nao rende loja.
+ return currentMap!=='treino'&&!isSoloMode()&&playerScore>0&&timeLeft<=getRoundSecondsForMap()*0.25;
+}
+function shopAwardText(){
+ if(!lastShopAward)return '';
+ return lastShopAward.pts>0?(' · +'+lastShopAward.pts+' PONTOS DA LOJA · CARTEIRA '+lastShopAward.wallet)
+  :' · 0 PONTOS DA LOJA · CARTEIRA '+lastShopAward.wallet;
+}
+
 let currentMap='pedra';
 // Nivel v55: so rivais (reacao/cadencia/precisao), sem batota. Guardado no telemovel.
 // v78: Facil menos passeio (acc 0,62->0,72, cad 1,38->1,25)
@@ -5733,8 +5850,8 @@ let timeLeft=90;
 let playerScore=0;
 let shotsFired=0,shotsHit=0,streak=0,bestStreak=0;
 let targetYaw=0,targetPitch=0.18,cameraKick=0,aimVel=0;
-let clipAmmo=CLIP_SIZE;
-let reserveAmmo=TOTAL_AMMO_LIMIT-CLIP_SIZE;
+let clipAmmo=playerClipSize();
+let reserveAmmo=TOTAL_AMMO_LIMIT-clipAmmo;
 let reloading=false;
 let reloadStart=0;
 let reloadTimer=null;
@@ -6468,7 +6585,7 @@ function hostValidateClaim(msg,shooterId){
  if(isPelletMap()&&needed&&msg.pelletHits>0){
   // Anfitriao soma os chumbos de todos ao dano acumulado; so cai ao
   // atingir o limiar (pato 6, coelho 5, pombo/protegidos do mapa).
-  const total=(prey.userData.pelletDamage||0)+msg.pelletHits;
+  const total=(prey.userData.pelletDamage||0)+Math.min(12,msg.pelletHits); // teto = maior cartucho da loja
   prey.userData.pelletDamage=total;
   prey.userData.featheredUntil=gameNow+1200;
   prey.userData.pelletWoundUntil=gameNow+1200;
@@ -6560,8 +6677,13 @@ function finishOnlineRound(payload,reasonLabel){
   verdict=myRank===1?'GANHASTE A CAÇADA':('VENCEU '+(winner?winner.name.toUpperCase():''));
  }
  const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
+ const awardKey=online.code+'|'+online.seed+'|'+online.round+'|'+online.mode;
+ if(online.shopAwardKey!==awardKey){
+  online.shopAwardKey=awardKey;
+  awardShopPoints(myRank,playerScore,playerScore>0&&(!!payload||timeLeft<=getRoundSecondsForMap()*0.25));
+ }
  document.getElementById('ovTitle').textContent=reasonLabel||'FIM DA CAÇADA ONLINE';
- document.getElementById('ovTag').textContent=verdict+' · '+myRank+'.º LUGAR · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%)';
+ document.getElementById('ovTag').textContent=verdict+' · '+myRank+'.º LUGAR · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%)'+shopAwardText();
  document.getElementById('play').textContent='COMEÇAR';
  openMapPanel(currentMap,{keepState:true,info:true,result:true});
  overlay.style.display='flex';
@@ -6777,7 +6899,8 @@ function renderRankingUI(){
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">'+tTitle+'</div>'+
    rows.map((r,i)=>{
     const isOut=tournament&&tournament.lastEliminated&&((r.isMe&&tournament.lastEliminated==='PLAYER')||(!r.isMe&&r.name===tournament.lastEliminated))&&tournament.phase!=='playing';
-    const badge=isOut?' <small style="color:#ff9a86;font-weight:900">✕ ELIMINADO</small>':((!online.active&&!tournamentRoundActive&&podiumLabels[i]&&r.pts>0)?' <small style="color:var(--gold)">('+podiumLabels[i]+')</small>':'');
+    const shopPts=shopPointsForRank(i+1,r.pts);
+    const badge=isOut?' <small style="color:#ff9a86;font-weight:900">✕ ELIMINADO</small>':(r.pts>0&&(shopPts||podiumLabels[i])?' <small style="color:var(--gold)">('+(shopPts?'+'+shopPts+' LOJA':'')+(shopPts&&podiumLabels[i]&&!online.active&&!tournamentRoundActive?' · ':'')+(!online.active&&!tournamentRoundActive?podiumLabels[i]:'')+')</small>':'');
     return '<div class="rankRow '+(r.isMe?'me':'')+(isOut?' eliminated':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(r.name)+badge+' <small style="opacity:.65">· '+r.ammoLeft+' tiros</small></span><b>'+r.pts+' pts</b></div>';
    }).join('');
  }
@@ -6822,9 +6945,9 @@ function updateRulesPane(){
    • <b>Pato Comum:</b> +10 pts · <b>Pato-Real:</b> +20 pts · <b>Pato Dourado:</b> +35 pts<br>
    • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
    • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15) — a penalização só conta se caírem. No máximo 2 no céu ao mesmo tempo.<br>
-   • <b>Alcance do cartucho:</b> 95 m para todos — tu e cada rival.<br>
-   • <b>Cartucho:</b> cada tiro abre <b>10 chumbos em leque</b>; pato e proibidos caem com <b>6 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (3+3 derruba). Ferido perde penas, voa mais baixo e a abanar; o jogo diz quantos faltam.<br>
-   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
+   • <b>Alcance do cartucho:</b> ${Math.round(95*equippedWeapon().rangeMul)} m com a tua ${equippedWeapon().name}; rivais 95 m.<br>
+   • <b>Cartucho:</b> a tua ${equippedWeapon().name} abre <b>${equippedWeapon().pellets} chumbos em leque</b> (rivais 10); pato e proibidos caem com <b>6 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (3+3 derruba). Ferido perde penas, voa mais baixo e a abanar; o jogo diz quantos faltam.<br>
+   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (a tua arma: carregador de ${equippedWeapon().clip}, recarga de ${(equippedWeapon().reloadMs/1000).toFixed(1).replace('.',',')}s; rivais carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
  }else if(currentMap==='penedofurado'){
@@ -6832,7 +6955,7 @@ function updateRulesPane(){
    <b>Reserva do Penedo Furado (Grande Caça na Serra · 120s · ${PENEDO_TOTAL} animais):</b><br>
    • <b>Corça da Serra:</b> +20 pts · <b>Veado-Vermelho:</b> +35 pts · <b>Javali do Penedo:</b> +45 pts<br>
    • <b>Espécie Protegida:</b> <b>Lobo Ibérico (−35 pts)</b> — não abatas o lobo!<br>
-   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda vai até ao fim do tempo mesmo que fiques sem munições.<br>
+   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (a tua arma: carregador de ${equippedWeapon().clip}, recarga de ${(equippedWeapon().reloadMs/1000).toFixed(1).replace('.',',')}s; rivais carregador de 5, recarga de 2,5s). A ronda vai até ao fim do tempo mesmo que fiques sem munições.<br>
    • Estás num posto alto da serra e a presa pasta longe no vale: usa a <b>MIRA 2.2X</b> (ou tecla <b>Z</b>).<br>• <b>Tiro vital</b> (cabeça/coração) mata logo e dá +15. Tiro ao corpo tira meia barra de vida e o animal foge ferido e rápido — acaba-o em corrida, a adiantar a mira!
   `;
  }else if(currentMap==='olival'){
@@ -6841,9 +6964,9 @@ function updateRulesPane(){
    • Bandos de <b>pombos-bravos</b> pequenos cruzam lá no alto entre as oliveiras velhas e viram juntos como uma nuvem, com mergulhos ocasionais. População finita de <b>${OLIVAL_TOTAL}</b> por ronda.<br>
    • <b>Pombo-Bravo:</b> 15–45 pts conforme a distância e a altura · <b>Pombo-Torcaz:</b> vale mais · <b>Jovem:</b> mais pequeno e rápido.<br>
    • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do Monte do Olival.<br>
-   • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — cada tiro abre <b>10 chumbos em leque</b> e o pombo cai ao levar <b>4 chumbos no total</b> — <b>acumulam entre tiros</b> (2+2 derruba). Com 1–3 fica ferido, perde penas e voa afectado; o jogo diz quantos faltam; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
+   • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — a tua ${equippedWeapon().name} abre <b>${equippedWeapon().pellets} chumbos em leque</b> (rivais 10) e o pombo cai ao levar <b>4 chumbos no total</b> — <b>acumulam entre tiros</b> (2+2 derruba). Com 1–3 fica ferido, perde penas e voa afectado; o jogo diz quantos faltam; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
    • <b>Avanço:</b> <b>mira em cima ou um toque à frente</b> do pombo. Perto, mira em cima chega; longe e a cruzar, um pouquinho à frente acerta mais.<br>
-   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s). <b>Alcance do cartucho:</b> 150 m para todos.<br>
+   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (a tua arma: carregador de ${equippedWeapon().clip}, recarga de ${(equippedWeapon().reloadMs/1000).toFixed(1).replace('.',',')}s; rivais carregador de 5, recarga de 2,5s). <b>Alcance do cartucho:</b> ${Math.round(150*equippedWeapon().rangeMul)} m com a tua arma; rivais 150 m.<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
  }else{
@@ -6851,9 +6974,9 @@ function updateRulesPane(){
    <b>Herdade do Monte Branco (População Finita de ${MONTE_TOTAL_RABBITS} Coelhos):</b><br>
    • Os <b>${MONTE_TOTAL_RABBITS} coelhos</b> entram e saem aleatoriamente das 9 tocas espalhadas pela herdade — não nascem infinitos!<br>
    • <b>Coelho Bravo:</b> +15 pts · <b>Coelho Ágil:</b> +25 pts · <b>Coelho Monte Branco:</b> +40 pts<br>
-   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
-   • <b>Alcance do cartucho:</b> 55 m para todos — tu e cada rival.<br>
-   • <b>Cartucho:</b> cada tiro abre <b>10 chumbos em leque</b>; coelho cai com <b>5 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (2+3 derruba). Ferido perde pelo, salta mais baixo e irregular; o jogo diz quantos faltam.<br>
+   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (a tua arma: carregador de ${equippedWeapon().clip}, recarga de ${(equippedWeapon().reloadMs/1000).toFixed(1).replace('.',',')}s; rivais carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
+   • <b>Alcance do cartucho:</b> ${Math.round(55*equippedWeapon().rangeMul)} m com a tua ${equippedWeapon().name}; rivais 55 m.<br>
+   • <b>Cartucho:</b> a tua ${equippedWeapon().name} abre <b>${equippedWeapon().pellets} chumbos em leque</b> (rivais 10); coelho cai com <b>5 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (2+3 derruba). Ferido perde pelo, salta mais baixo e irregular; o jogo diz quantos faltam.<br>
    • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — também acumula até 5 e a penalização só conta se cair; partilha as mesmas tocas dos coelhos, identifica bem antes de disparar!
   `;
  }
@@ -6864,7 +6987,8 @@ function prependModeRules(pane){
  const modes='<b>Modos de jogo:</b><br>'+
   '• <b>Sozinho:</b> só tu no terreno, posto sorteado, sem rivais nem corpos nos outros postos. Mesmo tempo e 40 munições — o objetivo é o <b>recorde local deste mapa</b>, guardado com pontuação e data neste telemóvel. Não conta para o Campeonato Local.<br>'+
   '• <b>Contra IA:</b> 8 caçadores, tu e 7 rivais com personalidade, postos sorteados. O nível muda só os rivais.<br>'+
-  '• <b>Multiplayer:</b> sala online com código de 4 letras e espera de 60 segundos; quem entrar ocupa um posto e os lugares vagos são preenchidos pela IA. Caçada livre ou torneio.<br><br>';
+  '• <b>Multiplayer:</b> sala online com código de 4 letras e espera de 60 segundos; quem entrar ocupa um posto e os lugares vagos são preenchidos pela IA. Caçada livre ou torneio.<br>'+
+  '• <b>Loja e armeiro:</b> pontos da classificação no top 5 contra IA/multiplayer (100/70/50/35/20; 6.º ou abaixo zero; sozinho e treino não pontuam) compram espingardas na LOJA. Equipa a tua no ARMEIRO — vale em todos os modos, torneio incluído. Carteira atual: <b>'+shopState.points+' pontos</b> · equipada: <b>'+equippedWeapon().name+'</b>.<br><br>';
  pane.innerHTML=modes+pane.innerHTML;
 }
 function getPostCount(postId){return (postOccupants[postId]||[]).length;}
@@ -8019,6 +8143,7 @@ function refreshGameModeUI(){
   ALL_AI.forEach(h=>{h.visible=false;h.userData.aimLine.visible=false;h.userData.reticleMesh.visible=false;});
   ONLINE_HUNTER.visible=false;
  }
+ renderShopUI();
  refreshLevelUI();
 }
 function setGameMode(mode){
@@ -8038,7 +8163,7 @@ function showHubHome(){
  document.getElementById('hubHome').style.display='block';
  document.querySelectorAll('[data-hub-acc]').forEach(b=>b.classList.remove('open'));
  document.querySelectorAll('#hubHome .accBody').forEach(b=>b.classList.remove('open'));
- refreshGameModeUI();renderHubRecords();
+ refreshGameModeUI();renderHubRecords();renderShopUI();
  renderTournamentUI();
  overlay.querySelector('.card').scrollTop=0;
 }
@@ -8105,6 +8230,106 @@ function toggleAccordion(name){
 document.querySelectorAll('[data-acc]').forEach(btn=>{
  btn.onclick=()=>toggleAccordion(btn.dataset.acc);
 });
+
+// --- v89 LOJA + ARMEIRO: UI e aspeto da arma na mao ---
+function weaponArtSvg(w){
+ const hex=c=>'#'+c.toString(16).padStart(6,'0');
+ const barrelEnd=118+Math.round((w.barrelLen-0.34)*260);
+ const thick=Math.max(4,Math.round(w.barrelThick*105));
+ return '<svg viewBox="0 0 260 52" aria-hidden="true">'+
+  '<path d="M8 38 L58 30 L82 24 L96 27 L70 42 L28 46 Z" fill="'+hex(w.wood)+'"/>'+
+  '<rect x="72" y="22" width="34" height="10" rx="2" fill="'+hex(w.trim)+'"/>'+
+  '<rect x="88" y="'+(25-thick/2)+'" width="'+(barrelEnd-88)+'" height="'+thick+'" rx="2" fill="'+hex(w.barrel)+'"/>'+
+  (w.double?'<rect x="88" y="'+(31-thick/2)+'" width="'+(barrelEnd-94)+'" height="'+Math.max(3,thick-1)+'" rx="2" fill="'+hex(w.barrel)+'" opacity=".82"/>':'')+
+  '<rect x="92" y="29" width="58" height="8" rx="3" fill="'+hex(w.wood)+'"/>'+
+  '<rect x="'+(barrelEnd-8)+'" y="17" width="4" height="7" fill="'+hex(w.trim)+'"/>'+
+  (w.id==='olho-de-falcao'?'<rect x="104" y="13" width="30" height="7" rx="3" fill="#11181d" stroke="'+hex(w.trim)+'"/>':'')+
+  (w.id==='dourada'?'<circle cx="88" cy="27" r="7" fill="none" stroke="'+hex(w.trim)+'" stroke-width="2"/>':'')+
+ '</svg>';
+}
+function weaponCardHtml(w,mode){
+ const owned=shopState.owned.includes(w.id);
+ const equipped=shopState.equipped===w.id;
+ const canChange=canChangeWeapon();
+ const missing=Math.max(0,w.price-shopState.points);
+ let btn='';
+ if(equipped)btn='<button type="button" class="weaponBtn" disabled>EQUIPADA</button>';
+ else if(owned)btn='<button type="button" class="weaponBtn equip" data-equip-weapon="'+w.id+'" '+(canChange?'':'disabled')+'>'+(canChange?'EQUIPAR':'TERMINA A RONDA PARA TROCAR')+'</button>';
+ else if(mode==='loja')btn='<button type="button" class="weaponBtn" data-buy-weapon="'+w.id+'" '+((canChange&&missing===0)?'':'disabled')+'>'+(!canChange?'TERMINA A RONDA PARA COMPRAR':missing>0?('FALTAM '+missing+' PONTOS'):('COMPRAR · '+w.price+' PONTOS'))+'</button>';
+ const choke=w.sigma<=0.010?'FECHADO':w.sigma>=0.018?'ABERTO':'NORMAL';
+ const range=w.rangeMul>1?(' · +'+Math.round((w.rangeMul-1)*100)+'% ALCANCE'):'';
+ return '<article class="weaponCard '+(equipped?'equipped':owned?'':'locked')+'">'+
+  '<div class="weaponArt">'+weaponArtSvg(w)+'</div>'+
+  '<div class="weaponTop"><div><div class="weaponName">'+escapeHtml(w.name)+'</div><div class="weaponStyle">'+escapeHtml(w.style)+'</div></div>'+
+  '<div class="weaponPrice">'+(w.price?w.price:'GRÁTIS')+'<small>'+(owned?'NA TUA COLEÇÃO':'PONTOS DA LOJA')+'</small></div></div>'+
+  '<div class="weaponDesc">'+escapeHtml(w.desc)+'</div>'+
+  '<div class="weaponStats">'+
+   '<span>'+w.clip+'<small>TIROS</small></span>'+
+   '<span>'+(w.reloadMs/1000).toFixed(1).replace('.',',')+'s<small>RECARGA</small></span>'+
+   '<span>'+w.pellets+'<small>CHUMBOS</small></span>'+
+   '<span>'+choke+'<small>LEQUE'+range+'</small></span>'+
+  '</div>'+btn+'</article>';
+}
+function renderShopUI(){
+ const wallet=document.getElementById('shopWallet');
+ if(wallet)wallet.textContent=shopState.points;
+ const eq=equippedWeapon();
+ const armEq=document.getElementById('armoryEquipped');
+ if(armEq)armEq.textContent=eq.name;
+ const line=document.getElementById('equippedWeaponLine');
+ if(line)line.textContent='ARMA EQUIPADA · '+eq.name.toUpperCase()+' · '+eq.clip+' TIROS · RECARGA '+(eq.reloadMs/1000).toFixed(1).replace('.',',')+'S · '+eq.pellets+' CHUMBOS · CARTEIRA '+shopState.points+' PONTOS';
+ const shop=document.getElementById('shopGrid');
+ if(shop)shop.innerHTML=WEAPONS.map(w=>weaponCardHtml(w,'loja')).join('');
+ const armory=document.getElementById('armoryGrid');
+ if(armory){
+  const owned=WEAPONS.filter(w=>shopState.owned.includes(w.id));
+  armory.innerHTML=owned.map(w=>weaponCardHtml(w,'armeiro')).join('')+
+   (owned.length<WEAPONS.length?'<div class="shopNote">Compra as restantes na gaveta LOJA, com pontos da classificação.</div>':'');
+ }
+ document.querySelectorAll('[data-buy-weapon]').forEach(btn=>{
+  btn.onclick=()=>{
+   if(!canChangeWeapon())return;
+   const res=buyWeaponInState(shopState,btn.dataset.buyWeapon);
+   if(res.ok){saveShopState();applyWeaponAppearance();renderShopUI();updateRulesPane();say(res.weapon.name.toUpperCase()+' COMPRADA E EQUIPADA!',1800);}
+  };
+ });
+ document.querySelectorAll('[data-equip-weapon]').forEach(btn=>{
+  btn.onclick=()=>{
+   if(!canChangeWeapon())return;
+   const res=equipWeaponInState(shopState,btn.dataset.equipWeapon);
+   if(res.ok){saveShopState();applyWeaponAppearance();renderShopUI();updateRulesPane();say(res.weapon.name.toUpperCase()+' EQUIPADA',1500);}
+  };
+ });
+}
+function applyWeaponAppearance(){
+ const w=equippedWeapon();
+ while(gunParts.children.length){
+  const m=gunParts.children.pop();
+  if(m.material&&m.material.dispose)m.material.dispose();
+ }
+ const barrelM=new THREE.MeshStandardMaterial({color:w.barrel,roughness:w.id==='dourada'?0.28:0.38,metalness:w.id==='dourada'?0.9:0.75});
+ const woodM=new THREE.MeshStandardMaterial({color:w.wood,roughness:0.72});
+ const trimM=new THREE.MeshStandardMaterial({color:w.trim,roughness:0.35,metalness:0.65});
+ const bl=w.barrelLen,bt=w.barrelThick;
+ addVoxel(gunParts,0,0.02,-0.02-bl/2,bt,bt,bl,barrelM,false,false); // cano
+ if(w.double)addVoxel(gunParts,0,-0.035,-0.02-bl/2,bt*0.92,bt*0.92,bl*0.96,barrelM,false,false);
+ addVoxel(gunParts,0,0.045,-0.04-bl/2,0.016,0.012,bl*0.92,trimM,false,false); // fita superior
+ addVoxel(gunParts,0,-0.025,-0.08,0.064,0.046,0.26,woodM,false,false); // fuste
+ addVoxel(gunParts,0,-0.045,0.10,0.07,0.09,0.20,woodM,false,false); // coronha
+ addVoxel(gunParts,0,0.005,0.015,0.072,0.075,0.11,trimM,false,false); // bascula
+ addVoxel(gunParts,0,0.062,-0.02-bl+0.03,0.014,0.026,0.022,trimM,false,false); // mira
+ if(w.id==='olho-de-falcao')addVoxel(gunParts,0,0.085,-0.10,0.035,0.035,0.16,barrelM,false,false); // luneta
+ if(w.id==='dourada'){
+  addVoxel(gunParts,0,0.02,-0.20,0.066,0.066,0.018,trimM,false,false);
+  addVoxel(gunParts,0,-0.025,-0.16,0.072,0.052,0.018,trimM,false,false);
+ }
+ muzzleFlash.position.z=-0.05-bl;
+ if(!playing&&!roundPaused&&currentMap!=='treino'){
+  clipAmmo=Math.min(playerClipSize(),TOTAL_AMMO_LIMIT);
+  reserveAmmo=TOTAL_AMMO_LIMIT-clipAmmo;
+ }
+ updateHUD();
+}
 function renderHubRecords(){
  const el=document.getElementById('hubSoloRecords');
  if(!el)return;
@@ -8124,6 +8349,7 @@ function toggleHubAccordion(name){
   const btn=document.querySelector('[data-hub-acc="'+name+'"]');
   if(btn)btn.classList.add('open');
   if(name==='recordes')renderHubRecords();
+  if(name==='loja'||name==='armeiro')renderShopUI();
   if(name==='opcoes')refreshSoundUI();
  }
 }
@@ -8148,6 +8374,7 @@ refreshLevelUI();
 
 document.querySelectorAll('[data-game-mode]').forEach(btn=>{btn.onclick=()=>setGameMode(btn.dataset.gameMode);});
 document.getElementById('onlineHomeBtn').onclick=()=>setGameMode('multiplayer');
+applyWeaponAppearance();
 refreshGameModeUI();
 document.getElementById('onlineBackBtn').onclick=showHubHome;
 document.querySelectorAll('[data-online-map]').forEach(btn=>{
@@ -8382,20 +8609,21 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  const acc=shotsFired?Math.round(shotsHit/shotsFired*100):0;
  showMapInfo();
  if(tournamentRoundActive&&tournament){
+  awardShopPoints(myRank,playerScore,shopRoundEligible());
   const playedRound=tournament.round;
   const elimId=handleTournamentRoundEnd(standings);
   renderRankingUI();
   if(tournament.phase==='finished'){
    document.getElementById('ovTitle').textContent='VENCEDOR DO TORNEIO';
-   document.getElementById('ovTag').textContent=tournamentDisplayName(tournament.winner).toUpperCase()+' VENCEU · '+tournamentDisplayName(elimId).toUpperCase()+' SAIU NA FINAL';
+   document.getElementById('ovTag').textContent=tournamentDisplayName(tournament.winner).toUpperCase()+' VENCEU · '+tournamentDisplayName(elimId).toUpperCase()+' SAIU NA FINAL'+shopAwardText();
    document.getElementById('play').textContent='NOVO TORNEIO';
   }else if(elimId==='PLAYER'){
    document.getElementById('ovTitle').textContent='✕ FOSTE ELIMINADO';
-   document.getElementById('ovTag').textContent='ÚLTIMO NA RONDA '+playedRound+'/7 · '+playerScore+' PTS · RESTAM '+tournament.alive.length+' CAÇADORES';
+   document.getElementById('ovTag').textContent='ÚLTIMO NA RONDA '+playedRound+'/7 · '+playerScore+' PTS · RESTAM '+tournament.alive.length+' CAÇADORES'+shopAwardText();
    document.getElementById('play').textContent='SIMULAR O RESTO DO TORNEIO';
   }else{
    document.getElementById('ovTitle').textContent='RONDA '+playedRound+'/7 TERMINADA';
-   document.getElementById('ovTag').textContent=myRank+'.º LUGAR · '+playerScore+' PTS · ✕ '+tournamentDisplayName(elimId).toUpperCase()+' ELIMINADO · RESTAM '+tournament.alive.length;
+   document.getElementById('ovTag').textContent=myRank+'.º LUGAR · '+playerScore+' PTS · ✕ '+tournamentDisplayName(elimId).toUpperCase()+' ELIMINADO · RESTAM '+tournament.alive.length+shopAwardText();
    document.getElementById('play').textContent='RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[ensureTournamentMapDrawn()].toUpperCase()+' — ENTRAR';
   }
   openMapPanel(currentMap,{keepState:true,info:true,result:true});
@@ -8404,21 +8632,23 @@ function finishRound(reasonLabel='FIM DA RONDA'){
   return;
  }
  if(isSoloMode()){
+  lastShopAward={rank:1,pts:0,wallet:shopState.points};
   const res=saveSoloRecord(currentMap,playerScore,shotsFired,shotsHit);
   renderRankingUI();refreshGameModeUI();
   document.getElementById('ovTitle').textContent=res.isNew?'NOVO RECORDE!':reasonLabel;
   document.getElementById('ovTag').textContent='SOZINHO · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak+
    ' · RECORDE DO MAPA: '+(res.best?res.best.pts:playerScore)+' PTS'+
    (res.isNew&&res.previousBest?' · ANTERIOR: '+res.previousBest.pts+' PTS ('+formatRecordDate(res.previousBest.date)+')':
-    res.previousBest&&!res.isNew?' · FALTARAM '+(res.previousBest.pts-playerScore+1)+' PTS PARA BATER':'');
+    res.previousBest&&!res.isNew?' · FALTARAM '+(res.previousBest.pts-playerScore+1)+' PTS PARA BATER':'')+' · SOZINHO NÃO PONTUA PARA A LOJA';
  }else{
+  awardShopPoints(myRank,playerScore,shopRoundEligible());
   awardPodiumPoints(standings);
   saveMapRecord(currentMap,playerScore);
   renderRankingUI();
   const podVal=podiumPointsFor(myRank-1,playerScore);
   const podBonus=podVal?('+'+podVal+(podVal===1?' PT LOCAL':' PTS LOCAIS')):'0 PTS LOCAIS';
   document.getElementById('ovTitle').textContent=reasonLabel;
-  document.getElementById('ovTag').textContent=myRank+'.º LUGAR ('+podBonus+') · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak;
+  document.getElementById('ovTag').textContent=myRank+'.º LUGAR ('+podBonus+') · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak+shopAwardText();
  }
  document.getElementById('play').textContent='COMEÇAR';
  openMapPanel(currentMap,{keepState:true,info:true,result:true});
@@ -8438,12 +8668,12 @@ const reloadBar=document.getElementById('reloadBar');
 
 function startReload(){
  if(currentMap==='treino'&&trainingMode==='clay'){say('SKEET · 1 TIRO POR PRATO, CARREGADO NO PULL',1100);return;}
- if(reloading || clipAmmo>=CLIP_SIZE)return;
+ if(reloading || clipAmmo>=playerClipSize())return;
  if(reserveAmmo<=0)return;
  reloading=true;
  reloadStart=gameNow;
  reloadWrap.style.opacity=1;
- say('A RECARREGAR (2.5S)',1200);
+ say('A RECARREGAR ('+(playerReloadMs()/1000).toFixed(1).replace('.',',')+'S · '+equippedWeapon().name.toUpperCase()+')',1200);
  document.getElementById('reloadBtn').textContent='↻ A RECARREGAR…';
 }
 
@@ -8472,9 +8702,11 @@ function shoot(){
 
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  if(isPelletMap()){
-  const candidates=pelletCandidates().filter(t=>t.position.distanceTo(camera.position)<=aiMaxRange()); // v78: alcance do jogador igual ao dos rivais (Pedra 95, Monte 55, Olival 150)
+  const wpn=equippedWeapon();
+  const playerRange=aiMaxRange()*wpn.rangeMul; // v89: precisao/dourada alcancam mais; rivais mantem o alcance deles
+  const candidates=pelletCandidates().filter(t=>t.position.distanceTo(camera.position)<=playerRange);
   if(currentMap==='montebranco')spookMonteRabbits(raycaster.ray.at(45,new THREE.Vector3()));
-  const counts=pelletPattern(camera.position,raycaster.ray.direction.clone(),candidates,true);
+  const counts=pelletPattern(camera.position,raycaster.ray.direction.clone(),candidates,true,{count:wpn.pellets,sigma:wpn.sigma,maxDist:Math.max(175,playerRange+25)});
   if(online.active){
    // Anfitriao soma ao dano acumulado; feedback vem do pelletWound/kill.
    if(counts.size)[...counts].forEach(([obj,n])=>onlineShootHit(obj,obj.userData.spec,{pelletHits:n}));
@@ -8695,8 +8927,9 @@ function clearAllEntities(){
 function resetRound(){
  timeLeft=getRoundSecondsForMap();
  playerScore=0;
- clipAmmo=CLIP_SIZE;
- reserveAmmo=currentMap==='treino'?((trainingMode==='popup'?POPUP_AMMO:CLAY_AMMO)-CLIP_SIZE):TOTAL_AMMO_LIMIT-CLIP_SIZE;
+ const totalAmmo=currentMap==='treino'?(trainingMode==='popup'?POPUP_AMMO:CLAY_AMMO):TOTAL_AMMO_LIMIT;
+ clipAmmo=Math.min(playerClipSize(),totalAmmo);
+ reserveAmmo=Math.max(0,totalAmmo-clipAmmo);
  reloading=false;
  setZoomState(false);
  playerAimBlockedUntil=0;
@@ -8830,10 +9063,10 @@ document.getElementById('play').onclick=()=>{
  overlay.style.display='none';
  startCountdown(3);
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
- else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · CARTUCHO: 10 CHUMBOS, 6 NO TOTAL DERRUBAM (ACUMULAM) · 90S',2400);
+ else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · '+equippedWeapon().name.toUpperCase()+' · CARTUCHO: '+equippedWeapon().pellets+' CHUMBOS, 6 NO TOTAL DERRUBAM (ACUMULAM) · 90S',2400);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
- else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 NO TOTAL DERRUBAM (ACUMULAM) · MIRA EM CIMA OU UM TOQUE À FRENTE · 90S',2400);
- else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS · CARTUCHO: 10 CHUMBOS, 5 NO TOTAL DERRUBAM (ACUMULAM)',2400);
+ else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · '+equippedWeapon().name.toUpperCase()+' · CARTUCHO: '+equippedWeapon().pellets+' CHUMBOS, 4 NO TOTAL DERRUBAM (ACUMULAM) · MIRA EM CIMA OU UM TOQUE À FRENTE · 90S',2400);
+ else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS · '+equippedWeapon().name.toUpperCase()+' · CARTUCHO: '+equippedWeapon().pellets+' CHUMBOS, 5 NO TOTAL DERRUBAM (ACUMULAM)',2400);
  if(isSoloMode()&&currentMap!=='treino'){
   const best=soloBestRecord(currentMap);
   setTimeout(()=>say('SOZINHO · RECORDE A BATER: '+(best?best.pts+' PTS':'SEM RECORDE — ESTREIA A TABELA'),2200),2500);
@@ -8869,10 +9102,10 @@ function loop(now){
  const gnow=gameNow;
 
  if(reloading&&playing){
-  const pct=Math.min(100,((gameNow-reloadStart)/RELOAD_MS)*100);
+  const pct=Math.min(100,((gameNow-reloadStart)/playerReloadMs())*100);
   reloadBar.style.width=pct+'%';
-  if(gameNow-reloadStart>=RELOAD_MS){
-   const need=CLIP_SIZE-clipAmmo;
+  if(gameNow-reloadStart>=playerReloadMs()){
+   const need=playerClipSize()-clipAmmo;
    const take=Math.min(need,reserveAmmo);clipAmmo+=take;reserveAmmo-=take;
    reloading=false;reloadWrap.style.opacity=0;reloadBar.style.width='0%';
    document.getElementById('reloadBtn').textContent='↻ RECARREGAR';
