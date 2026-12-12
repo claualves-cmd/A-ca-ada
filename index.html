@@ -1777,7 +1777,7 @@ function buildPenedoTerrain(targetGroup){
        cSlope=new THREE.Color(0x406631), cGranite=new THREE.Color(0x7d7a72),
        cGraniteDark=new THREE.Color(0x5d5a52), cDirt=new THREE.Color(0x7a5c38),
        tmp=new THREE.Color();
- function faceColor(cx,cy,cz,slope){
+ function faceColor(cx,cy,cz,slope,eMinWater){
   const patch=0.5+0.5*Math.sin(cx*0.02+0.8)*Math.cos(cz*0.018-1.1)
              +0.22*Math.sin(cx*0.05)*Math.sin(cz*0.045+0.5);
   tmp.copy(cMeadow).lerp(patch>0.62?cDry:cMeadowLight,Math.min(1,Math.abs(patch-0.5)*1.7));
@@ -1799,7 +1799,10 @@ function buildPenedoTerrain(targetGroup){
   const len=Math.hypot(nx,ny,nz)||1; nx/=len;ny/=len;nz/=len;
   if(ny<0){const t=b;b=c;c=t;ny=-ny;}
   const slope=1-Math.abs(ny);
-  const fc=faceColor((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3,slope);
+  const eMinWater=Math.min(...[a,b,c].map(q=>Math.min(
+   Math.hypot((q[0]-LAKE_X)/LAKE_RX,(q[2]-LAKE_Z)/LAKE_RZ),
+   Math.hypot((q[0]-POND2_X)/POND2_RX,(q[2]-POND2_Z)/POND2_RZ))));
+  const fc=faceColor((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3,slope,eMinWater);
   for(const q of [a,b,c]){pos.push(q[0],q[1],q[2]);col.push(fc[0],fc[1],fc[2]);}
  }
  for(let gz=0;gz<SEG_Z;gz++)for(let gx=0;gx<SEG_X;gx++){
@@ -2029,8 +2032,8 @@ function buildPedraTerrain(targetGroup){
  const pos=[],col=[];
  const cMeadow=new THREE.Color(0x4c8434), cMeadowLight=new THREE.Color(0x639c3e),
        cDry=new THREE.Color(0x7d9c46), cWet=new THREE.Color(0x3d7038),
-       cSand=new THREE.Color(0xc2a66f), cWetSand=new THREE.Color(0x9a7f52),
-       cBed=new THREE.Color(0x82915f), cScar=new THREE.Color(0x6b5546),
+       cSand=new THREE.Color(0xc2a66f), cWetSand=new THREE.Color(0xa08a5e),
+       cBed=new THREE.Color(0x2c5a50), cScar=new THREE.Color(0x6b5546),
        cRock=new THREE.Color(0x6e6a60), cPeak=new THREE.Color(0x3a5c34),
        cHighRock=new THREE.Color(0x7c7668), tmp=new THREE.Color();
  function faceColor(cx,cy,cz,slope){
@@ -2042,10 +2045,10 @@ function buildPedraTerrain(targetGroup){
   const patch=0.5+0.5*Math.sin(cx*0.021+2.1)*Math.cos(cz*0.019-1.3)
              +0.22*Math.sin(cx*0.052)*Math.sin(cz*0.047+0.8);
   tmp.copy(cMeadow).lerp(patch>0.62?cDry:cMeadowLight,Math.min(1,Math.abs(patch-0.5)*1.7));
-  if(eWater<1.45)tmp.lerp(cWet,pedraSmooth01((1.45-eWater)/0.45)*0.65);      // humidade junto a agua
-  if(eWater<1.24)tmp.lerp(cSand,pedraSmooth01((1.24-eWater)/0.08));           // praia curta, fronteira limpa
-  if(eWater<1.07)tmp.copy(cWetSand);                                          // faixa estreita areia molhada
-  if(eWater<1)tmp.copy(cBed);                                                 // dentro da elipse: so fundo, nunca areia
+  if(eWater<1.30)tmp.lerp(cWet,pedraSmooth01((1.30-eWater)/0.30)*0.6);        // humidade junto a agua
+  if(eWater<1.09)tmp.lerp(cSand,pedraSmooth01((1.09-eWater)/0.045));          // areia so na borda fina (~2-4 m)
+  if(eWater<1.035)tmp.copy(cWetSand);                                         // faixa fina de areia molhada na margem
+  if(eWater<1||eMinWater<1)tmp.copy(cBed);                                    // triangulo que toca a agua: fundo escuro, nunca areia dentro do lago
   if(dScar<54)tmp.lerp(cScar,pedraSmooth01((54-dScar)/26)*(0.45+slope*0.55)); // monte da Pedra rochoso
   if(cy>7)tmp.lerp(cPeak,pedraSmooth01((cy-7)/7)*0.75);                       // encosta alta verde-escura
   if(cy>15)tmp.lerp(cHighRock,pedraSmooth01((cy-15)/9)*0.8);                  // crista rochosa
@@ -2094,7 +2097,7 @@ function addPostPlatforms(targetGroup,defs=POST_DEFS,groundFn=null){
 // ===== v37 (só Pedra Ferida): água facetada, juncos agrupados =====
 // Brilho do pôr-do-sol partilhado pelas duas lagoas: facetas claras
 // instanciadas cuja opacidade cintila suavemente no loop principal.
-const pedraWaterGlintMat=new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:.42,depthWrite:false});
+const pedraWaterGlintMat=new THREE.MeshBasicMaterial({color:0xffe6bb,transparent:true,opacity:.24,depthWrite:false});
 function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
  const rng=seededRng(seed);
  const group=new THREE.Group();
@@ -2111,8 +2114,8 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
   verts.push(ring);
  });
  const pos=[],col=[];
- const cDeep=new THREE.Color(0x1f6d80),cMid=new THREE.Color(0x2e8a96),
-       cShallow=new THREE.Color(0x4aa39b),cEdge=new THREE.Color(0x8fc0a6),
+ const cDeep=new THREE.Color(0x1d6a7e),cMid=new THREE.Color(0x2b8794),
+       cShallow=new THREE.Color(0x3d968e),cEdge=new THREE.Color(0x63a894),
        cSun=new THREE.Color(0xe9a15c),tmp=new THREE.Color();
  function tri(a,b,c){
   const mx=(a[0]+b[0]+c[0])/3,mz=(a[2]+b[2]+c[2])/3;
@@ -2124,7 +2127,7 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
   const dx=(mx-cx)/(rx||1),dz=(mz-cz)/(rz||1),dl=Math.hypot(dx,dz)||1;
   const sunAlign=(dx/dl)*-0.57+(dz/dl)*-0.82;
   const hash=((Math.sin(mx*12.9898+mz*78.233)*43758.5453)%1+1)%1;
-  if(sunAlign>0.18&&hash>0.42)tmp.lerp(cSun,Math.min(0.42,(sunAlign-0.18)*0.55)*(0.45+hash*0.55));
+  if(sunAlign>0.30&&hash>0.55)tmp.lerp(cSun,Math.min(0.20,(sunAlign-0.30)*0.35)*(0.4+hash*0.5)); // reflexo quente subtil, sem manchas de areia
   const v=0.93+hash*0.14;
   for(const q of [a,b,c]){pos.push(q[0],q[1],q[2]);col.push(tmp.r*v,tmp.g*v,tmp.b*v);}
  }
@@ -2152,9 +2155,9 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
  // v39: margem limpa — faixa estreita continua de areia molhada
  // (anel opaco exacto na elipse, sem jitter) + linha fina de espuma
  // do lado da agua. Nada de facetas alternadas areia/agua.
- const wetW=1+2.1/rx; // ~2,1 m de faixa nas duas lagoas
- [[0.992,1.0,0xe8f2e4,0.75,false],
-  [1.0,wetW,0x9a7f52,1,true]].forEach(([f0,f1,hex,op,opaque])=>{
+ const wetW=1+0.9/rx; // margem fina: ~0,9 m de areia molhada, so na borda
+ [[0.996,1.0,0xe8f2e4,0.6,false],
+  [1.0,wetW,0xa89068,1,true]].forEach(([f0,f1,hex,op,opaque])=>{
   const rp=[],rc=[],cc=new THREE.Color(hex);
   const gy=(x,z,f)=>f<=1?y+0.012:Math.max(pedraTerrainHeight(x,z)+0.02,y+0.02);
   for(let i=0;i<seg;i++){
@@ -2179,7 +2182,7 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
   group.add(rm);
  });
  // facetas de brilho do pôr-do-sol, mais densas no lado do sol
- const nGlint=Math.round(seg*1.45);
+ const nGlint=Math.round(seg*0.9);
  const glints=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,0),pedraWaterGlintMat,nGlint);
  const dummy=new THREE.Object3D(),gcol=new THREE.Color();
  const sunAz=Math.atan2(-0.82,-0.57);
@@ -2188,7 +2191,7 @@ function buildPedraWater(cx,cz,rx,rz,y,seed,seg){
   const f=0.12+Math.sqrt(rng())*0.84;
   dummy.position.set(cx+Math.cos(a)*rx*f,y+0.045+rng()*0.02,cz+Math.sin(a)*rz*f);
   dummy.rotation.set(0,a+(rng()-0.5)*0.7,0);
-  dummy.scale.set(1.5+rng()*2.6,0.035,0.32+rng()*0.55);
+  dummy.scale.set(0.9+rng()*1.3,0.03,0.22+rng()*0.34); // ondulacao/reflexo subtil
   dummy.updateMatrix();glints.setMatrixAt(i,dummy.matrix);
   gcol.setHex(rng()<0.55?0xffd9a0:0xfff0cd);glints.setColorAt(i,gcol);
  }
@@ -2207,10 +2210,10 @@ function addReedCluster(cx,cz,count,spread,seed,baseYFn){
   const a=rng()*Math.PI*2,d=Math.sqrt(rng())*spread;
   const x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d*0.82;
   const baseY=baseYFn?baseYFn(x,z):pedraTerrainHeight(x,z);
-  const h=1.25+rng()*1.45;
+  const h=0.95+rng()*0.95; // junco proporcional, nao tapa a mira
   const tilt=0.07+rng()*0.24,dir=leanA+(rng()-0.5)*1.5;
   const tx=Math.sin(dir)*tilt,tz=Math.cos(dir)*tilt;
-  pedraReedStems.push({x,y:baseY-0.08,z,h,tx,tz,w:0.8+rng()*0.55,
+  pedraReedStems.push({x,y:baseY-0.08,z,h,tx,tz,w:0.65+rng()*0.4,
    tint:[0xffffff,0xe8f2d8,0xfff0c8,0xdcebc4][Math.floor(rng()*4)]});
   if(rng()<0.58){
    pedraReedTips.push({x:x-Math.sin(tz)*h*0.96,y:baseY+h*0.94,z:z+Math.sin(tx)*h*0.96,
@@ -2238,7 +2241,7 @@ function commitPedraReeds(targetGroup){
  pedraReedTips.forEach((r,i)=>{
   dummy.position.set(r.x,r.y,r.z);
   dummy.rotation.set(r.tx,r.x*0.37,r.tz);
-  dummy.scale.set(0.17*r.s,0.58*r.s,0.17*r.s);
+  dummy.scale.set(0.13*r.s,0.42*r.s,0.13*r.s);
   dummy.updateMatrix();tips.setMatrixAt(i,dummy.matrix);
   col.setHex(r.tint);tips.setColorAt(i,col);
  });
@@ -2415,10 +2418,10 @@ worldPedra.add(waterfall);
  for(let c=0;c<34;c++){
   if(rngJ()<0.2)continue;
   const ang=c/34*Math.PI*2+(rngJ()-0.5)*0.12;
-  const f=0.985+rngJ()*0.075;
+  const f=1.01+rngJ()*0.05; // margem, fora da agua limpa
   const cx=LAKE_X+Math.cos(ang)*LAKE_RX*f,cz=LAKE_Z+Math.sin(ang)*LAKE_RZ*f;
   if(Math.hypot(cx-PEDRA_BOAT.x,cz-PEDRA_BOAT.z)<10)continue; // clareira do barco
-  addReedCluster(cx,cz,5+Math.floor(rngJ()*6),1.15+rngJ()*0.9,37100+c,
+  addReedCluster(cx,cz,4+Math.floor(rngJ()*5),0.9+rngJ()*0.7,37100+c,
    (x,z)=>Math.max(pedraTerrainHeight(x,z),-0.72));
  }
 }
@@ -2861,28 +2864,15 @@ const batchPedra=createInstancedFoliageBatch(worldPedra,pedraMats,true); // form
 }
 batchPedra.commit();
 // Diversidade da Pedra Ferida grande: ilhas, caniçais, segunda lagoa, prado e rochas
-const pedraIslands=[[LAKE_X-18,LAKE_Z+10,7],[LAKE_X+16,LAKE_Z-14,5.5],[LAKE_X+4,LAKE_Z+22,4.5]];
-pedraIslands.forEach(([ix,iz,ir])=>{
- // ilhas arredondadas facetadas (cilindros baixos de 9 lados), sem caixas
- const wetRing=new THREE.Mesh(new THREE.CylinderGeometry(1.08,1.2,0.14,24),
-  new THREE.MeshStandardMaterial({color:0x9a7f52,roughness:.75,flatShading:true}));
- wetRing.scale.set(ir,1,ir*0.8);wetRing.position.set(ix,-0.62,iz);
- wetRing.rotation.y=ix*0.37;wetRing.receiveShadow=true;worldPedra.add(wetRing);
- const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.18,1.1,9),pedraMats.sand);
- base.scale.set(ir,1,ir*0.8);base.position.set(ix,-0.1,iz);
- base.rotation.y=ix*0.37;base.castShadow=base.receiveShadow=true;worldPedra.add(base);
- const top=new THREE.Mesh(new THREE.CylinderGeometry(0.78,0.95,0.55,9),pedraMats.leafOlive);
- top.scale.set(ir,1,ir*0.8);top.position.set(ix,0.55,iz);
- top.rotation.y=ix*0.37+0.3;top.castShadow=top.receiveShadow=true;worldPedra.add(top);
- for(let c=0;c<7;c++){const a=c/7*Math.PI*2+ix*0.11;
-  addReedCluster(ix+Math.cos(a)*ir*0.92,iz+Math.sin(a)*ir*0.74,4+((c*3)%4),0.85,37200+c+Math.round(ix),()=>-0.35);}
-});
+// v79: sem ilhas de areia dentro do lago — agua continua e limpa,
+// areia so na margem fina. Decoracao fica: barco, juncos da margem,
+// cascata, cabana e caniçais encostados a borda.
 for(let c=0;c<7;c++){
  // canicais encostados a margem (elipse fator ~1,02), nao no meio da lagoa
  const a=c/7*Math.PI*2+0.4;
  const cx=LAKE_X+Math.cos(a)*LAKE_RX*1.02, cz=LAKE_Z+Math.sin(a)*LAKE_RZ*1.02;
  if(Math.hypot(cx-PEDRA_BOAT.x,cz-PEDRA_BOAT.z)>=10)
- addReedCluster(cx,cz,17,2.35,37300+c,(x,z)=>Math.max(pedraTerrainHeight(x,z),-0.72));
+ addReedCluster(cx,cz,11,1.7,37300+c,(x,z)=>Math.max(pedraTerrainHeight(x,z),-0.72));
 }
 // (a segunda lagoa já entrou no grupo lakeWater facetado, acima)
 {
@@ -2890,9 +2880,9 @@ for(let c=0;c<7;c++){
  for(let c=0;c<18;c++){
   if(rngJ2()<0.18)continue;
   const ang=c/18*Math.PI*2+(rngJ2()-0.5)*0.16;
-  const f=0.985+rngJ2()*0.08;
+  const f=1.01+rngJ2()*0.05;
   addReedCluster(POND2_X+Math.cos(ang)*POND2_RX*f,POND2_Z+Math.sin(ang)*POND2_RZ*f,
-   4+Math.floor(rngJ2()*5),0.95+rngJ2()*0.7,37400+c,
+   3+Math.floor(rngJ2()*4),0.8+rngJ2()*0.6,37400+c,
    (x,z)=>Math.max(pedraTerrainHeight(x,z),-0.68));
  }
 }
@@ -3826,11 +3816,13 @@ function buildBirdMesh(spec){
   // cada uma com a sua cor de bico.
   addFacet(g,BIRD_GEO.ico1,headM,0.66,0.62,0,0.56,0.50,0.50);
   addFacet(g,BIRD_GEO.ico1,headM,0.78,0.54,0,0.42,0.38,0.46); // faces/bochechas
-  addFacet(g,BIRD_GEO.ico1,billM,0.98,0.57,0,0.62,0.17,0.54); // mandibula superior larga e chata
-  addFacet(g,BIRD_GEO.ico1,billM,1.20,0.56,0,0.36,0.15,0.52); // ponta redonda, nao pontiaguda
-  addFacet(g,BIRD_GEO.ico1,billM,0.96,0.48,0,0.54,0.10,0.46); // mandibula inferior
-  addFacet(g,BIRD_GEO.ico,eyeMat,1.03,0.66,0.13,0.07,0.03,0.07); // narinas
-  addFacet(g,BIRD_GEO.ico,eyeMat,1.03,0.66,-0.13,0.07,0.03,0.07);
+  // Bico CURTO de pato: protrusao ~0,20 alem da cabeca (frente ~0,94,
+  // ponta ~1,14), largura ~ cabeca, achatado, sem bolsa de pelicano.
+  addFacet(g,BIRD_GEO.ico1,billM,0.90,0.57,0,0.38,0.13,0.50); // mandibula superior curta, larga e chata
+  addFacet(g,BIRD_GEO.ico1,billM,1.04,0.56,0,0.20,0.11,0.46); // ponta redonda e curta
+  addFacet(g,BIRD_GEO.ico1,billM,0.89,0.50,0,0.34,0.07,0.42); // mandibula inferior recolhida, sem bolsa
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.94,0.64,0.12,0.06,0.03,0.06); // narinas
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.94,0.64,-0.12,0.06,0.03,0.06);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,0.21,0.09,0.09,0.09);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,-0.21,0.09,0.09,0.09);
   const wingL=makeWing(1,wingM,darkM,specM,1,1);
@@ -8792,7 +8784,7 @@ function loop(now){
  crossEl.style.transform='translate(-50%,-50%) scale('+spread.toFixed(3)+')';
  clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.1+(i%4)*0.35);if(cl.position.x>250)cl.position.x=-250;});
  pedraClouds.position.x=Math.sin(now*0.000045)*14;pedraClouds.position.z=Math.cos(now*0.00003)*8;
- if(typeof lakeWater!=='undefined'){lakeWater.position.y=Math.sin(now*0.0016)*0.035;pedraWaterGlintMat.opacity=0.34+Math.sin(now*0.0023)*0.13+Math.sin(now*0.0071)*0.05;}
+ if(typeof lakeWater!=='undefined'){lakeWater.position.y=Math.sin(now*0.0016)*0.035;pedraWaterGlintMat.opacity=0.20+Math.sin(now*0.0023)*0.07+Math.sin(now*0.0071)*0.03;}
 
  if(playing&&currentMap==='treino'){
   stepTreinoTargets(dt,gnow);
