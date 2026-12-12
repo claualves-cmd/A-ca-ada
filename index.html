@@ -830,7 +830,7 @@ scene.add(camera);
 
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.15)); // v86: intro leve, sem competir com o audio
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -7425,7 +7425,7 @@ function ensureAudio(){
  }
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return null;
- try{audioCtx=new AC();}catch(_){audioCtx=null;return null;}
+ try{audioCtx=new AC({latencyHint:'playback'});}catch(_){try{audioCtx=new AC();}catch(__){audioCtx=null;return null;}}
  if(audioCtx.addEventListener)audioCtx.addEventListener('statechange',()=>{
   try{refreshSoundUI();}catch(_){}
   if(audioCtx.state==='running'){
@@ -7436,9 +7436,9 @@ function ensureAudio(){
  });
  masterGain=audioCtx.createGain();masterGain.gain.value=soundOn?masterVolume:0;
  const comp=audioCtx.createDynamicsCompressor();
- comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=5;comp.attack.value=0.004;comp.release.value=0.22;
+ comp.threshold.value=-24;comp.knee.value=30;comp.ratio.value=2.5;comp.attack.value=0.02;comp.release.value=0.35; // v86: sem pumping/interferencia
  masterGain.connect(comp);comp.connect(audioCtx.destination);
- musicGain=audioCtx.createGain();musicGain.gain.value=1.6;musicGain.connect(masterGain);
+ musicGain=audioCtx.createGain();musicGain.gain.value=0.9;musicGain.connect(masterGain); // v86: headroom
  ambienceGain=audioCtx.createGain();ambienceGain.gain.value=3.2;ambienceGain.connect(masterGain);
  sfxGain=audioCtx.createGain();sfxGain.gain.value=1;sfxGain.connect(masterGain);
  // Ruido partilhado, ligeiramente suavizado para nao soar a estatica pura.
@@ -7573,6 +7573,7 @@ function stopAmbienceSession(fade=0.65){
 function startAmbience(map=currentMap,level=1){
  ambience.desiredMap=AMBIENCE_PROFILES[map]?map:'pedra';
  ambience.desiredLevel=level;
+ if(introActive){stopAmbienceSession(0.12);return;} // v86: intro so piano, sem ambiente por baixo
  if(!soundOn)return;
  if(!audioCtx){unlockAudio();if(!audioCtx)return;}
  // v75: arrancar mesmo suspenso; as fontes tocam ao destravar.
@@ -7657,7 +7658,7 @@ function ambienceEvent(kind){
  }
 }
 function ambienceTick(){
- if(!soundOn||!audioCtx||!ambience.sessionGain||!ambience.map)return;
+ if(introActive||!soundOn||!audioCtx||!ambience.sessionGain||!ambience.map)return;
  const now=audioCtx.currentTime;
  if(now<ambience.nextEventAt||now<ambience.duckUntil)return;
  const prof=AMBIENCE_PROFILES[ambience.map];if(!prof)return;
@@ -7728,29 +7729,42 @@ function shotSound(){
 // v84: piano so, frase curta repetida. Sem cordas/coro/metais/percussao,
 // sem detune e com poucos osciladores: era a sobreposicao e o ganho alto
 // que faziam ruido, desafinacao aparente e gaguejo no telemovel.
-const introMusic={state:'idle',gain:null,nodes:[],startedAt:0,endTimer:null,audibleSince:0,unlockTimer:null};
+const introMusic={state:'idle',gain:null,nodes:[],startedAt:0,endTimer:null,audibleSince:0,unlockTimer:null,queue:[],scheduleTimer:null};
 function setIntroDiag(txt){const d=document.getElementById('introAudioDiag');if(d)d.textContent=txt;}
 function themeSource(node){introMusic.nodes.push(node);return node;}
 function themeOsc({type='sine',freq=440,at=0,dur=1,vol=0.05,filterFreq=2200,attack=0.008}){
  const t0=introMusic.startedAt+at;
  const o=themeSource(audioCtx.createOscillator()),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
  o.type=type;o.frequency.setValueAtTime(freq,t0);
- f.type='lowpass';f.frequency.setValueAtTime(filterFreq,t0);f.Q.value=0.4;
+ f.type='lowpass';f.frequency.setValueAtTime(filterFreq,t0);f.Q.value=0.2;
  // Envelope de piano: ataque curto e queda natural, sem sustentacao.
  g.gain.setValueAtTime(0.0001,t0);
  g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t0+attack);
  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
  o.connect(f);f.connect(g);g.connect(introMusic.gain);
- o.start(t0);o.stop(t0+dur+0.05);
+ o.onended=()=>{try{o.disconnect();f.disconnect();g.disconnect();}catch(_){} const i=introMusic.nodes.indexOf(o);if(i>=0)introMusic.nodes.splice(i,1);};
+ o.start(t0);o.stop(t0+dur+0.08);
  return o;
 }
 function themePiano(freq,at,dur=1.6,vol=0.11){
- // Dois osciladores por nota chegam: fundamental + corpo triangular.
- themeOsc({type:'sine',freq,at,dur,vol,filterFreq:2400});
- themeOsc({type:'triangle',freq,at,dur:dur*0.65,vol:vol*0.28,filterFreq:1300});
+ // v86: so senos limpos (fundamental + oitava suave). A triangular
+ // gerava harmonicos/aliasing que soavam a interferencia no altifalante.
+ themeOsc({type:'sine',freq,at,dur,vol,filterFreq:1900,attack:0.025});
+ themeOsc({type:'sine',freq:freq*2,at,dur:dur*0.55,vol:vol*0.16,filterFreq:1900,attack:0.03});
+}
+function scheduleIntroAhead(){
+ if(introMusic.state!=='playing'||!audioCtx)return;
+ const horizon=audioCtx.currentTime+0.5; // lookahead leve, sem agendar tudo de uma vez
+ while(introMusic.queue.length&&introMusic.startedAt+introMusic.queue[0].at<=horizon){
+  const n=introMusic.queue.shift();themePiano(n.freq,n.at,n.dur,n.vol);
+ }
+ if(introMusic.queue.length)introMusic.scheduleTimer=setTimeout(scheduleIntroAhead,120);
+ else introMusic.scheduleTimer=null;
 }
 function stopIntroTheme(fade=0.35){
  if(introMusic.endTimer){clearTimeout(introMusic.endTimer);introMusic.endTimer=null;}
+ if(introMusic.scheduleTimer){clearTimeout(introMusic.scheduleTimer);introMusic.scheduleTimer=null;}
+ introMusic.queue=[];
  if(!introMusic.gain||!audioCtx){introMusic.state='idle';return;}
  const gain=introMusic.gain,nodes=introMusic.nodes,t=audioCtx.currentTime;
  introMusic.gain=null;introMusic.nodes=[];introMusic.state='idle';
@@ -7772,20 +7786,24 @@ function startIntroTheme(){
  }
  stopIntroTheme(0.05);
  introMusic.state='playing';introMusic.audibleSince=performance.now();introMusic.nodes=[];setIntroDiag('ÁUDIO: LIGADO');
- introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=0.95;introMusic.gain.connect(musicGain);
- introMusic.startedAt=audioCtx.currentTime+0.045;
+ stopAmbienceSession(0.12);
+ introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=0.9;introMusic.gain.connect(musicGain);
+ introMusic.startedAt=audioCtx.currentTime+0.12; // margem p/ o primeiro ataque nao falhar
  // Frase curta em Re maior, repetida com fim diferente: fica no ouvido.
  const D3=146.83,A2=110,G2=98,D4=293.66,E4=329.63,Fs4=369.99,A4=440,B4=493.88;
  const phrase=[
   [Fs4,0.45],[A4,1.25],[B4,2.05],[A4,2.95],
   [Fs4,3.75],[E4,4.55],[D4,5.35]
  ];
- phrase.forEach(([f,at])=>themePiano(f,at,1.7,0.115));
+ introMusic.queue=[];
+ phrase.forEach(([f,at])=>introMusic.queue.push({freq:f,at,dur:1.7,vol:0.11}));
  // Repeticao igual, resolve uma nota acima do inicio e pousa.
- phrase.forEach(([f,at],i)=>themePiano(i===6?Fs4:f,at+6.6,1.7,0.105));
- themePiano(D4,13.35,2.6,0.11);
+ phrase.forEach(([f,at],i)=>introMusic.queue.push({freq:i===6?Fs4:f,at:at+6.6,dur:1.7,vol:0.10}));
+ introMusic.queue.push({freq:D4,at:13.35,dur:2.6,vol:0.105});
  // Baixo de piano esparso, uma nota por compasso.
- [[D3,0.45],[A2,3.75],[G2,7.05],[D3,10.35]].forEach(([f,at])=>themePiano(f,at,2.6,0.075));
+ [[D3,0.45],[A2,3.75],[G2,7.05],[D3,10.35]].forEach(([f,at])=>introMusic.queue.push({freq:f,at,dur:2.6,vol:0.065}));
+ introMusic.queue.sort((a,b)=>a.at-b.at);
+ scheduleIntroAhead();
  introMusic.endTimer=setTimeout(()=>{introMusic.state='done';introMusic.endTimer=null;},16300);
  return true;
 }
@@ -7887,6 +7905,7 @@ function openMainMenuFromIntro(){
  if(!introActive)return;
  stopIntroTheme(0.38);
  introActive=false;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
  document.body.classList.remove('intro-open');
  introScreen.classList.add('hidden');
  ambience.desiredMap=currentMap;ambience.desiredLevel=0.45;
@@ -8998,7 +9017,7 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,introActive?1.15:1.5));
 });
 })();
 </script>
