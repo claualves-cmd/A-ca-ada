@@ -684,6 +684,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
    </div>
 
    <div id="infoPanel" style="display:none">
+    <div class="boxPane"><b>Torneio — último sai:</b> 8 caçadores, 7 rondas, em cada ronda sai o último classificado. <b>Desempate:</b> com os mesmos pontos, fica à frente quem disparou <b>menos tiros</b> — quem disparou mais fica atrás e é esse que sai.</div>
     <div id="tournamentBoard"></div>
     <div class="boxPane" id="paneRules"></div>
     <div class="boxPane" id="paneRank">
@@ -3703,7 +3704,7 @@ const FORBIDDEN_TYPES={
  cegonha:{kind:'forbidden',sub:'cegonha',label:'CEGONHA (PROIBIDO!)',pts:-30,body:0xf4f6f5,belly:0xffffff,wing:0x1d2124,accent:0xd94b2b,neck:0xf4f6f5,head:0xf4f6f5,w:5},
  coruja:{kind:'forbidden',sub:'coruja',label:'CORUJA (PROIBIDO!)',pts:-25,body:0x8c6d4a,belly:0xe3d2b6,wing:0x694f33,accent:0xf5b82e,neck:0x8c6d4a,head:0x7a5c3d,face:0xe8d9bd,w:4}
 };
-const MAX_FORBIDDEN_SKY=3;
+const MAX_FORBIDDEN_SKY=2; // v78: proibidos raros a serio (antes teto 3)
 
 const RABBIT_TYPES={
  bravo:{kind:'rabbit',sub:'bravo',label:'COELHO BRAVO',pts:15,fur:0x8c6643,belly:0xdcc9b0,ear:0x6e4e31},
@@ -4468,7 +4469,7 @@ function spawnFlock(size=4){
  if(currentMap!=='pedra')return;
  const sector=SECTORS[Math.floor(onlineRand()*SECTORS.length)];
  const activeForbidden=targets.filter(b=>b.userData.spec.kind==='forbidden').length;
- const addForbidden=(online.active||(MAX_FORBIDDEN_SKY-activeForbidden)>0) && onlineRand()<0.55;
+ const addForbidden=(MAX_FORBIDDEN_SKY-activeForbidden)>0 && onlineRand()<0.28; // v78: 55%->28% e teto 2 tambem online
  const forbCount=addForbidden?1:0;
 
  const specs=[];
@@ -4763,7 +4764,7 @@ function stepOlivalEntities(dt,gnow){
 }
 
 // --- MAPA 2 (HERDADE DO MONTE BRANCO - COELHOS FINITOS + TOUPEIRA PROTEGIDA) ---
-const MONTE_TOTAL_RABBITS=60; // v64: 8 cacadores esgotavam os 36 a meio da ronda (tecto visivel continua 7)
+const MONTE_TOTAL_RABBITS=90; // v78: simulacoes esgotavam os 60 em 100% Normal/Dificil (tecto visivel continua 7)
 let remainingRabbitsPool=MONTE_TOTAL_RABBITS;
 
 // v49: tempo escondido na cova variado por coelho (pedido do Claudio:
@@ -5087,7 +5088,7 @@ function stepMonteBrancoEntities(dt,gnow){
 // do fundo a noroeste (-128,-150), a caminhar para as clareiras.
 // Nenhum animal entra, foge ou volta pelo sul (encosta dos postos).
 const PENEDO_EXIT={x:175,z:-126};
-const PENEDO_TOTAL=52; // v64: reserva para 8 cacadores/120s (tecto visivel continua 9, vale nao enche)
+const PENEDO_TOTAL=68; // v78: Dificil esgotava os 52 em 98% das rondas (tecto visivel continua 9)
 const PENEDO_MAX_VISIBLE=9; // tecto de animais simultaneos no vale
 let penedoPoolLeft=PENEDO_TOTAL;
 const PENEDO_ENTRY={x:-60,z:-144};
@@ -5647,7 +5648,8 @@ const MAP_RECORD_PREFIX='patus_map_rec_';
 
 let currentMap='pedra';
 // Nivel v55: so rivais (reacao/cadencia/precisao), sem batota. Guardado no telemovel.
-const LEVELS={facil:{label:'FÁCIL',acc:0.62,cad:1.38,react:1.55},normal:{label:'NORMAL',acc:1,cad:1,react:1},dificil:{label:'DIFÍCIL',acc:1.28,cad:0.8,react:0.68}};
+// v78: Facil menos passeio (acc 0,62->0,72, cad 1,38->1,25)
+const LEVELS={facil:{label:'FÁCIL',acc:0.72,cad:1.25,react:1.55},normal:{label:'NORMAL',acc:1,cad:1,react:1},dificil:{label:'DIFÍCIL',acc:1.28,cad:0.8,react:0.68}};
 let gameLevel='normal';
 try{const lv=localStorage.getItem('patus-level');if(LEVELS[lv])gameLevel=lv;}catch(_){}
 function levelCfg(){return LEVELS[gameLevel]||LEVELS.normal;}
@@ -5889,7 +5891,7 @@ function buildOnlineRoster(humans,aiNames,rng){
  const usedBodies=new Set(slots.filter(x=>x.kind==='ai').map(x=>x.aiName));
  const freeBodies=(aiNames||[]).filter(n=>!usedBodies.has(n));
  let fb=0;
- slots.forEach(x=>{x.bodyName=x.kind==='ai'?x.aiName:(freeBodies[fb++]||null);});
+ slots.forEach(x=>{x.bodyName=x.kind==='ai'?x.aiName:(freeBodies[fb++]||'ONLINE');}); // v78: 8 humanos -> o 8.o usa o corpo ONLINE, nunca invisivel
  const posts=onlineShuffle([1,2,3,4,5,6,7,8],rng);
  slots.forEach((x,i)=>{x.post=posts[i];});
  return slots;
@@ -5899,6 +5901,7 @@ function onlineEliminateLast(standings){
  return standings[standings.length-1].id;
 }
 // ONLINE-LOBBY-PURE-END
+function onlineBodyForName(name){return name==='ONLINE'?ONLINE_HUNTER:(ALL_AI.find(a=>a.userData.name===name)||null);}
 function onlineSlot(id){return online.roster.find(x=>x.id===id)||null;}
 function onlineMySlot(){return onlineSlot(online.myId);}
 function onlineLobbyPlayers(){
@@ -6224,7 +6227,7 @@ function onlineApplyRoster(roster){
  if(me){online.myPost=me.post;playerScore=me.score;}
  online.roster.forEach(x=>{
   if(x.bodyName){
-   const body=ALL_AI.find(a=>a.userData.name===x.bodyName);
+   const body=onlineBodyForName(x.bodyName);
    if(body){body.userData.score=x.score;body.userData.shotsFired=x.shots||0;
     body.userData.clipAmmo=Math.min(5,x.ammo);body.userData.reserveAmmo=Math.max(0,x.ammo-5);}
   }
@@ -6691,14 +6694,15 @@ function updateRulesPane(){
    <b>Reserva da Pedra Ferida (Patos em Bandos):</b><br>
    • <b>Pato Comum:</b> +10 pts · <b>Pato-Real:</b> +20 pts · <b>Pato Dourado:</b> +35 pts<br>
    • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
-   • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15) — a penalização só conta se caírem.<br>
+   • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15) — a penalização só conta se caírem. No máximo 2 no céu ao mesmo tempo.<br>
+   • <b>Alcance do cartucho:</b> 95 m para todos — tu e cada rival.<br>
    • <b>Cartucho:</b> cada tiro abre <b>10 chumbos em leque</b>; pato e proibidos caem com <b>6 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (3+3 derruba). Ferido perde penas, voa mais baixo e a abanar; o jogo diz quantos faltam.<br>
    • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
  }else if(currentMap==='penedofurado'){
   pane.innerHTML=`
-   <b>Reserva do Penedo Furado (Grande Caça na Serra · 120s):</b><br>
+   <b>Reserva do Penedo Furado (Grande Caça na Serra · 120s · ${PENEDO_TOTAL} animais):</b><br>
    • <b>Corça da Serra:</b> +20 pts · <b>Veado-Vermelho:</b> +35 pts · <b>Javali do Penedo:</b> +45 pts<br>
    • <b>Espécie Protegida:</b> <b>Lobo Ibérico (−35 pts)</b> — não abatas o lobo!<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda vai até ao fim do tempo mesmo que fiques sem munições.<br>
@@ -6712,7 +6716,7 @@ function updateRulesPane(){
    • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do Monte do Olival.<br>
    • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — cada tiro abre <b>10 chumbos em leque</b> e o pombo cai ao levar <b>4 chumbos no total</b> — <b>acumulam entre tiros</b> (2+2 derruba). Com 1–3 fica ferido, perde penas e voa afectado; o jogo diz quantos faltam; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
    • <b>Avanço:</b> <b>mira em cima ou um toque à frente</b> do pombo. Perto, mira em cima chega; longe e a cruzar, um pouquinho à frente acerta mais.<br>
-   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s).<br>
+   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s). <b>Alcance do cartucho:</b> 150 m para todos.<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
  }else{
@@ -6721,6 +6725,7 @@ function updateRulesPane(){
    • Os <b>${MONTE_TOTAL_RABBITS} coelhos</b> entram e saem aleatoriamente das 9 tocas espalhadas pela herdade — não nascem infinitos!<br>
    • <b>Coelho Bravo:</b> +15 pts · <b>Coelho Ágil:</b> +25 pts · <b>Coelho Monte Branco:</b> +40 pts<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). A ronda dura os 90s mesmo que fiques sem munições.<br>
+   • <b>Alcance do cartucho:</b> 55 m para todos — tu e cada rival.<br>
    • <b>Cartucho:</b> cada tiro abre <b>10 chumbos em leque</b>; coelho cai com <b>5 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (2+3 derruba). Ferido perde pelo, salta mais baixo e irregular; o jogo diz quantos faltam.<br>
    • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — também acumula até 5 e a penalização só conta se cair; partilha as mesmas tocas dos coelhos, identifica bem antes de disparar!
   `;
@@ -6738,7 +6743,7 @@ function syncEntitiesToPosts(){
   ALL_AI.forEach(h=>{h.visible=false;h.userData.aimLine.visible=false;h.userData.reticleMesh.visible=false;});
   online.roster.forEach(slot=>{
    if(slot.id===online.myId||!slot.bodyName)return;
-   const body=ALL_AI.find(a=>a.userData.name===slot.bodyName);
+   const body=onlineBodyForName(slot.bodyName);
    if(!body)return;
    const pd=defs.find(pp=>pp.id===slot.post)||defs[0];
    body.visible=true;
@@ -6989,7 +6994,7 @@ function stepAIHunters(dt,now){
     ai.userData.shotTimer=0.25;
    }else{
    const cad=prof.cadencia||[2.4,3.4];
-   const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:currentMap==='olival'?1.18:1; // v67: rivais acompanham o abrandamento, sem batota
+   const mapCad=currentMap==='penedofurado'?1.18:currentMap==='pedra'?1.22:1; // v78: Olival cadencia normal (multiplicador 1,18 era do tiro unico)
    ai.userData.shotTimer=(cad[0]+Math.random()*(cad[1]-cad[0]))*mapCad*levelCfg().cad;
    const tgtDist=Math.hypot(ai.userData.currentTarget.position.x-ai.position.x,ai.userData.currentTarget.position.z-ai.position.z);
    const distFactor=Math.max(0.5,1-(tgtDist/aiMaxRange())*0.42);
@@ -7010,7 +7015,7 @@ function stepAIHunters(dt,now){
     // Sem batota: erro gaussiano do perfil/nivel e mesma fisica.
     const origin=ai.position.clone();origin.y+=1.6;
     const tgt=ai.userData.currentTarget;
-    const aimFactor=currentMap==='olival'?0.0325:currentMap==='pedra'?0.021:0.026;
+    const aimFactor=currentMap==='olival'?0.027:currentMap==='pedra'?0.021:0.026; // v78: rivais do Olival mais certeiros (0,0325->0,027)
     const aimSigma=tgtDist*aimFactor/((prof.precisao||1)*levelCfg().acc);
     const dir0=pelletTargetPoint(tgt).sub(origin).normalize();
     const ref=Math.abs(dir0.y)>0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
@@ -8221,7 +8226,7 @@ function shoot(){
 
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  if(isPelletMap()){
-  const candidates=pelletCandidates();
+  const candidates=pelletCandidates().filter(t=>t.position.distanceTo(camera.position)<=aiMaxRange()); // v78: alcance do jogador igual ao dos rivais (Pedra 95, Monte 55, Olival 150)
   if(currentMap==='montebranco')spookMonteRabbits(raycaster.ray.at(45,new THREE.Vector3()));
   const counts=pelletPattern(camera.position,raycaster.ray.direction.clone(),candidates,true);
   if(online.active){
