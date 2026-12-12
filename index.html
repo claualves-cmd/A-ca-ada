@@ -145,28 +145,38 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 }
 
 /* ================= INTRO CINEMATOGRÁFICA ESTILO HOLLYWOOD ================= */
-#introScreen{z-index:30;
- position:fixed;inset:0;z-index:30;
+#introScreen{
+ position:fixed;inset:0;z-index:100;overflow:hidden;isolation:isolate;
  display:flex;flex-direction:column;justify-content:space-between;
- pointer-events:auto;
- background:radial-gradient(ellipse at 50% 42%,rgba(12,24,19,.18) 0%,rgba(4,9,7,.78) 72%,rgba(2,5,4,.96) 100%);
+ pointer-events:auto;background:#102018;
  transition:opacity .7s cubic-bezier(.22,.8,.36,1);
 }
 #introScreen.hidden{opacity:0;pointer-events:none}
+.introLandscape{position:absolute;inset:0;z-index:-2;overflow:hidden;background:linear-gradient(180deg,#7fa6b8 0%,#c8c39a 38%,#e8bd7d 55%,#40543a 72%,#16251c 100%)}
+.introLandscape svg{position:absolute;inset:0;width:100%;height:100%;display:block;animation:introSlowZoom 18s ease-in-out infinite alternate}
+.introShade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(3,10,8,.42),rgba(3,10,8,.08) 34%,rgba(3,10,8,.18) 58%,rgba(2,7,5,.72)),radial-gradient(ellipse at 50% 42%,transparent 0%,rgba(2,8,6,.28) 72%,rgba(1,5,4,.72) 100%)}
+.introMist{position:absolute;left:-25%;width:150%;height:13vh;border-radius:50%;background:radial-gradient(ellipse,rgba(255,246,220,.34),rgba(255,246,220,0) 68%);filter:blur(8px);animation:introMistDrift 13s ease-in-out infinite alternate}
+.introMist.m1{top:48%}.introMist.m2{top:62%;animation-duration:17s;animation-delay:-6s;opacity:.7}
+.introBirds{position:absolute;top:24%;left:-18%;font-size:18px;letter-spacing:18px;color:rgba(20,35,30,.72);animation:introBirdFlight 17s linear infinite;white-space:nowrap}
+.introBirds.b2{top:31%;animation-duration:23s;animation-delay:-9s;font-size:13px;opacity:.65}
+@keyframes introSlowZoom{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.10) translateY(-1.5%)}}
+@keyframes introMistDrift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+@keyframes introBirdFlight{from{transform:translateX(0) translateY(0)}50%{transform:translateX(62vw) translateY(-2vh)}to{transform:translateX(125vw) translateY(1vh)}}
 .letterboxTop,.letterboxBottom{
- width:100%;height:11vh;min-height:54px;max-height:92px;
- background:linear-gradient(180deg,#020403,rgba(3,7,6,.96));
- border-bottom:1px solid rgba(239,185,76,.18);
- display:flex;align-items:center;justify-content:space-between;
+ position:relative;width:100%;height:11vh;min-height:54px;max-height:92px;
+ background:linear-gradient(180deg,rgba(2,5,4,.88),rgba(3,8,6,.58));
+ border-bottom:1px solid rgba(239,185,76,.20);
+ display:flex;align-items:center;justify-content:flex-start;
  padding:0 20px;
 }
 .letterboxBottom{
- border-bottom:0;border-top:1px solid rgba(239,185,76,.18);
- background:linear-gradient(0deg,#020403,rgba(3,7,6,.96));
- justify-content:center;gap:14px;
+ border-bottom:0;border-top:1px solid rgba(239,185,76,.20);
+ background:linear-gradient(0deg,rgba(2,5,4,.90),rgba(3,8,6,.58));
+ justify-content:center;gap:14px;text-align:center;
 }
 .studioStamp{
- font-size:10px;letter-spacing:3.2px;color:#cbb589;text-transform:uppercase;font-weight:700;
+ font-size:10px;letter-spacing:3.2px;color:#e2cda0;text-transform:uppercase;font-weight:700;
+ text-shadow:0 2px 10px rgba(0,0,0,.8);
  opacity:0;animation:cineFade 1s ease forwards .2s;
 }
 .cineStage{
@@ -174,8 +184,8 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  text-align:center;padding:12px 20px;position:relative;
 }
 .cineOverline{
- font-size:11px;letter-spacing:4.5px;color:#e6d3a7;text-transform:uppercase;
- margin-bottom:10px;
+ font-size:11px;letter-spacing:4.5px;color:#f0deb2;text-transform:uppercase;
+ margin-bottom:10px;text-shadow:0 2px 14px rgba(0,0,0,.85);
  opacity:0;animation:cineSlideUp 1s cubic-bezier(.16,.84,.44,1) forwards .45s;
 }
 .cineMainTitle{
@@ -194,38 +204,38 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  animation:lineExpand 1s ease forwards 1.35s;
 }
 .cineCreator{
- font-size:clamp(12px,2.8vw,15px);letter-spacing:3.6px;color:#f3efe4;text-transform:uppercase;
+ font-size:clamp(12px,2.8vw,15px);letter-spacing:3.6px;color:#fffaf0;text-transform:uppercase;
  text-shadow:0 2px 12px rgba(0,0,0,.9);
  opacity:0;animation:cineSlideUp .95s ease forwards 1.65s;
 }
 .cineCreator b{color:var(--gold-bright);font-weight:900}
-.cineTagline{
- margin-top:10px;font-size:11px;letter-spacing:2px;color:#b9d4c0;
- opacity:0;animation:cineSlideUp .95s ease forwards 2.05s;
-}
 .cineActions{
- margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:10px;
+ margin-top:30px;display:flex;flex-direction:column;align-items:center;gap:12px;
  width:min(88vw,340px);
 }
 #pressStartBtn{
- width:100%;padding:15px 22px;border-radius:14px;
+ width:100%;min-height:58px;padding:16px 22px;border-radius:14px;
  border:1px solid #ffe4a3;
- background:linear-gradient(180deg,#c98c32,#8a5918);
- color:#fff;font-size:14px;font-weight:950;letter-spacing:3px;
- cursor:pointer;
+ background:linear-gradient(180deg,#d69a38,#8a5918);
+ color:#fff;font-size:17px;font-weight:950;letter-spacing:4px;
+ cursor:pointer;opacity:1;transform:none;
  box-shadow:0 12px 34px rgba(0,0,0,.65),0 0 24px rgba(239,185,76,.35);
- opacity:0;transform:translateY(10px) scale(.97);
- transition:opacity .45s ease,transform .45s ease,filter .15s;
-}
-#pressStartBtn.ready{
- opacity:1;transform:translateY(0) scale(1);
+ transition:filter .15s,transform .15s;
  animation:pulseGlow 2.2s ease-in-out infinite;
 }
+#pressStartBtn.ready{opacity:1;transform:none}
 #pressStartBtn:active{transform:scale(.97)}
 #skipIntroBtn{
- background:none;border:0;color:#d6e4d9;font-size:10.5px;
- letter-spacing:2px;text-transform:uppercase;cursor:pointer;opacity:.78;
+ background:none;border:0;color:#eef5ee;font-size:10.5px;
+ letter-spacing:2px;text-transform:uppercase;cursor:pointer;opacity:.72;
+ text-shadow:0 2px 10px rgba(0,0,0,.9);padding:6px 10px;
 }
+/* A abertura e opaca e isolada: nada do jogo/HUD/gavetas atras dela. */
+body.intro-open #top,body.intro-open #left,body.intro-open #right,body.intro-open #cross,
+body.intro-open #hitmarker,body.intro-open #combo,body.intro-open #countdown,
+body.intro-open #jamBadge,body.intro-open #reloadBarWrap,body.intro-open #message,
+body.intro-open #hint,body.intro-open #pullBtn,body.intro-open #onlineScoreboard,
+body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay{display:none!important}
 @keyframes titleEpicReveal{
  0%{opacity:0;transform:scale(1.16);letter-spacing:22px}
  100%{opacity:1;transform:scale(1);letter-spacing:clamp(6px,2vw,16px)}
@@ -530,7 +540,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 @media(max-width:640px){#pullBtn{bottom:126px;min-width:168px;padding:14px 22px;font-size:20px}}
 </style>
 </head>
-<body>
+<body class="intro-open">
 <div id="game"></div>
 <div id="vignette"></div>
 <div id="scopeOverlay"><div class="scopeRing"></div></div>
@@ -576,26 +586,43 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 <div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–8</div>
 <button id="pullBtn" type="button">PULL<small id="pullSub">POSTO 1 · CASA ALTA</small></button>
 
-<!-- Ecrã de Intro Cinematográfica estilo Hollywood -->
+<!-- Abertura: paisagem animada, titulo e START. Nada do jogo atras. -->
 <div id="introScreen">
+ <div class="introLandscape" aria-hidden="true">
+  <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Paisagem de caça ao amanhecer">
+   <defs>
+    <linearGradient id="introSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f9db2"/><stop offset=".42" stop-color="#d9c99b"/><stop offset=".62" stop-color="#efbd78"/><stop offset="1" stop-color="#31483a"/></linearGradient>
+    <radialGradient id="introSun"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".35" stop-color="#f4c96d" stop-opacity=".55"/><stop offset="1" stop-color="#f4c96d" stop-opacity="0"/></radialGradient>
+   </defs>
+   <rect width="1000" height="1000" fill="url(#introSky)"/>
+   <circle cx="690" cy="430" r="230" fill="url(#introSun)"/><circle cx="690" cy="430" r="46" fill="#ffe9ad" opacity=".9"/>
+   <path d="M0 520 L170 410 L330 500 L500 390 L690 505 L850 420 L1000 510 L1000 1000 L0 1000Z" fill="#5d7358" opacity=".78"/>
+   <path d="M0 610 L180 520 L360 605 L560 505 L760 610 L1000 530 L1000 1000 L0 1000Z" fill="#38513e" opacity=".92"/>
+   <path d="M0 735 Q240 660 480 725 T1000 700 L1000 1000 L0 1000Z" fill="#1d3428"/>
+   <path d="M0 850 Q300 790 560 845 T1000 825 L1000 1000 L0 1000Z" fill="#102219"/>
+   <g fill="#13271d">
+    <path d="M92 760 l28-105 28 105z"/><path d="M142 785 l24-88 24 88z"/><path d="M798 770 l30-118 30 118z"/><path d="M858 795 l24-92 24 92z"/><path d="M720 800 l22-82 22 82z"/>
+   </g>
+   <g stroke="#13271d" stroke-width="7" stroke-linecap="round"><path d="M120 760v70M166 785v55M828 770v75M882 795v58M742 800v52"/></g>
+   <ellipse cx="500" cy="905" rx="430" ry="48" fill="#d9b978" opacity=".16"/>
+  </svg>
+  <div class="introMist m1"></div><div class="introMist m2"></div>
+  <div class="introBirds">⌒ ⌒ ⌒</div><div class="introBirds b2">⌒ ⌒</div>
+ </div>
+ <div class="introShade" aria-hidden="true"></div>
  <div class="letterboxTop">
   <span class="studioStamp">KLAUS ALVES PRESENTS</span>
-  <span class="studioStamp">CLUBE DE CAÇA</span>
  </div>
-
  <div class="cineStage">
   <div class="cineOverline">UMA EXPERIÊNCIA ORIGINAL DE CAÇA TÁTICA</div>
   <h1 class="cineMainTitle">PATU'S</h1>
   <div class="cineDivider"></div>
   <div class="cineCreator">CRIADO POR <b>KLAUS ALVES</b></div>
-  <div class="cineTagline">PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · MONTE DO OLIVAL · TORNEIO · SALA ONLINE</div>
-
   <div class="cineActions">
-   <button id="pressStartBtn">START</button>
-   <button id="skipIntroBtn">SALTAR ABERTURA</button>
+   <button id="pressStartBtn" type="button">START</button>
+   <button id="skipIntroBtn" type="button">SALTAR ABERTURA</button>
   </div>
  </div>
-
  <div class="letterboxBottom">
   <span class="studioStamp">PATU'S © 2026 · KLAUS ALVES · TODOS OS DIREITOS RESERVADOS</span>
  </div>
@@ -7695,7 +7722,7 @@ function shotSound(){
 }
 
 // ----- Tema original da abertura: "Alvorada no Monte" -----
-// Cordas, trompas/metais, coro sintetizado e percussao de campo.
+// Piano e cordas suaves, melodia original memoravel.
 // Sincronizado com os tempos da animacao: sobretitulo .45s, titulo
 // .75s, filete 1.35s, autor 1.65s e assinatura 2.05s.
 const introMusic={state:'idle',gain:null,nodes:[],startedAt:0,endTimer:null};
@@ -7716,6 +7743,13 @@ function themeOsc({type='sine',freq=440,at=0,dur=1,vol=0.05,detune=0,filterFreq=
 function themeStrings(freq,at,dur,vol=0.035,pan=0){
  themeOsc({type:'sawtooth',freq,at,dur,vol,detune:-5,filterFreq:1250,attack:0.16,pan});
  themeOsc({type:'sawtooth',freq,at,dur,vol:vol*0.82,detune:5,filterFreq:1450,attack:0.18,pan});
+}
+function themePiano(freq,at,dur=1.4,vol=0.055,pan=0){
+ // Piano suave sintetizado: fundamental + harmonicos com queda natural.
+ [[1,1],[2,0.42],[3,0.18],[4,0.07]].forEach(([mult,amp])=>{
+  themeOsc({type:'sine',freq:freq*mult,at,dur,vol:vol*amp,filterFreq:2600,attack:0.012,pan});
+ });
+ themeOsc({type:'triangle',freq,at,dur:dur*0.72,vol:vol*0.34,filterFreq:1500,attack:0.010,pan});
 }
 function themeBrass(freq,at,dur,vol=0.055,pan=0){
  themeOsc({type:'sawtooth',freq,at,dur,vol,filterFreq:1750,attack:0.055,pan});
@@ -7765,46 +7799,35 @@ function startIntroTheme(){
  if(!soundOn||introMusic.state==='playing')return false;
  ensureAudio();
  if(!audioCtx)return false;
- // v75: agendar ja, mesmo suspenso. O currentTime fica congelado enquanto
- // suspenso, logo o tema toca do inicio quando o resume() destravar.
- // Antes dependia da promise/state e podia nunca arrancar no Android.
+ // Agendar ja, mesmo suspenso: currentTime congelado faz o tema tocar
+ // do inicio quando o resume() destravar no gesto do START.
  try{const p=audioCtx.resume();if(p&&p.catch)p.catch(()=>{});}catch(_){}
  stopIntroTheme(0.05);
  introMusic.state='playing';introMusic.nodes=[];
- introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=1.9;introMusic.gain.connect(musicGain);
+ introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=1.15;introMusic.gain.connect(musicGain);
  introMusic.startedAt=audioCtx.currentTime+0.045;
- const D2=73.42,A2=110,D3=146.83,F3=174.61,A3=220,Bb2=116.54,Bb3=233.08,C3=130.81,C4=261.63,D4=293.66,E4=329.63,F4=349.23,G4=392,A4=440,Bb4=466.16,C5=523.25,D5=587.33;
- // 0.00-0.75: pedal grave e chamamento da trompa antes do titulo.
- themeStrings(D2,0,2.15,0.040,-0.18);themeStrings(A2,0,2.15,0.030,0.18);
- themeBass(D2,0,1.15,0.085);themeDrum(0,0.13,82);
- themeHorn(D4,0.45,0.42,0.046,-0.16);themeHorn(F4,0.72,0.42,0.050,-0.08);
- // 0.75: titulo PATU'S — acorde de Re menor, tímpano e coro.
- [D3,F3,A3,D4].forEach((f,i)=>themeBrass(f,0.75,1.55,0.052,-0.24+i*0.16));
- themeChoir([D3,F3,A3],0.75,2.0,0.024);themeDrum(0.75,0.20,98);themeBass(D2,0.75,1.25,0.09);
- // 1.35: filete dourado — subida das cordas.
- [D4,E4,F4,G4,A4].forEach((f,i)=>themeStrings(f,1.35+i*0.11,0.52,0.034,-0.25+i*0.12));
- themeShaker(1.35,0.020,-0.25);themeShaker(1.65,0.016,0.25);
- // 1.65-2.05: autor/assinatura — melodia principal da trompa.
- themeHorn(A4,1.65,0.72,0.058,0.05);themeHorn(G4,2.28,0.46,0.050,0.02);
- themeHorn(F4,2.68,0.52,0.052,-0.03);themeHorn(E4,3.12,0.72,0.048,-0.08);
- themeChoir([Bb2,Bb3,D4,F4],2.05,1.75,0.023);themeBass(Bb2,2.05,1.25,0.078);themeDrum(2.05,0.13,88);
- // Desenvolvimento: Fa maior -> Do maior, com percussao de campo.
- themeChoir([F3,A3,C4],3.55,1.65,0.024);themeBass(87.31,3.55,1.2,0.080);themeDrum(3.55,0.15,92);
- themeHorn(F4,3.55,0.55,0.052,0.10);themeHorn(A4,4.05,0.58,0.056,0.14);themeHorn(C5,4.58,0.82,0.058,0.18);
- themeChoir([C3,C4,E4,G4],4.85,1.55,0.022);themeBass(C3,4.85,1.15,0.078);themeDrum(4.85,0.14,90);
- themeHorn(Bb4,5.05,0.52,0.052,0.12);themeHorn(A4,5.52,0.52,0.054,0.06);themeHorn(G4,5.98,0.66,0.050,0);
- [3.85,4.15,4.45,5.15,5.45,5.75,6.05].forEach((at,i)=>themeShaker(at,0.014,(i%2?0.3:-0.3)));
- // Tensao dominante e resolucao final no titulo.
- themeChoir([110,220,C4,E4],6.35,1.15,0.021);themeBass(A2,6.35,1.05,0.082);themeDrum(6.35,0.16,94);
- themeHorn(E4,6.35,0.42,0.048,-0.08);themeHorn(F4,6.72,0.42,0.052,-0.03);themeHorn(G4,7.08,0.46,0.055,0.03);themeHorn(A4,7.48,0.72,0.060,0.08);
- [D3,F3,A3,D4].forEach((f,i)=>themeBrass(f,8.05,1.85,0.058,-0.24+i*0.16));
- themeChoir([D3,F3,A3,D4],8.05,2.15,0.027);
- themeStrings(D5,8.05,1.9,0.036,0.16);themeStrings(A4,8.05,1.9,0.030,-0.16);
- themeBass(D2,8.05,1.8,0.095);themeDrum(8.05,0.22,98);themeDrum(8.72,0.11,82);
- introMusic.endTimer=setTimeout(()=>{introMusic.state='done';introMusic.endTimer=null;},10450);
+ // Tema original suave "Alvorada no Monte": piano e cordas, melodia
+ // simples e memoravel em Re maior, sem copiar qualquer tema existente.
+ const D3=146.83,E3=164.81,Fs3=185,G3=196,A3=220,B3=246.94,D4=293.66,E4=329.63,Fs4=369.99,G4=392,A4=440,B4=493.88,D5=587.33;
+ // Almofada de cordas quente.
+ [[D3,Fs3,A3,0,4.6],[G3,B3,D4,4.2,4.4],[A3,E4,Fs4,8.2,4.2],[D3,Fs3,A3,12.0,5.2]].forEach(([a,b,c,at,dur])=>{
+  themeStrings(a,at,dur,0.020,-0.18);themeStrings(b,at,dur,0.017,0);themeStrings(c,at,dur,0.015,0.18);
+ });
+ // Baixo de piano discreto, como passos lentos no monte.
+ [[D3,0],[A3,2.1],[G3,4.2],[D4,6.3],[A3,8.2],[E3,10.3],[D3,12.0],[A3,14.2]].forEach(([f,at])=>themePiano(f/2,at,2.4,0.040,0));
+ // Melodia principal: frase curta, respira, repete variada e resolve.
+ const melody=[
+  [Fs4,0.55,1.25],[A4,1.55,1.15],[B4,2.55,1.45],[A4,3.85,1.05],
+  [Fs4,4.75,1.20],[E4,5.75,1.05],[D4,6.65,1.75],
+  [Fs4,8.45,1.15],[A4,9.45,1.05],[D5,10.35,1.55],[B4,11.75,1.05],
+  [A4,12.65,1.15],[Fs4,13.65,1.25],[E4,14.75,1.05],[D4,15.65,2.40]
+ ];
+ melody.forEach(([f,at,dur],i)=>themePiano(f,at,dur,0.062,i%2?0.08:-0.08));
+ // Harmonias de piano muito baixas nos tempos fortes.
+ [[D4,0.55],[Fs4,4.75],[G4,8.45],[Fs4,12.65]].forEach(([f,at])=>themePiano(f,at,2.0,0.026,0.14));
+ introMusic.endTimer=setTimeout(()=>{introMusic.state='done';introMusic.endTimer=null;},18450);
  return true;
 }
-
 
 document.getElementById('zoomBtn').onclick=()=>{
  if(currentMap==='penedofurado')setZoomState(!zoomed);
@@ -7867,11 +7890,11 @@ if(optionsVolume){
   unlockAudio().then(()=>applyMasterVolume());
  });
 }
-setTimeout(()=>{pressStartBtn.classList.add('ready');},1850);
+pressStartBtn.classList.add('ready');
 const introLoadedAt=performance.now();
 let introSuppressPressUntil=0;
 function restartIntroVisual(){
- introScreen.querySelectorAll('.studioStamp,.cineOverline,.cineMainTitle,.cineDivider,.cineCreator,.cineTagline').forEach(el=>{
+ introScreen.querySelectorAll('.studioStamp,.cineOverline,.cineMainTitle,.cineDivider,.cineCreator').forEach(el=>{
   el.style.animation='none';void el.offsetWidth;el.style.animation='';
  });
 }
@@ -7891,6 +7914,7 @@ function openMainMenuFromIntro(){
  if(!introActive)return;
  stopIntroTheme(0.38);
  introActive=false;
+ document.body.classList.remove('intro-open');
  introScreen.classList.add('hidden');
  ambience.desiredMap=currentMap;ambience.desiredLevel=0.45;
  unlockAudio();applyMasterVolume();
