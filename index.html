@@ -226,6 +226,9 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
  background:none;border:0;color:#d6e4d9;font-size:10.5px;
  letter-spacing:2px;text-transform:uppercase;cursor:pointer;opacity:.78;
 }
+.introVolume{display:flex;align-items:center;gap:9px;color:#cbb589;font-size:9.5px;letter-spacing:2.4px;font-weight:800;text-transform:uppercase}
+.introVolume input{width:min(34vw,150px);accent-color:#efb94c;cursor:pointer}
+@media(max-width:820px){.letterboxBottom .studioStamp{display:none}.introVolume input{width:42vw}}
 @keyframes titleEpicReveal{
  0%{opacity:0;transform:scale(1.16);letter-spacing:22px}
  100%{opacity:1;transform:scale(1);letter-spacing:clamp(6px,2vw,16px)}
@@ -575,13 +578,14 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
   <div class="cineTagline">PEDRA FERIDA · MONTE BRANCO · PENEDO FURADO · MONTE DO OLIVAL · TORNEIO · SALA ONLINE</div>
 
   <div class="cineActions">
-   <button id="pressStartBtn">PRESS START</button>
+   <button id="pressStartBtn">ABERTURA COM MÚSICA</button>
    <button id="skipIntroBtn">SALTAR ABERTURA</button>
   </div>
  </div>
 
  <div class="letterboxBottom">
   <span class="studioStamp">PATU'S © 2026 · KLAUS ALVES · TODOS OS DIREITOS RESERVADOS</span>
+  <label class="introVolume" for="introVolume">Volume <input id="introVolume" type="range" min="0" max="100" step="1" value="82" aria-label="Volume do som"></label>
  </div>
 </div>
 
@@ -6454,7 +6458,7 @@ function handleOnlineMessage(msg,conn){
    const g=online.guests.find(x=>x.conn===conn);
    const slot=g?onlineSlot(g.id):null;
    if(slot){slot.ammo=Math.max(0,Math.min(40,Number(msg.ammoLeft)||0));slot.shots=Math.max(slot.shots||0,Number(msg.shots)||0);}
-   tone(90,0.08,'triangle',0.04);onlineBroadcastState();
+   ambienceShotReaction(false);onlineBroadcastState();
   }
  }else if(msg.type==='claim'&&online.role==='host'){
   const g=online.guests.find(x=>x.conn===conn);
@@ -6937,6 +6941,7 @@ function stepAIHunters(dt,now){
     // cada disparo conta, acerte ou falhe — tecto de 40 por ronda
     ai.userData.clipAmmo--;ai.userData.shotsFired++;
     ai.userData.recoilAt=now; // recuo/flash visiveis no corpo do cacador
+    distantShotSound(ai.position);
     if(currentMap==='montebranco')spookMonteRabbits(ai.userData.currentTarget.position);
     if(ai.userData.clipAmmo<=0&&ai.userData.reserveAmmo>0){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
@@ -7159,37 +7164,235 @@ function say(txt,dur=1050){
  msgTimer=setTimeout(()=>{el.style.opacity=0;},dur);
 }
 
-let audioCtx=null, soundOn=true;
+// ===== v73: AUDIO PROCEDURAL (tema da abertura + ambiente por mapa) =====
+// Sem ficheiros externos nem musica de terceiros: tudo sintetizado em
+// WebAudio. O tema e original; o ambiente muda com o terreno e reage
+// aos tiros (silencio breve + fuga de aves), sem pesar no telemovel.
+let audioCtx=null, soundOn=true, masterVolume=0.82;
+let masterGain=null,musicGain=null,ambienceGain=null,sfxGain=null,noiseBuffer=null;
+try{
+ const sv=localStorage.getItem('patus-sound-on');if(sv!==null)soundOn=sv==='1';
+ const vv=Number(localStorage.getItem('patus-volume'));if(Number.isFinite(vv)&&vv>=0&&vv<=1)masterVolume=vv;
+}catch(_){}
+function applyMasterVolume(){
+ if(!masterGain||!audioCtx)return;
+ const t=audioCtx.currentTime;
+ masterGain.gain.cancelScheduledValues(t);
+ masterGain.gain.setTargetAtTime(soundOn?masterVolume:0,t,0.035);
+}
 function ensureAudio(){
- if(audioCtx)return;
+ if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return audioCtx;}
  const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)return;
+ if(!AC)return null;
  audioCtx=new AC();
+ masterGain=audioCtx.createGain();masterGain.gain.value=soundOn?masterVolume:0;
+ const comp=audioCtx.createDynamicsCompressor();
+ comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=5;comp.attack.value=0.004;comp.release.value=0.22;
+ masterGain.connect(comp);comp.connect(audioCtx.destination);
+ musicGain=audioCtx.createGain();musicGain.gain.value=0.9;musicGain.connect(masterGain);
+ ambienceGain=audioCtx.createGain();ambienceGain.gain.value=0.92;ambienceGain.connect(masterGain);
+ sfxGain=audioCtx.createGain();sfxGain.gain.value=1;sfxGain.connect(masterGain);
+ // Ruido partilhado, ligeiramente suavizado para nao soar a estatica pura.
+ const len=audioCtx.sampleRate*3;
+ noiseBuffer=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+ const ch=noiseBuffer.getChannelData(0);let last=0;
+ for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.035*w)/1.035;ch[i]=(last*2.6+w*0.28)*0.72;}
+ return audioCtx;
 }
 function tone(freq,dur,type='sine',vol=0.12){
  if(!soundOn||!audioCtx)return;
+ const t=audioCtx.currentTime;
  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
- o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
- g.gain.setValueAtTime(vol,audioCtx.currentTime);
- g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
- o.connect(g).connect(audioCtx.destination);
- o.start();o.stop(audioCtx.currentTime+dur);
+ o.type=type;o.frequency.setValueAtTime(freq,t);
+ g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t+0.012);
+ g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ o.connect(g);g.connect(sfxGain||audioCtx.destination);
+ o.start(t);o.stop(t+dur+0.03);
 }
-function hollywoodFanfare(){
- ensureAudio();
+
+// ----- Ambiente: camadas continuas + acontecimentos do terreno -----
+const AMBIENCE_PROFILES={
+ pedra:{wind:0.026,water:0.052,leaves:0.020,insect:0.004,interval:[2.6,6.2],events:{bird:30,duck:24,frog:10,wing:10,rustle:8}},
+ montebranco:{wind:0.038,water:0,leaves:0.026,insect:0.017,interval:[2.4,5.8],events:{bird:30,cricket:20,rustle:14,thump:7,wing:8}},
+ penedofurado:{wind:0.064,water:0.024,leaves:0.036,insect:0.003,interval:[3.0,7.0],events:{bird:20,crow:16,branch:10,grunt:7,wing:8}},
+ olival:{wind:0.031,water:0,leaves:0.041,insect:0.030,interval:[2.3,5.4],events:{coo:25,bird:20,wing:17,rustle:10,cricket:8}},
+ treino:{wind:0.037,water:0,leaves:0.021,insect:0.010,interval:[2.8,6.4],events:{bird:34,cricket:14,rustle:10,wing:8}}
+};
+const ambience={map:null,desiredMap:'pedra',desiredLevel:0.45,level:0.45,duckFactor:1,duckUntil:0,sessionGain:null,nodes:[],timer:null,nextEventAt:0,lastReactionAt:0,lastDistantShotAt:0};
+function ambPanNode(pan,dest){
+ if(audioCtx.createStereoPanner){const p=audioCtx.createStereoPanner();p.pan.value=Math.max(-0.85,Math.min(0.85,pan||0));p.connect(dest);return p;}
+ return dest;
+}
+function ambNoiseLayer(session,{type='lowpass',freq=500,q=0.7,gain=0.02,lfoFreq=0.1,lfoDepth=0,pan=0,amFreq=0}={}){
+ if(!gain)return;
+ const src=audioCtx.createBufferSource();src.buffer=noiseBuffer;src.loop=true;
+ src.playbackRate.value=0.82+Math.random()*0.36;
+ const flt=audioCtx.createBiquadFilter();flt.type=type;flt.frequency.value=freq;flt.Q.value=q;
+ const g=audioCtx.createGain();g.gain.value=gain;
+ src.connect(flt);flt.connect(g);g.connect(ambPanNode(pan,session));
+ const nodes=[src,flt,g];
+ if(lfoDepth>0){
+  const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
+  lfo.frequency.value=lfoFreq;lg.gain.value=lfoDepth;lfo.connect(lg);lg.connect(flt.frequency);lfo.start();nodes.push(lfo,lg);
+ }
+ if(amFreq>0){
+  const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
+  lfo.frequency.value=amFreq;lg.gain.value=gain*0.62;lfo.connect(lg);lg.connect(g.gain);lfo.start();nodes.push(lfo,lg);
+ }
+ src.start();ambience.nodes.push(...nodes);
+}
+function applyAmbienceGain(fade=0.7){
+ if(!ambience.sessionGain||!audioCtx)return;
+ const t=audioCtx.currentTime,target=ambience.level*ambience.duckFactor;
+ ambience.sessionGain.gain.cancelScheduledValues(t);
+ ambience.sessionGain.gain.setTargetAtTime(Math.max(0.0001,target),t,Math.max(0.03,fade/3));
+}
+function stopAmbienceSession(fade=0.65){
+ const oldGain=ambience.sessionGain,oldNodes=ambience.nodes;
+ ambience.sessionGain=null;ambience.nodes=[];ambience.map=null;
+ if(!oldGain||!audioCtx)return;
+ const t=audioCtx.currentTime;
+ oldGain.gain.cancelScheduledValues(t);oldGain.gain.setTargetAtTime(0.0001,t,Math.max(0.03,fade/3));
+ setTimeout(()=>{oldNodes.forEach(n=>{try{if(n.stop)n.stop();}catch(_){}try{n.disconnect();}catch(_){}});try{oldGain.disconnect();}catch(_){}},fade*1000+180);
+}
+function startAmbience(map=currentMap,level=1){
+ ambience.desiredMap=AMBIENCE_PROFILES[map]?map:'pedra';
+ ambience.desiredLevel=level;
  if(!soundOn||!audioCtx)return;
- if(audioCtx.state==='suspended')audioCtx.resume();
- const notes=[
-  {f:146.83,t:0.0,d:0.55,type:'sawtooth',v:0.08},
-  {f:220.00,t:0.25,d:0.55,type:'triangle',v:0.11},
-  {f:293.66,t:0.52,d:0.75,type:'sawtooth',v:0.09},
-  {f:369.99,t:0.95,d:0.95,type:'triangle',v:0.12},
-  {f:440.00,t:1.45,d:1.35,type:'sawtooth',v:0.10},
-  {f:587.33,t:1.45,d:1.55,type:'sine',v:0.14}
- ];
- notes.forEach(n=>{
-  setTimeout(()=>tone(n.f,n.d,n.type,n.v),n.t*1000);
- });
+ if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+ ambience.level=level;
+ if(ambience.map===ambience.desiredMap&&ambience.sessionGain){applyAmbienceGain(0.55);return;}
+ stopAmbienceSession(0.55);
+ const prof=AMBIENCE_PROFILES[ambience.desiredMap];
+ const session=audioCtx.createGain();session.gain.value=0.0001;session.connect(ambienceGain);
+ ambience.sessionGain=session;ambience.map=ambience.desiredMap;ambience.nodes=[];
+ ambNoiseLayer(session,{type:'lowpass',freq:390,q:0.55,gain:prof.wind,lfoFreq:0.07,lfoDepth:150,pan:-0.18});
+ ambNoiseLayer(session,{type:'bandpass',freq:760,q:0.65,gain:prof.wind*0.34,lfoFreq:0.11,lfoDepth:230,pan:0.22});
+ if(prof.water){
+  ambNoiseLayer(session,{type:'lowpass',freq:680,q:0.6,gain:prof.water,lfoFreq:0.16,lfoDepth:190,pan:-0.12});
+  ambNoiseLayer(session,{type:'bandpass',freq:1850,q:0.8,gain:prof.water*0.30,lfoFreq:0.23,lfoDepth:420,pan:0.18});
+ }
+ ambNoiseLayer(session,{type:'highpass',freq:2600,q:0.55,gain:prof.leaves,lfoFreq:0.13,lfoDepth:650,pan:0.28});
+ if(prof.insect)ambNoiseLayer(session,{type:'bandpass',freq:5050,q:7,gain:prof.insect,lfoFreq:0.05,lfoDepth:260,pan:-0.3,amFreq:13});
+ applyAmbienceGain(1.15);
+ ambience.nextEventAt=audioCtx.currentTime+1.1+Math.random()*2.2;
+ if(!ambience.timer)ambience.timer=setInterval(ambienceTick,620);
+}
+function setAmbienceLevel(level){
+ ambience.desiredLevel=level;ambience.level=level;
+ if(ambience.sessionGain)applyAmbienceGain(0.65);
+}
+function ambOsc({type='sine',f0=440,f1=null,delay=0,dur=0.25,vol=0.03,pan=0,filterType=null,filterFreq=1800,q=0.8}){
+ if(!soundOn||!audioCtx||!ambience.sessionGain)return;
+ const t=audioCtx.currentTime+delay;
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type;o.frequency.setValueAtTime(f0,t);
+ if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+ g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t+Math.min(0.045,dur*0.28));
+ g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ let head=o;
+ if(filterType){const f=audioCtx.createBiquadFilter();f.type=filterType;f.frequency.value=filterFreq;f.Q.value=q;o.connect(f);head=f;}
+ head.connect(g);g.connect(ambPanNode(pan,ambience.sessionGain));
+ o.start(t);o.stop(t+dur+0.04);
+}
+function ambNoiseBurst({delay=0,dur=0.3,vol=0.03,pan=0,type='bandpass',f0=900,f1=null,q=0.9}){
+ if(!soundOn||!audioCtx||!ambience.sessionGain||!noiseBuffer)return;
+ const t=audioCtx.currentTime+delay;
+ const src=audioCtx.createBufferSource();src.buffer=noiseBuffer;src.loop=true;src.playbackRate.value=0.85+Math.random()*0.4;
+ const f=audioCtx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);
+ if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ const g=audioCtx.createGain();
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t+Math.min(0.05,dur*0.3));
+ g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(ambPanNode(pan,ambience.sessionGain));
+ src.start(t);src.stop(t+dur+0.05);
+}
+function ambienceEvent(kind){
+ const pan=Math.random()*1.5-0.75,far=0.55+Math.random()*0.65;
+ if(kind==='bird'){
+  const base=2300+Math.random()*1900,n=2+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++)ambOsc({f0:base*(0.92+Math.random()*0.18),f1:base*(1.08+Math.random()*0.22),delay:i*0.14,dur:0.11,vol:0.020*far,pan});
+ }else if(kind==='duck'){
+  const n=2+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++)ambOsc({type:'sawtooth',f0:430-Math.random()*70,f1:175,delay:i*0.24,dur:0.18,vol:0.026*far,pan,filterType:'bandpass',filterFreq:920,q:1.7});
+ }else if(kind==='frog'){
+  for(let i=0;i<3;i++)ambOsc({f0:185,f1:92,delay:i*0.19,dur:0.13,vol:0.018*far,pan,filterType:'lowpass',filterFreq:520});
+ }else if(kind==='crow'){
+  const n=2+Math.floor(Math.random()*2);
+  for(let i=0;i<n;i++)ambOsc({type:'sawtooth',f0:690-Math.random()*90,f1:365,delay:i*0.31,dur:0.24,vol:0.024*far,pan,filterType:'bandpass',filterFreq:1250,q:1.4});
+ }else if(kind==='coo'){
+  ambOsc({type:'triangle',f0:525,f1:438,dur:0.28,vol:0.027*far,pan,filterType:'lowpass',filterFreq:950});
+  ambOsc({type:'triangle',f0:465,f1:372,delay:0.34,dur:0.36,vol:0.024*far,pan,filterType:'lowpass',filterFreq:900});
+  if(Math.random()<0.55)ambOsc({type:'triangle',f0:438,f1:350,delay:0.78,dur:0.32,vol:0.020*far,pan,filterType:'lowpass',filterFreq:900});
+ }else if(kind==='wing'){
+  for(let i=0;i<5;i++)ambNoiseBurst({delay:i*0.11,dur:0.09,vol:0.020*far,pan:pan+(i-2)*0.07,f0:620+i*150,f1:1350,q:0.8});
+ }else if(kind==='cricket'){
+  for(let i=0;i<6;i++)ambOsc({f0:4250+Math.random()*350,dur:0.045,vol:0.009*far,pan,delay:i*0.085});
+ }else if(kind==='rustle'){
+  ambNoiseBurst({dur:0.55,vol:0.020*far,pan,type:'bandpass',f0:1500,f1:750,q:0.7});
+ }else if(kind==='branch'){
+  ambNoiseBurst({dur:0.09,vol:0.030*far,pan,type:'highpass',f0:1700,q:0.7});
+  ambNoiseBurst({delay:0.16,dur:0.42,vol:0.016*far,pan,type:'bandpass',f0:1100,f1:620,q:0.7});
+ }else if(kind==='grunt'){
+  ambOsc({type:'sawtooth',f0:145,f1:82,dur:0.34,vol:0.020*far,pan,filterType:'lowpass',filterFreq:430});
+ }else if(kind==='thump'){
+  ambOsc({f0:88,f1:46,dur:0.18,vol:0.026*far,pan,filterType:'lowpass',filterFreq:260});
+ }
+}
+function ambienceTick(){
+ if(!soundOn||!audioCtx||audioCtx.state!=='running'||!ambience.sessionGain||!ambience.map)return;
+ const now=audioCtx.currentTime;
+ if(now<ambience.nextEventAt||now<ambience.duckUntil)return;
+ const prof=AMBIENCE_PROFILES[ambience.map];if(!prof)return;
+ const entries=Object.entries(prof.events);
+ let total=0;entries.forEach(([,w])=>total+=w);
+ let pick=Math.random()*total,kind=entries[0][0];
+ for(const [k,w] of entries){pick-=w;if(pick<=0){kind=k;break;}}
+ ambienceEvent(kind);
+ ambience.nextEventAt=now+prof.interval[0]+Math.random()*(prof.interval[1]-prof.interval[0]);
+}
+function ambienceShotReaction(own=true){
+ if(!soundOn||!audioCtx||!ambience.sessionGain)return;
+ const now=audioCtx.currentTime;
+ if(now-ambience.lastReactionAt<0.9)return;
+ ambience.lastReactionAt=now;
+ ambience.duckFactor=own?0.20:0.42;
+ ambience.duckUntil=now+(own?1.65:1.15);
+ applyAmbienceGain(0.10);
+ setTimeout(()=>{
+  if(!audioCtx)return;
+  ambience.duckFactor=1;applyAmbienceGain(1.7);
+  ambience.nextEventAt=Math.max(ambience.nextEventAt,audioCtx.currentTime+1.2+Math.random()*1.8);
+ },(own?1650:1150));
+ // Fuga breve: asas e um chamamento de alarme, mais forte no Olival/Pedra.
+ if(ambience.map==='olival'||ambience.map==='pedra'||Math.random()<0.55){
+  setTimeout(()=>{ambienceEvent('wing');if(ambience.map==='pedra')ambienceEvent('duck');else if(ambience.map==='olival')ambienceEvent('coo');else ambienceEvent('bird');},110);
+ }
+}
+function distantShotSound(pos){
+ if(!soundOn||!audioCtx||!noiseBuffer)return;
+ const nowMs=performance.now();
+ if(nowMs-ambience.lastDistantShotAt<130)return;
+ ambience.lastDistantShotAt=nowMs;
+ let dist=42,pan=0;
+ try{
+  dist=Math.max(6,camera.position.distanceTo(pos));
+  const to=pos.clone().sub(camera.position).normalize();
+  const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);
+  const right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).normalize();
+  pan=Math.max(-0.8,Math.min(0.8,to.dot(right)));
+ }catch(_){}
+ const delay=Math.min(0.28,dist/343),t=audioCtx.currentTime+delay;
+ const src=audioCtx.createBufferSource();src.buffer=noiseBuffer;src.loop=true;
+ const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.max(360,1250-dist*9);
+ const g=audioCtx.createGain(),vol=Math.max(0.028,Math.min(0.16,2.4/(dist+12)));
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);
+ g.gain.exponentialRampToValueAtTime(0.001,t+0.30);
+ src.connect(f);f.connect(g);g.connect(ambPanNode(pan,sfxGain||audioCtx.destination));
+ src.start(t);src.stop(t+0.34);
+ ambienceShotReaction(false);
 }
 function shotSound(){
  if(!soundOn||!audioCtx)return;
@@ -7200,31 +7403,200 @@ function shotSound(){
  const flt=audioCtx.createBiquadFilter();flt.type='lowpass';flt.frequency.value=1100;
  const g=audioCtx.createGain();g.gain.setValueAtTime(0.45,audioCtx.currentTime);
  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
- src.connect(flt).connect(g).connect(audioCtx.destination);
+ src.connect(flt);flt.connect(g);g.connect(sfxGain||audioCtx.destination);
  src.start();
  tone(72,0.16,'triangle',0.22);
+ ambienceShotReaction(true);
 }
+
+// ----- Tema original da abertura: "Alvorada no Monte" -----
+// Cordas, trompas/metais, coro sintetizado e percussao de campo.
+// Sincronizado com os tempos da animacao: sobretitulo .45s, titulo
+// .75s, filete 1.35s, autor 1.65s e assinatura 2.05s.
+const introMusic={state:'idle',gain:null,nodes:[],startedAt:0,endTimer:null};
+function themeSource(node){introMusic.nodes.push(node);return node;}
+function themeOsc({type='sine',freq=440,at=0,dur=1,vol=0.05,detune=0,filterFreq=1400,attack=0.08,pan=0}){
+ const t0=introMusic.startedAt+at;
+ const o=themeSource(audioCtx.createOscillator()),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+ o.type=type;o.frequency.setValueAtTime(freq,t0);o.detune.value=detune;
+ f.type='lowpass';f.frequency.setValueAtTime(filterFreq,t0);f.Q.value=0.55;
+ g.gain.setValueAtTime(0.0001,t0);
+ g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t0+Math.min(attack,dur*0.45));
+ g.gain.setValueAtTime(Math.max(0.0011,vol),Math.max(t0+attack,t0+dur-0.16));
+ g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+ o.connect(f);f.connect(g);g.connect(ambPanNode(pan,introMusic.gain));
+ o.start(t0);o.stop(t0+dur+0.05);
+ return o;
+}
+function themeStrings(freq,at,dur,vol=0.035,pan=0){
+ themeOsc({type:'sawtooth',freq,at,dur,vol,detune:-5,filterFreq:1250,attack:0.16,pan});
+ themeOsc({type:'sawtooth',freq,at,dur,vol:vol*0.82,detune:5,filterFreq:1450,attack:0.18,pan});
+}
+function themeBrass(freq,at,dur,vol=0.055,pan=0){
+ themeOsc({type:'sawtooth',freq,at,dur,vol,filterFreq:1750,attack:0.055,pan});
+ themeOsc({type:'triangle',freq:freq/2,at,dur,vol:vol*0.55,filterFreq:800,attack:0.045,pan});
+}
+function themeHorn(freq,at,dur,vol=0.05,pan=-0.12){
+ themeOsc({type:'sawtooth',freq,at,dur,vol,filterFreq:980,attack:0.10,pan});
+ themeOsc({type:'sine',freq,at,dur,vol:vol*0.55,filterFreq:1200,attack:0.08,pan});
+}
+function themeChoir(freqs,at,dur,vol=0.026){
+ freqs.forEach((freq,i)=>{
+  themeOsc({type:'sawtooth',freq,at,dur,vol,detune:-7,filterFreq:820,attack:0.42,pan:-0.28+i*0.18});
+  themeOsc({type:'sawtooth',freq,at,dur,vol:vol*0.86,detune:7,filterFreq:920,attack:0.48,pan:-0.20+i*0.18});
+ });
+}
+function themeBass(freq,at,dur=0.75,vol=0.075){
+ themeOsc({type:'triangle',freq,at,dur,vol,filterFreq:520,attack:0.018});
+ themeOsc({type:'sine',freq:freq/2,at,dur:dur*0.9,vol:vol*0.72,filterFreq:360,attack:0.014});
+}
+function themeDrum(at,vol=0.16,freq=92){
+ const t0=introMusic.startedAt+at;
+ const o=themeSource(audioCtx.createOscillator()),g=audioCtx.createGain();
+ o.type='sine';o.frequency.setValueAtTime(freq,t0);o.frequency.exponentialRampToValueAtTime(Math.max(38,freq*0.52),t0+0.42);
+ g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.014);g.gain.exponentialRampToValueAtTime(0.001,t0+0.52);
+ o.connect(g);g.connect(introMusic.gain);o.start(t0);o.stop(t0+0.56);
+ const src=themeSource(audioCtx.createBufferSource());src.buffer=noiseBuffer;src.loop=true;
+ const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=620;
+ const ng=audioCtx.createGain();ng.gain.setValueAtTime(vol*0.36,t0);ng.gain.exponentialRampToValueAtTime(0.001,t0+0.20);
+ src.connect(f);f.connect(ng);ng.connect(introMusic.gain);src.start(t0);src.stop(t0+0.24);
+}
+function themeShaker(at,vol=0.018,pan=0.25){
+ const t0=introMusic.startedAt+at;
+ const src=themeSource(audioCtx.createBufferSource());src.buffer=noiseBuffer;src.loop=true;src.playbackRate.value=1.25;
+ const f=audioCtx.createBiquadFilter();f.type='highpass';f.frequency.value=5200;
+ const g=audioCtx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.018);g.gain.exponentialRampToValueAtTime(0.001,t0+0.13);
+ src.connect(f);f.connect(g);g.connect(ambPanNode(pan,introMusic.gain));src.start(t0);src.stop(t0+0.16);
+}
+function stopIntroTheme(fade=0.35){
+ if(introMusic.endTimer){clearTimeout(introMusic.endTimer);introMusic.endTimer=null;}
+ if(!introMusic.gain||!audioCtx){introMusic.state='idle';return;}
+ const gain=introMusic.gain,nodes=introMusic.nodes,t=audioCtx.currentTime;
+ introMusic.gain=null;introMusic.nodes=[];introMusic.state='idle';
+ gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0.0001,t,Math.max(0.03,fade/3));
+ setTimeout(()=>{nodes.forEach(n=>{try{n.stop();}catch(_){}try{n.disconnect();}catch(_){}});try{gain.disconnect();}catch(_){}},fade*1000+160);
+}
+function startIntroTheme(){
+ if(!soundOn||introMusic.state==='playing')return false;
+ ensureAudio();
+ if(!audioCtx)return false;
+ if(audioCtx.state==='suspended'){
+  if(introMusic.state!=='starting'){
+   introMusic.state='starting';
+   audioCtx.resume().then(()=>{
+    if(introMusic.state==='starting'){introMusic.state='idle';beginIntroExperience(false);}
+   }).catch(()=>{if(introMusic.state==='starting')introMusic.state='idle';});
+  }
+  return false;
+ }
+ if(audioCtx.state!=='running')return false;
+ stopIntroTheme(0.05);
+ introMusic.state='playing';introMusic.nodes=[];
+ introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=0.92;introMusic.gain.connect(musicGain);
+ introMusic.startedAt=audioCtx.currentTime+0.045;
+ const D2=73.42,A2=110,D3=146.83,F3=174.61,A3=220,Bb2=116.54,Bb3=233.08,C3=130.81,C4=261.63,D4=293.66,E4=329.63,F4=349.23,G4=392,A4=440,Bb4=466.16,C5=523.25,D5=587.33;
+ // 0.00-0.75: pedal grave e chamamento da trompa antes do titulo.
+ themeStrings(D2,0,2.15,0.040,-0.18);themeStrings(A2,0,2.15,0.030,0.18);
+ themeBass(D2,0,1.15,0.085);themeDrum(0,0.13,82);
+ themeHorn(D4,0.45,0.42,0.046,-0.16);themeHorn(F4,0.72,0.42,0.050,-0.08);
+ // 0.75: titulo PATU'S — acorde de Re menor, tímpano e coro.
+ [D3,F3,A3,D4].forEach((f,i)=>themeBrass(f,0.75,1.55,0.052,-0.24+i*0.16));
+ themeChoir([D3,F3,A3],0.75,2.0,0.024);themeDrum(0.75,0.20,98);themeBass(D2,0.75,1.25,0.09);
+ // 1.35: filete dourado — subida das cordas.
+ [D4,E4,F4,G4,A4].forEach((f,i)=>themeStrings(f,1.35+i*0.11,0.52,0.034,-0.25+i*0.12));
+ themeShaker(1.35,0.020,-0.25);themeShaker(1.65,0.016,0.25);
+ // 1.65-2.05: autor/assinatura — melodia principal da trompa.
+ themeHorn(A4,1.65,0.72,0.058,0.05);themeHorn(G4,2.28,0.46,0.050,0.02);
+ themeHorn(F4,2.68,0.52,0.052,-0.03);themeHorn(E4,3.12,0.72,0.048,-0.08);
+ themeChoir([Bb2,Bb3,D4,F4],2.05,1.75,0.023);themeBass(Bb2,2.05,1.25,0.078);themeDrum(2.05,0.13,88);
+ // Desenvolvimento: Fa maior -> Do maior, com percussao de campo.
+ themeChoir([F3,A3,C4],3.55,1.65,0.024);themeBass(87.31,3.55,1.2,0.080);themeDrum(3.55,0.15,92);
+ themeHorn(F4,3.55,0.55,0.052,0.10);themeHorn(A4,4.05,0.58,0.056,0.14);themeHorn(C5,4.58,0.82,0.058,0.18);
+ themeChoir([C3,C4,E4,G4],4.85,1.55,0.022);themeBass(C3,4.85,1.15,0.078);themeDrum(4.85,0.14,90);
+ themeHorn(Bb4,5.05,0.52,0.052,0.12);themeHorn(A4,5.52,0.52,0.054,0.06);themeHorn(G4,5.98,0.66,0.050,0);
+ [3.85,4.15,4.45,5.15,5.45,5.75,6.05].forEach((at,i)=>themeShaker(at,0.014,(i%2?0.3:-0.3)));
+ // Tensao dominante e resolucao final no titulo.
+ themeChoir([110,220,C4,E4],6.35,1.15,0.021);themeBass(A2,6.35,1.05,0.082);themeDrum(6.35,0.16,94);
+ themeHorn(E4,6.35,0.42,0.048,-0.08);themeHorn(F4,6.72,0.42,0.052,-0.03);themeHorn(G4,7.08,0.46,0.055,0.03);themeHorn(A4,7.48,0.72,0.060,0.08);
+ [D3,F3,A3,D4].forEach((f,i)=>themeBrass(f,8.05,1.85,0.058,-0.24+i*0.16));
+ themeChoir([D3,F3,A3,D4],8.05,2.15,0.027);
+ themeStrings(D5,8.05,1.9,0.036,0.16);themeStrings(A4,8.05,1.9,0.030,-0.16);
+ themeBass(D2,8.05,1.8,0.095);themeDrum(8.05,0.22,98);themeDrum(8.72,0.11,82);
+ introMusic.endTimer=setTimeout(()=>{introMusic.state='done';introMusic.endTimer=null;},10450);
+ return true;
+}
+
 
 document.getElementById('zoomBtn').onclick=()=>{
  if(currentMap==='penedofurado')setZoomState(!zoomed);
 };
 
-document.getElementById('sound').onclick=()=>{
+const soundBtn=document.getElementById('sound');
+function refreshSoundUI(){soundBtn.textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';}
+soundBtn.onclick=()=>{
  soundOn=!soundOn;
- document.getElementById('sound').textContent=soundOn?'♫ SOM ON':'♫ SOM OFF';
+ try{localStorage.setItem('patus-sound-on',soundOn?'1':'0');}catch(_){}
+ refreshSoundUI();
+ if(soundOn){
+  ensureAudio();applyMasterVolume();
+  if(introActive)beginIntroExperience(false);
+  else startAmbience(ambience.desiredMap||currentMap,ambience.desiredLevel||0.45);
+ }else{
+  stopIntroTheme(0.18);applyMasterVolume();
+ }
 };
+refreshSoundUI();
+document.addEventListener('visibilitychange',()=>{
+ if(!masterGain||!audioCtx)return;
+ const t=audioCtx.currentTime;
+ masterGain.gain.cancelScheduledValues(t);
+ masterGain.gain.setTargetAtTime(document.hidden?0:(soundOn?masterVolume:0),t,0.05);
+});
 
 const introScreen=document.getElementById('introScreen');
 const pressStartBtn=document.getElementById('pressStartBtn');
 const skipIntroBtn=document.getElementById('skipIntroBtn');
 const overlay=document.getElementById('overlay');
 
+const introVolume=document.getElementById('introVolume');
+if(introVolume){
+ introVolume.value=String(Math.round(masterVolume*100));
+ introVolume.addEventListener('pointerdown',e=>e.stopPropagation());
+ introVolume.addEventListener('input',()=>{
+  masterVolume=Math.max(0,Math.min(1,Number(introVolume.value)/100));
+  try{localStorage.setItem('patus-volume',String(masterVolume));}catch(_){}
+  if(masterVolume>0&&!soundOn){soundOn=true;try{localStorage.setItem('patus-sound-on','1');}catch(_){}refreshSoundUI();}
+  ensureAudio();applyMasterVolume();
+  if(introActive&&introMusic.state==='idle')beginIntroExperience(false);
+ });
+}
 setTimeout(()=>{pressStartBtn.classList.add('ready');},1850);
-
+const introLoadedAt=performance.now();
+let introSuppressPressUntil=0;
+function restartIntroVisual(){
+ introScreen.querySelectorAll('.studioStamp,.cineOverline,.cineMainTitle,.cineDivider,.cineCreator,.cineTagline').forEach(el=>{
+  el.style.animation='none';void el.offsetWidth;el.style.animation='';
+ });
+}
+function beginIntroExperience(fromPress){
+ if(!introActive||!soundOn)return false;
+ const delayed=performance.now()-introLoadedAt>350;
+ if(startIntroTheme()){
+  if(delayed)restartIntroVisual();
+  pressStartBtn.textContent='ENTRAR';
+  pressStartBtn.classList.add('ready');
+  if(fromPress)introSuppressPressUntil=performance.now()+850;
+  return true;
+ }
+ return false;
+}
 function openMainMenuFromIntro(){
- hollywoodFanfare();
+ if(!introActive)return;
+ stopIntroTheme(0.38);
  introActive=false;
  introScreen.classList.add('hidden');
+ ensureAudio();applyMasterVolume();
+ startAmbience(currentMap,0.45);
  setTimeout(()=>{
   introScreen.style.display='none';
   updateRulesPane();
@@ -7233,14 +7605,30 @@ function openMainMenuFromIntro(){
   overlay.style.display='flex';
  },520);
 }
-
-pressStartBtn.onclick=openMainMenuFromIntro;
+introScreen.addEventListener('pointerdown',e=>{
+ if(e.target.closest('#skipIntroBtn')||e.target.closest('.introVolume'))return;
+ if(introMusic.state==='idle'){
+  beginIntroExperience(e.target.closest('#pressStartBtn')!==null);
+ }else if(introMusic.state==='playing'&&!e.target.closest('#pressStartBtn')){
+  // Segundo toque fora dos botoes salta a abertura.
+  openMainMenuFromIntro();
+ }
+});
+pressStartBtn.onclick=()=>{
+ if(introMusic.state==='starting')return;
+ if(performance.now()<introSuppressPressUntil)return;
+ if(soundOn&&introMusic.state==='idle'&&beginIntroExperience(true))return;
+ openMainMenuFromIntro();
+};
 skipIntroBtn.onclick=openMainMenuFromIntro;
+// Tenta arrancar com a animacao; se o navegador exigir gesto, o
+// primeiro toque reinicia imagem+musica sincronizadas.
+setTimeout(()=>{if(introActive&&soundOn)beginIntroExperience(false);},60);
 
 document.getElementById('menuBtn').onclick=()=>{
  if(online.active&&online.started&&!online.finished){say('RONDA ONLINE NÃO PAUSA!',1100);return;}
  const estavaAJogar=playing;
- playing=false;updatePullButton();
+ playing=false;setAmbienceLevel(0.35);updatePullButton();
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;countdownPending=true;document.getElementById('countdown').style.display='none';}
  if(estavaAJogar||countdownPending)roundPaused=true;
  reloading=false;
@@ -7274,6 +7662,7 @@ function refreshLevelUI(){
  document.querySelectorAll('.levelChoices button').forEach(b=>b.classList.toggle('active',b.dataset.level===gameLevel));
 }
 function showHubHome(){
+ setAmbienceLevel(0.45);
  document.getElementById('mapPanel').style.display='none';
  document.getElementById('onlineView').style.display='none';
  document.getElementById('hubHome').style.display='block';
@@ -7289,6 +7678,7 @@ function openMapPanel(map,opts={}){
   document.getElementById('play').textContent='COMEÇAR';
  }
  currentMap=map;setZoomState(false);
+ if(audioCtx&&soundOn)startAmbience(map,playing?1:0.5);else{ambience.desiredMap=map;ambience.desiredLevel=0.5;}
  document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c.dataset.map===map));
  worldTreino.visible=(map==='treino');worldPedra.visible=(map==='pedra');
  worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');worldOlival.visible=(map==='olival');
@@ -7398,6 +7788,7 @@ refreshPlayerProfileUI();
 function tournamentDisplayName(id){return id==='PLAYER'?playerDisplayName():id;}
 function setMapUI(map){
  currentMap=map;setZoomState(false);
+ if(audioCtx&&soundOn)startAmbience(map,0.5);else{ambience.desiredMap=map;ambience.desiredLevel=0.5;}
  document.querySelectorAll('.reserveCard').forEach(c=>c.classList.toggle('active',c.dataset.map===map));
  worldTreino.visible=(map==='treino');worldPedra.visible=(map==='pedra');
  worldMonteBranco.visible=(map==='montebranco');worldPenedoFurado.visible=(map==='penedofurado');worldOlival.visible=(map==='olival');
@@ -7972,6 +8363,7 @@ function resetRound(){
 document.getElementById('reloadBtn').onclick=()=>{if(playing)startReload();};
 function startCountdown(fromN){
  if(cdTimer)return; // nunca dois countdowns
+ ensureAudio();applyMasterVolume();startAmbience(currentMap,1);
  countdownPending=true;playing=false;cdN=fromN;
  const cd=document.getElementById('countdown');
  cd.style.display='flex';cd.textContent=cdN>0?cdN:'CAÇA!';tone(cdN>0?440:880,0.16,'triangle',0.13);
@@ -7997,7 +8389,7 @@ document.getElementById('play').onclick=()=>{
   roundPaused=false;overlay.style.display='none';
   document.getElementById('endRound').style.display='none';
   if(countdownPending){startCountdown(cdN);say('CONTAGEM RETOMADA');}
-  else{playing=true;say('RONDA RETOMADA');updatePullButton();}
+  else{playing=true;startAmbience(currentMap,1);say('RONDA RETOMADA');updatePullButton();}
   return;
  }
  resetRound();
