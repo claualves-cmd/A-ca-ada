@@ -4481,6 +4481,57 @@ function pigeonPoints(obj,fromPos){
  const altBonus=Math.max(0,Math.min(10,Math.round((obj.position.y-30)/2.2)));
  return Math.max(15,Math.min(45,(spec.pts-5)+distBonus+altBonus));
 }
+
+// v69 CARTUCHO (so pombos; patos nao mexer): pombo caca-se com
+// cartuchos, nao balas. Cada tiro abre 10 chumbos em leque (cone
+// gaussiano, mais denso no centro, a abrir com a distancia); cada
+// chumbo e um raio e conta no pombo cuja envergadura atravessa.
+// Cai com >=4 chumbos no mesmo tiro; 1-3 = penas e escapa. Dois
+// pombos podem cair no mesmo tiro se ambos levarem >=4.
+const PELLET_COUNT=10,PELLET_NEEDED=4,PELLET_SIGMA=0.0095; // rad
+function gaussRand(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
+ return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function pigeonHitRadius(obj){return 0.85*((obj.userData.spec.scale||0.62)/0.62);}
+function pelletPattern(origin,dir,candidates,visual=false){
+ const counts=new Map();
+ const d=dir.clone().normalize();
+ const ref=Math.abs(d.y)>0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
+ const right=new THREE.Vector3().crossVectors(d,ref).normalize();
+ const up=new THREE.Vector3().crossVectors(right,d).normalize();
+ for(let i=0;i<PELLET_COUNT;i++){
+  const pd=d.clone()
+   .addScaledVector(right,gaussRand()*PELLET_SIGMA)
+   .addScaledVector(up,gaussRand()*PELLET_SIGMA).normalize();
+  if(visual){ // rasto curto dos chumbos a sair da arma
+   const m=new THREE.Mesh(boxGeo,pMatGold);m.scale.setScalar(0.055);
+   m.position.copy(origin).addScaledVector(pd,5);scene.add(m);
+   impactParticles.push({mesh:m,vx:pd.x*95,vy:pd.y*95,vz:pd.z*95,life:0.34});
+  }
+  const ray=new THREE.Ray(origin,pd);
+  let best=null,bestScore=1e9;
+  for(const b of candidates){
+   const toB=b.position.clone().sub(origin);
+   const dist=toB.length();
+   if(dist>175||toB.dot(pd)<=0)continue;
+   const miss=ray.distanceToPoint(b.position);
+   const r=pigeonHitRadius(b);
+   if(miss<=r&&miss/r<bestScore){bestScore=miss/r;best=b;}
+  }
+  if(best)counts.set(best,(counts.get(best)||0)+1);
+ }
+ return counts;
+}
+function spawnFeatherBurst(pos,n){
+ const mat=new THREE.MeshBasicMaterial({color:0xe8edf0,transparent:true,opacity:0.95});
+ for(let i=0;i<7+n*4;i++){
+  const m=new THREE.Mesh(boxGeo,mat);
+  m.scale.set(0.16+Math.random()*0.16,0.05,0.1);
+  m.position.copy(pos);scene.add(m);
+  const a=Math.random()*Math.PI*2,sp=0.8+Math.random()*2.2;
+  impactParticles.push({mesh:m,vx:Math.cos(a)*sp,vy:0.6+Math.random()*1.6,
+   vz:Math.sin(a)*sp,life:0.9+Math.random()*0.5});
+ }
+}
 function spawnPigeonFlock(initial=false){
  if(currentMap!=='olival')return 0;
  if(olivalUnspawned<=0)return 0;
@@ -4570,7 +4621,8 @@ function stepOlivalEntities(dt,gnow){
   const dive=Math.pow(Math.max(0,Math.sin(ud.t*Math.PI*2.4+f.divePhase)),3)*f.diveAmp;
   const nx=f.startX+dx*ud.t+px*(sway+ud.offSide)-(dx/len)*ud.offBack;
   const nz=f.startZ+dz*ud.t+pz*(sway+ud.offSide)-(dz/len)*ud.offBack;
-  const ny=Math.max(15,f.baseY+Math.sin(ud.t*Math.PI*2+f.bobPhase)*1.8-dive+ud.offY
+  const featherDip=(ud.featheredUntil&&gnow<ud.featheredUntil)?Math.sin((ud.featheredUntil-gnow)/900*Math.PI)*1.1:0;
+  const ny=Math.max(15,f.baseY+Math.sin(ud.t*Math.PI*2+f.bobPhase)*1.8-dive-featherDip+ud.offY
              +Math.sin(gnow*0.002+ud.phase)*0.35);
   const vx=dx/f.duration+px*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
   const vz=dz/f.duration+pz*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
@@ -6486,7 +6538,8 @@ function updateRulesPane(){
    • Bandos de <b>pombos-bravos</b> pequenos cruzam lá no alto entre as oliveiras velhas e viram juntos como uma nuvem, com mergulhos ocasionais. População finita de <b>${OLIVAL_TOTAL}</b> por ronda.<br>
    • <b>Pombo-Bravo:</b> 15–45 pts conforme a distância e a altura · <b>Pombo-Torcaz:</b> vale mais · <b>Jovem:</b> mais pequeno e rápido.<br>
    • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do Monte do Olival.<br>
-   • <b>Munições:</b> 40 tiros para todos — tu e cada rival (carregador de 5, recarga de 2,5s). Adianta a mira: são pequenos, altos e velozes.<br>
+   • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — cada tiro abre <b>10 chumbos em leque</b> e o pombo só cai com <b>4 ou mais chumbos</b> no mesmo tiro. Com 1–3 só saem penas e ele escapa; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
+   • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s).<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
  }else{
@@ -6775,7 +6828,36 @@ function stepAIHunters(dt,now){
      ai.userData.reloading=true;ai.userData.reloadEnd=now+RELOAD_MS;
     }
    }
-   if(hasShot && Math.random()<Math.min(0.9,baseAcc*levelCfg().acc*distFactor*moveFactor(ai.userData.currentTarget)*(prof.precisao||1))){
+   if(hasShot&&currentMap==='olival'){
+    // Mesmo cartucho do jogador: 10 chumbos em leque, >=4 derruba.
+    // Sem batota: a mira do rival tem erro gaussiano do perfil/nivel
+    // e os chumbos abrem com a distancia como os do jogador.
+    const origin=ai.position.clone();origin.y+=1.6;
+    const tgt=ai.userData.currentTarget;
+    const aimSigma=tgtDist*0.0275/((prof.precisao||1)*levelCfg().acc);
+    const dir0=tgt.position.clone().sub(origin).normalize();
+    const ref=Math.abs(dir0.y)>0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
+    const right=new THREE.Vector3().crossVectors(dir0,ref).normalize();
+    const up=new THREE.Vector3().crossVectors(right,dir0).normalize();
+    const aimPoint=tgt.position.clone()
+     .addScaledVector(right,gaussRand()*aimSigma)
+     .addScaledVector(up,gaussRand()*aimSigma);
+    const candidates=targets.filter(t=>t.visible&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso')&&t.position.distanceTo(ai.position)<=aiMaxRange());
+    const counts=pelletPattern(origin,aimPoint.sub(origin),candidates,false);
+    const killed=[...counts].filter(([,n])=>n>=PELLET_NEEDED);
+    [...counts].filter(([,n])=>n>=1&&n<PELLET_NEEDED)
+     .forEach(([obj,n])=>{spawnFeatherBurst(obj.position,n);obj.userData.featheredUntil=now+900;});
+    killed.forEach(([pick])=>{
+     const aiPts=pick.userData.spec.kind==='pigeon'?pigeonPoints(pick,ai.position):pick.userData.spec.pts;
+     if(online.active&&online.role==='host')hostOnlineAiKill(ai,pick,aiPts);
+     else{ai.userData.score+=aiPts;triggerHitReaction(pick);}
+    });
+    if(killed.length>1)say(ai.userData.name+': '+killed.length+' POMBOS COM UM TIRO!',1400);
+    else if(killed.length===1&&killed[0][0].userData.spec.sub==='manso')
+     say(ai.userData.name+' ABATEU O POMBO MANSO! -25',1400);
+    ai.userData.currentTarget=null;
+    updateHUD();
+   }else if(hasShot && Math.random()<Math.min(0.9,baseAcc*levelCfg().acc*distFactor*moveFactor(ai.userData.currentTarget)*(prof.precisao||1))){
     const pick=ai.userData.currentTarget;
     if(currentMap==='penedofurado'&&pick.userData.spec.kind==='deer'&&(pick.userData.hp??100)>50&&Math.random()>=(prof.vital??0.15)){
      if(online.active&&online.role==='host'){hostOnlineAiWound(ai,pick);}
@@ -7439,6 +7521,45 @@ function shoot(){
  flashMat.opacity=0.9;
 
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ if(currentMap==='olival'){
+  const candidates=targets.filter(t=>t.visible&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso'));
+  const counts=pelletPattern(camera.position,raycaster.ray.direction.clone(),candidates,true);
+  const killed=[...counts].filter(([,n])=>n>=PELLET_NEEDED);
+  const feathered=[...counts].filter(([,n])=>n>=1&&n<PELLET_NEEDED);
+  feathered.forEach(([obj,n])=>{spawnFeatherBurst(obj.position,n);obj.userData.featheredUntil=gameNow+900;});
+  const maxFeather=feathered.length?Math.max(...feathered.map(([,n])=>n)):0;
+  if(online.active){
+   if(killed.length)killed.forEach(([obj])=>onlineShootHit(obj,obj.userData.spec,{}));
+   else{streak=0;updateCombo();
+    if(maxFeather)say(maxFeather+' CHUMBOS · PENAS! PRECISA DE '+PELLET_NEEDED,1250);}
+  }else if(killed.length){
+   shotsHit++;let total=0,detail=[];
+   killed.forEach(([obj,n])=>{
+    const spec=obj.userData.spec,good=spec.pts>0;
+    streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
+    const combo=(good&&streak>0&&streak%4===0)?10:0;
+    const pts=(spec.kind==='pigeon'?pigeonPoints(obj,camera.position):spec.pts)+combo;
+    total+=pts;detail.push(n+' chumbos · '+spec.label+' '+(pts>0?'+':'')+pts);
+    triggerHitReaction(obj);
+   });
+   playerScore+=total;
+   showHitmarker(total<0);
+   scorePopup((total>0?'+':'')+total,total<0);
+   say(killed.length>1?(killed.length+' POMBOS COM UM TIRO! '+detail.join(' · ')):detail[0]+' PTS!',1550);
+   tone(total<0?150:520,0.14,total<0?'sawtooth':'triangle',0.12);
+   if(navigator.vibrate)navigator.vibrate(total<0?[35,40,35]:18);
+   updateCombo();
+  }else{
+   streak=0;updateCombo();
+   if(maxFeather){showHitmarker(false);
+    say(maxFeather+' CHUMBO'+(maxFeather>1?'S':'')+' · PENAS! FALTOU'+(PELLET_NEEDED-maxFeather>1?'M ':' ')+(PELLET_NEEDED-maxFeather)+' PARA CAIR',1300);
+    tone(330,0.12,'triangle',0.1);}
+  }
+  updateHUD();
+  if(clipAmmo===0&&reserveAmmo>0)startReload();
+  else if(clipAmmo===0&&reserveAmmo===0)say('SEM MUNIÇÕES · A RONDA CONTINUA ATÉ AO FIM',1100);
+  return;
+ }
  const visibleTargets=targets.filter(t=>t.visible);
  const hits=raycaster.intersectObjects(visibleTargets,true).filter(h=>h.object.type!=='Sprite');
  if(currentMap==='penedofurado')spookPenedoHerd(camera.position,hits.length?hits[0].point:raycaster.ray.at(175,new THREE.Vector3()));
@@ -7751,7 +7872,7 @@ document.getElementById('play').onclick=()=>{
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
- else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · POMBOS-BRAVOS NO ALTO · 90S',2200);
+ else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 DERRUBAM · 90S',2400);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
 };
 
