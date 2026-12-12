@@ -1,5 +1,5 @@
-const CACHE='patus-pwa-v86';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon-v64.svg','./icon-v64-maskable.svg'];
+const CACHE='patus-pwa-v87';
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon-v87.svg','./icon-v87-maskable.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

@@ -1,29 +1,30 @@
 {
-  "name": "PATU'S — Clube de Caça",
-  "short_name": "PATU'S",
-  "description": "Clube de caça PATU'S: 8 caçadores, 8 postos, torneio de eliminação e campo de tiro.",
-  "lang": "pt-PT",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#0b1511",
-  "theme_color": "#0b1511",
   "categories": [
     "games"
   ],
+  "description": "Clube de caça PATU'S: 8 caçadores, 8 postos, torneio de eliminação e campo de tiro.",
+  "display": "standalone",
   "icons": [
     {
-      "src": "icon-v64.svg",
+      "src": "icon-v87.svg",
       "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icon-v64-maskable.svg",
+      "src": "icon-v87-maskable.svg",
       "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./",
+  "lang": "pt-PT",
+  "name": "PATU'S — Clube de Caça",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "PATU'S",
+  "start_url": "./",
+  "theme_color": "#0b1511"
 }
