@@ -585,6 +585,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 
  <div class="letterboxBottom">
   <span class="studioStamp">PATU'S © 2026 · KLAUS ALVES · TODOS OS DIREITOS RESERVADOS</span>
+  <span class="studioStamp" id="audioDiag">ÁUDIO: TOCA PARA LIGAR</span>
   <label class="introVolume" for="introVolume">Volume <input id="introVolume" type="range" min="5" max="100" step="1" value="82" aria-label="Volume do som"></label>
  </div>
 </div>
@@ -718,7 +719,7 @@ if(typeof THREE==='undefined'){
  document.getElementById('play').onclick=()=>location.reload();
  return;
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
 // v64: icone adulto estatico versionado (manifest + links no head);
 // o icone dinamico antigo competia com o do manifest no Android.
 
@@ -7169,7 +7170,7 @@ function say(txt,dur=1050){
 // aos tiros (silencio breve + fuga de aves), sem pesar no telemovel.
 let audioCtx=null, soundOn=true, masterVolume=0.82;
 let masterGain=null,musicGain=null,ambienceGain=null,sfxGain=null,noiseBuffer=null;
-let audioUnlockAttempt=0;
+let audioUnlockAttempt=0,audioConfirmPlayed=false;
 // v74: chaves novas. A v73 lia Number(localStorage.getItem(...)); sem valor
 // guardado, Number(null)===0 e o jogo nascia mudo. Valores antigos/zero nao
 // podem voltar a prender o utilizador sem som.
@@ -7189,7 +7190,9 @@ function saveAudioPrefs(){
 }
 try{
  const saved=sanitizeSavedAudioState(localStorage.getItem(SOUND_ON_KEY),localStorage.getItem(VOLUME_KEY));
- soundOn=saved.soundOn;masterVolume=saved.masterVolume;
+ // v75: nunca nascer mudo por estado guardado. SOM OFF vale so na sessao;
+ // ao reabrir, som ligado e volume com chao audivel no altifalante.
+ soundOn=true;masterVolume=Math.max(0.6,saved.masterVolume);
 }catch(_){soundOn=true;masterVolume=0.82;}
 saveAudioPrefs();
 function applyMasterVolume(){
@@ -7212,15 +7215,16 @@ function ensureAudio(){
   try{refreshSoundUI();}catch(_){}
   if(audioCtx.state==='running'){
    applyMasterVolume();
-   if(soundOn&&!introActive&&ambience.desiredMap)startAmbience(ambience.desiredMap,ambience.desiredLevel||0.45);
+   if(soundOn&&introActive&&(introMusic.state==='idle'||introMusic.state==='starting'))beginIntroExperience(false);
+   else if(soundOn&&!introActive&&ambience.desiredMap)startAmbience(ambience.desiredMap,ambience.desiredLevel||0.45);
   }
  });
  masterGain=audioCtx.createGain();masterGain.gain.value=soundOn?masterVolume:0;
  const comp=audioCtx.createDynamicsCompressor();
  comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=5;comp.attack.value=0.004;comp.release.value=0.22;
  masterGain.connect(comp);comp.connect(audioCtx.destination);
- musicGain=audioCtx.createGain();musicGain.gain.value=0.9;musicGain.connect(masterGain);
- ambienceGain=audioCtx.createGain();ambienceGain.gain.value=0.92;ambienceGain.connect(masterGain);
+ musicGain=audioCtx.createGain();musicGain.gain.value=1.6;musicGain.connect(masterGain);
+ ambienceGain=audioCtx.createGain();ambienceGain.gain.value=3.2;ambienceGain.connect(masterGain);
  sfxGain=audioCtx.createGain();sfxGain.gain.value=1;sfxGain.connect(masterGain);
  // Ruido partilhado, ligeiramente suavizado para nao soar a estatica pura.
  const len=audioCtx.sampleRate*3;
@@ -7230,6 +7234,23 @@ function ensureAudio(){
  applyMasterVolume();
  try{refreshSoundUI();}catch(_){}
  return audioCtx;
+}
+// v75: confirmacao audivel imediata no primeiro toque (prova de som).
+// Agendada mesmo com contexto suspenso: toca assim que resume() destrava.
+function playAudioConfirm(){
+ if(audioConfirmPlayed||!audioCtx||!sfxGain)return;
+ audioConfirmPlayed=true;
+ try{
+  const t=audioCtx.currentTime+0.02;
+  [659.25,987.77].forEach((f,i)=>{
+   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+   o.type='sine';o.frequency.value=f;
+   g.gain.setValueAtTime(0.0001,t+i*0.11);
+   g.gain.exponentialRampToValueAtTime(0.16,t+i*0.11+0.015);
+   g.gain.exponentialRampToValueAtTime(0.001,t+i*0.11+0.22);
+   o.connect(g);g.connect(sfxGain);o.start(t+i*0.11);o.stop(t+i*0.11+0.26);
+  });
+ }catch(_){}
 }
 // Desbloqueio robusto Android/Chrome: chamado sincronamente em qualquer
 // gesto. Nunca fica preso numa promise antiga de resume(): cada toque volta
@@ -7251,6 +7272,7 @@ function unlockAudio(){
   }
   return true;
  };
+ playAudioConfirm();
  if(ctx.state==='running')return Promise.resolve(finish());
  try{
   const silent=ctx.createBufferSource();
@@ -7327,11 +7349,8 @@ function startAmbience(map=currentMap,level=1){
  ambience.desiredMap=AMBIENCE_PROFILES[map]?map:'pedra';
  ambience.desiredLevel=level;
  if(!soundOn)return;
- if(!audioCtx||audioCtx.state!=='running'){
-  // Guarda o destino; o proximo gesto/desbloqueio arranca o ambiente.
-  unlockAudio();
-  return;
- }
+ if(!audioCtx){unlockAudio();if(!audioCtx)return;}
+ // v75: arrancar mesmo suspenso; as fontes tocam ao destravar.
  ambience.level=level;
  if(ambience.map===ambience.desiredMap&&ambience.sessionGain){applyAmbienceGain(0.55);return;}
  stopAmbienceSession(0.55);
@@ -7413,7 +7432,7 @@ function ambienceEvent(kind){
  }
 }
 function ambienceTick(){
- if(!soundOn||!audioCtx||audioCtx.state!=='running'||!ambience.sessionGain||!ambience.map)return;
+ if(!soundOn||!audioCtx||!ambience.sessionGain||!ambience.map)return;
  const now=audioCtx.currentTime;
  if(now<ambience.nextEventAt||now<ambience.duckUntil)return;
  const prof=AMBIENCE_PROFILES[ambience.map];if(!prof)return;
@@ -7551,33 +7570,13 @@ function startIntroTheme(){
  if(!soundOn||introMusic.state==='playing')return false;
  ensureAudio();
  if(!audioCtx)return false;
- if(audioCtx.state!=='running'){
-  introMusic.state='starting';
-  try{refreshSoundUI();}catch(_){}
-  // Cada toque tenta outra vez; timeout liberta o estado se o Chrome
-  // mantiver resume() pendente sem gesto valido.
-  const attempt=++audioUnlockAttempt;
-  let resumed;try{resumed=audioCtx.resume();}catch(_){resumed=null;}
-  Promise.resolve(resumed).then(()=>{
-   if(attempt!==audioUnlockAttempt||introMusic.state!=='starting')return;
-   introMusic.state='idle';
-   if(audioCtx.state==='running')beginIntroExperience(false);
-   else try{refreshSoundUI();}catch(_){}
-  }).catch(()=>{
-   if(introMusic.state==='starting')introMusic.state='idle';
-   try{refreshSoundUI();}catch(_){}
-  });
-  setTimeout(()=>{
-   if(attempt===audioUnlockAttempt&&introMusic.state==='starting'&&audioCtx.state!=='running'){
-    introMusic.state='idle';try{refreshSoundUI();}catch(_){}
-   }
-  },1400);
-  return false;
- }
- if(audioCtx.state!=='running')return false;
+ // v75: agendar ja, mesmo suspenso. O currentTime fica congelado enquanto
+ // suspenso, logo o tema toca do inicio quando o resume() destravar.
+ // Antes dependia da promise/state e podia nunca arrancar no Android.
+ try{const p=audioCtx.resume();if(p&&p.catch)p.catch(()=>{});}catch(_){}
  stopIntroTheme(0.05);
  introMusic.state='playing';introMusic.nodes=[];
- introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=0.92;introMusic.gain.connect(musicGain);
+ introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=1.9;introMusic.gain.connect(musicGain);
  introMusic.startedAt=audioCtx.currentTime+0.045;
  const D2=73.42,A2=110,D3=146.83,F3=174.61,A3=220,Bb2=116.54,Bb3=233.08,C3=130.81,C4=261.63,D4=293.66,E4=329.63,F4=349.23,G4=392,A4=440,Bb4=466.16,C5=523.25,D5=587.33;
  // 0.00-0.75: pedal grave e chamamento da trompa antes do titulo.
@@ -7622,6 +7621,8 @@ function refreshSoundUI(){
  soundBtn.textContent=!soundOn?'♫ SOM OFF':(running?'♫ SOM ON':'♫ TOCA P/ SOM');
  soundBtn.setAttribute('aria-label',!soundOn?'Som desligado':(running?'Som ligado':'Toca para ligar o som'));
  soundBtn.title=soundBtn.getAttribute('aria-label');
+ const diag=document.getElementById('audioDiag');
+ if(diag)diag.textContent='ÁUDIO: '+(!soundOn?'DESLIGADO':(running?'LIGADO '+Math.round(masterVolume*100)+'%':'TOCA PARA LIGAR'));
  const press=document.getElementById('pressStartBtn');
  if(press&&introActive&&introMusic.state==='starting')press.textContent='A LIGAR O SOM…';
  else if(press&&introActive&&introMusic.state==='idle')press.textContent='ABERTURA COM MÚSICA';
