@@ -3971,12 +3971,14 @@ addPostPlatforms(worldMontaria,MONTARIA_POSTS,montariaTerrainHeight);
  const snowMat=new THREE.MeshStandardMaterial({color:0xf2f6fa,roughness:.9,flatShading:true});
  const barkMat=new THREE.MeshStandardMaterial({color:0x4a3423,roughness:.97,flatShading:true});
  const trees=[];
- for(let i=0;i<520&&trees.length<230;i++){
-  const x=-175+rngM()*350,z=-175+rngM()*285;
-  const inLane=z>-58&&z<18&&Math.abs(x)<112;
-  if(inLane&&rngM()<0.88)continue; // clareira de passagem, pinheiros raros a tapar
-  if(MONTARIA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<10))continue;
-  if(z>24&&z<58&&Math.abs(x)<82)continue; // linha das portas limpa
+ for(let i=0;i<2600&&trees.length<680;i++){
+  const x=-180+rngM()*360,z=-180+rngM()*300;
+  // v95: pinhal muito mais denso em camadas, mas corredores de tiro
+  // livres: faixas dos javalis e vista frontal de cada porta.
+  if([-34,-18,-2].some(lz=>Math.abs(z-lz)<4.2)&&Math.abs(x)<118)continue;
+  if(MONTARIA_POSTS.some(pp=>Math.hypot(pp.pos.x-x,pp.pos.z-z)<9))continue;
+  if(z>-46&&z<44&&MONTARIA_POSTS.some(pp=>Math.abs(pp.pos.x-x)<3.6))continue;
+  if(z>24&&z<58&&Math.abs(x)<82&&rngM()<0.82)continue;
   trees.push({x,z,s:0.85+rngM()*1.05,rot:rngM()*Math.PI*2});
  }
  const trunkInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.34,1,7),barkMat,trees.length);
@@ -4013,9 +4015,9 @@ addPostPlatforms(worldMontaria,MONTARIA_POSTS,montariaTerrainHeight);
   const g=new THREE.Group(),gy=montariaTerrainHeight(pp.pos.x,pp.pos.z);g.position.set(pp.pos.x,gy,pp.pos.z);
   [[-1.55,-1.25],[1.55,-1.25],[-1.55,1.25],[1.55,1.25]].forEach(([lx,lz])=>addVoxel(g,lx,0.75,lz,0.24,1.5,0.24,barkMat));
   addVoxel(g,0,1.58,0,3.7,0.22,3.1,barkMat);
-  addVoxel(g,0,2.02,-1.48,3.7,0.72,0.18,barkMat);
-  addVoxel(g,-1.78,1.95,0,0.16,0.58,2.9,barkMat);addVoxel(g,1.78,1.95,0,0.16,0.58,2.9,barkMat);
-  addVoxel(g,0,2.43,-1.48,3.85,0.12,0.34,snowMat);
+  addVoxel(g,0,1.80,-1.48,3.7,0.26,0.18,barkMat); // v95 parapeito baixo, abaixo da camara
+  addVoxel(g,-1.78,1.82,0,0.16,0.30,2.9,barkMat);addVoxel(g,1.78,1.82,0,0.16,0.30,2.9,barkMat);
+  addVoxel(g,0,1.96,-1.48,3.85,0.08,0.34,snowMat);
   worldMontaria.add(g);
  });
  // neve a cair leve (pontos, barato no telemovel)
