@@ -4070,7 +4070,7 @@ const DUCK_TYPES={
  comum:{kind:'duck',sub:'comum',label:'PATO COMUM',pts:10,body:0x8a6238,bodyDark:0x654321,head:0x74522f,collar:0xb98d55,breast:0x9c7444,wing:0x6f4e2c,speculum:0x31597e,bill:0xd98a3a,w:42},
  real:{kind:'duck',sub:'real',label:'PATO-REAL',pts:20,body:0x97907f,bodyDark:0x4c4438,head:0x0f7a4d,collar:0xf7f9f7,breast:0x74391f,wing:0x6b5a44,speculum:0x1f6f9f,bill:0xf2ba44,w:23},
  dourado:{kind:'duck',sub:'dourado',label:'PATO DOURADO',pts:35,body:0xc98a22,bodyDark:0x9c6514,head:0x8f5314,collar:0xfff0b8,breast:0xe0a52e,wing:0xe8b438,speculum:0xfff0b8,bill:0xffcf54,w:10},
- neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:15,body:0x39444a,bodyDark:0x262e33,head:0x222a30,collar:0x9bb0bd,breast:0x55636c,wing:0x4b5b66,speculum:0x9bb0bd,bill:0xaec2ce,jamsOthers:true,w:8}
+ neblina:{kind:'duck',sub:'neblina',label:'PATO NEBLINA',pts:40,body:0x39444a,bodyDark:0x262e33,head:0x222a30,collar:0x9bb0bd,breast:0x55636c,wing:0x4b5b66,speculum:0x9bb0bd,bill:0xaec2ce,jamsOthers:true,w:2} // v102: raro a serio (antes w8 + 1 garantido por setor) e vale 40
 };
 const FORBIDDEN_TYPES={
  pombo:{kind:'forbidden',sub:'pombo',label:'POMBO (PROIBIDO!)',pts:-15,body:0x7c858e,belly:0xa7b0b8,wing:0x586169,accent:0x8e4a52,neck:0x3f7d6b,head:0x5d6a75,w:8},
@@ -4868,6 +4868,9 @@ function spawnFlock(size=4){
 
  const specs=[];
  for(let i=0;i<size-forbCount;i++)specs.push(pickWeighted(duckList));
+ // v102: no maximo 1 pato neblina no ceu de cada vez
+ let nebSlots=targets.some(b=>b.userData.spec.sub==='neblina')?0:1;
+ for(let i=0;i<specs.length;i++){if(specs[i].sub==='neblina'){if(nebSlots>0)nebSlots--;else specs[i]=DUCK_TYPES.comum;}}
  for(let i=0;i<forbCount;i++)specs.push(pickWeighted(forbiddenList));
  for(let i=specs.length-1;i>0;i--){const j=Math.floor(onlineRand()*(i+1));const tmp=specs[i];specs[i]=specs[j];specs[j]=tmp;}
 
@@ -4887,7 +4890,7 @@ function seedPedraFlocks(){
   const t0=0.15+onlineRand()*0.55;
   spawnBirdInSector(sec,DUCK_TYPES.comum,0,0,t0,flock);
   spawnBirdInSector(sec,DUCK_TYPES.real,0.015,0.6,t0-0.012,flock);
-  spawnBirdInSector(sec,DUCK_TYPES.neblina,-0.015,-0.6,t0-0.024,flock);
+  spawnBirdInSector(sec,DUCK_TYPES.comum,-0.015,-0.6,t0-0.024,flock); // v102: neblina ja nao nasce garantido em cada setor
  });
  spawnBirdInSector(SECTORS[1],DUCK_TYPES.dourado,0.12,1.6);
  spawnBirdInSector(SECTORS[0],FORBIDDEN_TYPES.pombo,0.35,0.5);
@@ -7382,7 +7385,7 @@ function updateRulesPane(){
   pane.innerHTML=`
    <b>Reserva da Pedra Ferida (Patos em Bandos):</b><br>
    • <b>Pato Comum:</b> +10 pts · <b>Pato-Real:</b> +20 pts · <b>Pato Dourado:</b> +35 pts<br>
-   • <b>Pato Neblina:</b> +15 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
+   • <b>Pato Neblina (preto, raro):</b> +40 pts e <b>inibe a mira dos outros players por 3.5s</b><br>
    • <b>Proibidos:</b> Coruja (−25), Cegonha (−30), Pombo (−15) — a penalização só conta se caírem. No máximo 2 no céu ao mesmo tempo.<br>
    • <b>Alcance do cartucho:</b> ${Math.round(95*equippedWeapon().rangeMul)} m com a tua ${equippedWeapon().name}; rivais 95 m.<br>
    • <b>Cartucho:</b> a tua ${equippedWeapon().name} abre <b>${equippedWeapon().pellets} chumbos em leque</b> (rivais 10); pato e proibidos caem com <b>6 chumbos no total</b>. <b>Acumulam entre tiros e caçadores</b> (3+3 derruba). Ferido perde penas, voa mais baixo e a abanar; o jogo diz quantos faltam.<br>
