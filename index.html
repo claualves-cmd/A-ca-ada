@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1511">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=103">
+<link rel="manifest" href="manifest.webmanifest?v=104">
 <link rel="icon" type="image/svg+xml" href="icon-v103.svg">
 <link rel="apple-touch-icon" href="icon-v103.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
@@ -652,6 +652,41 @@ button.playCard:active{transform:scale(.985)}
 #hubStepTerrain .reserveGrid{grid-template-columns:1fr 1fr;gap:10px;margin:0}
 #hubStepTerrain .reserveCard{min-height:104px;padding:14px}
 #mapModeChoices,#mapModeHint{display:none!important}
+
+/* v104 MODO PC: rato + teclado, ecra grande. Tudo fechado atras de
+   hover/pointer fino: o telemovel nao ve nada disto. */
+@media(hover:hover) and (pointer:fine){
+ canvas{cursor:crosshair}
+ body.mouse-locked canvas{cursor:none}
+ button,.reserveCard,.post{cursor:pointer}
+ button:hover,.reserveCard:hover{filter:brightness(1.13)}
+}
+@media(hover:hover) and (pointer:fine) and (min-width:900px){
+ #overlay .card{width:min(94vw,780px);max-height:94dvh;padding:22px 24px 18px}
+ #overlay .hubHome h1{font-size:54px;letter-spacing:11px}
+ .hubMain{grid-template-columns:1.15fr .85fr;gap:14px}
+ .playHead{font-size:28px}
+ .playPreview{font-size:14px}
+ .spaceTitle{font-size:19px}
+ .spaceSub{font-size:12.5px}
+ .flowOptions .playModes{grid-template-columns:1fr 1fr}
+ #hubStepTerrain .reserveGrid{grid-template-columns:repeat(3,1fr)}
+ #hubStepTerrain .reserveCard{min-height:122px}
+ #hubStepTerrain .reserveCard[data-map="montaria"]{grid-column:auto}
+ .shopGrid{grid-template-columns:1fr 1fr}
+ #top{top:18px;left:18px;right:18px}
+ .brand{font-size:15px}
+ .stat{min-width:66px}
+ .stat b{font-size:21px}
+ #left{left:18px;bottom:20px}
+ #right{right:18px;bottom:20px}
+ #posts{grid-template-columns:repeat(4,46px);gap:6px}
+ .post{padding:10px 0;font-size:13.5px}
+ button.ctrl{padding:12px 17px;font-size:13px}
+ #hint{bottom:20px;font-size:12.5px;padding:8px 17px}
+ #message{font-size:15px;top:19%}
+ #pullBtn{bottom:118px}
+}
 </style>
 </head>
 <body class="intro-open">
@@ -812,7 +847,8 @@ button.playCard:active{transform:scale(.985)}
       <b>Modos:</b> <b>Sozinho</b> — só tu, posto sorteado, objetivo é o recorde local de cada mapa. <b>Contra IA</b> — 8 caçadores, tu e 7 rivais. <b>Multiplayer</b> — sala online com código, espera de 60 segundos e a IA preenche os lugares vagos.<br><br>
       <b>Torneio — último sai:</b> 8 caçadores, 7 rondas, sai o último de cada ronda. A reserva é sorteada em cada ronda, como os postos, sem repetir a anterior. Desempate: com os mesmos pontos, fica à frente quem disparou menos tiros.<br><br>
       <b>Loja e armeiro:</b> compra espingardas com pontos da classificação contra IA/multiplayer (1.º 20 · 2.º 10 · 3.º 5 · restantes 1; eliminado do torneio zero) e equipa a tua no armeiro. Rápidas recarregam depressa com menos chumbos; lentas demoram mas abrem leque maior. A arma vale em todos os modos.<br><br>
-      <b>Controlos:</b> arrasta para mirar, toque rápido dispara, postos 1–8 para mudar/trocar de posto. Dentro de cada mapa: Começar, Nível e Informações com classificação, campeonato, recordes e nome.
+      <b>Controlos no telemóvel:</b> arrasta para mirar, toque rápido dispara, postos 1–8 para mudar/trocar de posto.<br><br>
+      <b>Controlos no PC:</b> ao começar, o rato fica agarrado ao campo — move o rato para mirar e clica para disparar. Se o rato se soltar, clica no campo para agarrar outra vez. <b>R</b> recarrega, <b>1–8</b> muda de posto, <b>Z</b>, botão direito ou roda do rato alterna a mira telescópica no Penedo Furado, <b>Espaço</b> chama o PULL no skeet, <b>F</b> ecrã inteiro e <b>Esc</b> pausa e solta o rato. Dentro de cada mapa: Começar, Nível e Informações com classificação, campeonato, recordes e nome.
      </div>
     </div>
    </div>
@@ -947,6 +983,18 @@ button.playCard:active{transform:scale(.985)}
 <script>
 (()=>{
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+// v104 modo PC: rato/teclado so com ponteiro fino; telemovel intacto.
+const pcFinePointer=window.matchMedia('(hover:hover) and (pointer:fine)');
+function isPCLayout(){return pcFinePointer.matches&&innerWidth>=900;}
+function baseCameraFov(){
+ if(!isPCLayout())return 68; // telemovel: FOV de sempre
+ const a=innerWidth/Math.max(1,innerHeight);
+ return a>=2.1?54:a>=1.55?60:a>=1.15?64:68; // ecra largo sem distorcer as bordas
+}
+function gamePixelRatio(menu){
+ if(menu)return Math.min(devicePixelRatio,1.15);
+ return Math.min(devicePixelRatio,innerWidth>=1600?1.25:1.5);
+}
 if(typeof THREE==='undefined'){
  const ov=document.getElementById('overlay');ov.style.display='flex';
  document.getElementById('introScreen').style.display='none';
@@ -4653,7 +4701,7 @@ function pullClay(){
  say('PULL!',650);
  updateHUD();updatePullButton();
 }
-document.getElementById('pullBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pullClay();});
+document.getElementById('pullBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pullClay();if(e.pointerType==='mouse')requestMouseLock(true);});
 function resolveSkeetClay(obj,broken){
  if(!obj||obj.userData.resolved)return;
  obj.userData.resolved=true;
@@ -6371,7 +6419,7 @@ function getRoundSecondsForMap(){
 
 function setZoomState(active){
  zoomed=(currentMap==='penedofurado')?Boolean(active):false;
- camera.fov=zoomed?32:68;
+ camera.fov=zoomed?32:baseCameraFov();
  camera.updateProjectionMatrix();
  document.getElementById('scopeOverlay').classList.toggle('active',zoomed);
  const zBtn=document.getElementById('zoomBtn');
@@ -8629,7 +8677,7 @@ function setGameMode(mode){
 function setHubBackdrop(on){
  hubBackdrop=!!on;
  document.body.classList.toggle('hub-backdrop',hubBackdrop);
- renderer.setPixelRatio(Math.min(devicePixelRatio,(introActive||hubBackdrop)?1.15:1.5));
+ renderer.setPixelRatio(gamePixelRatio(introActive||hubBackdrop));
  if(hubBackdrop){
   worldTreino.visible=false;worldPedra.visible=true;
   worldMonteBranco.visible=false;worldPenedoFurado.visible=false;worldOlival.visible=false;worldMontaria.visible=false;
@@ -9416,9 +9464,76 @@ let dragging=false;
 let totalDragDist=0;
 let downTime=0;
 let lastX=0, lastY=0;
+// v104 modo PC: o rato mira por movimento (sem arrastar) e o clique
+// dispara. Ao clicar no campo o rato fica agarrado (pointer lock) para
+// a mira nao bater na borda do ecra; Esc solta e pausa. Se o browser
+// recusar o lock, a mira por movimento e o clique continuam a valer.
+let mouseLocked=false;
+let mouseLockFailed=false;
+let suppressLockPause=false;
+let lastMouseX=null,lastMouseY=null;
+const hintEl=document.getElementById('hint');
+function refreshControlHint(){
+ if(!hintEl)return;
+ hintEl.textContent=pcFinePointer.matches
+  ?'Move o rato para mirar · Clique dispara · R recarrega · 1–8 postos · Esc pausa'
+  :'Arrasta para mirar · Toque rápido dispara · Postos 1–8';
+}
+refreshControlHint();
+if(pcFinePointer.addEventListener)pcFinePointer.addEventListener('change',refreshControlHint);
+function aimBy(dx,dy,sens){
+ targetYaw-=dx*sens;
+ if(currentMap==='montaria')targetYaw=THREE.MathUtils.clamp(targetYaw,-1.52,1.52); // v100: quase ate a porta ao lado (87 graus), nunca atras
+ targetPitch-=dy*sens;
+ targetPitch=THREE.MathUtils.clamp(targetPitch,-0.42,0.92);
+ aimVel=Math.min(1,aimVel+Math.hypot(dx,dy)*0.012);
+}
+function skeetWaitingPull(){
+ return currentMap==='treino'&&trainingMode==='clay'&&clayState.waitingPull&&!clayState.finished;
+}
+function requestMouseLock(explicit){
+ if(mouseLocked||mouseLockFailed||!pcFinePointer.matches)return;
+ const el=renderer.domElement;
+ if(!el.requestPointerLock){if(explicit)mouseLockFailed=true;return;}
+ try{
+  const p=el.requestPointerLock();
+  // Recusa sem gesto (ex.: convidado online) nao condena a sessao:
+  // so o clique explicito no campo/PULL marca o fallback sem lock.
+  if(p&&p.catch)p.catch(()=>{if(explicit)mouseLockFailed=true;});
+ }catch(_){if(explicit)mouseLockFailed=true;}
+}
+document.addEventListener('pointerlockchange',()=>{
+ mouseLocked=document.pointerLockElement===renderer.domElement;
+ document.body.classList.toggle('mouse-locked',mouseLocked);
+ lastMouseX=null;lastMouseY=null;
+ if(mouseLocked){if(playing)say('RATO AGARRADO · MOVE PARA MIRAR · CLIQUE DISPARA · ESC PAUSA',1600);return;}
+ if(suppressLockPause){suppressLockPause=false;return;}
+ // Esc (ou Alt+Tab) soltou o rato a meio da ronda: pausa, como o VOLTAR.
+ if((playing||countdownPending)&&pcFinePointer.matches){
+  if(online.active&&online.started&&!online.finished){say('RATO SOLTO · CLICA NO CAMPO PARA AGARRAR OUTRA VEZ',1600);return;}
+  const mb=document.getElementById('menuBtn');if(mb)mb.click();
+ }
+});
+document.addEventListener('pointerlockerror',()=>{mouseLockFailed=true;});
 
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(!playing)return;
+ if(e.pointerType==='mouse'){
+  if(e.button===2){ // botao direito: mira no Penedo, recarrega nos outros
+   if(currentMap==='penedofurado')setZoomState(!zoomed);else startReload();
+   return;
+  }
+  if(e.button!==0)return;
+  if(skeetWaitingPull()){pullClay();requestMouseLock(true);return;}
+  if(!mouseLocked&&!mouseLockFailed&&pcFinePointer.matches){
+   // Primeiro clique agarra o rato; nao gasta tiro a capturar.
+   requestMouseLock(true);
+   say('A AGARRAR O RATO · CLIQUE DISPARA',1200);
+   return;
+  }
+  shoot();
+  return;
+ }
  dragging=true;
  totalDragDist=0;
  downTime=performance.now();
@@ -9428,21 +9543,30 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 });
 
 renderer.domElement.addEventListener('pointermove',e=>{
- if(!dragging || !playing)return;
+ if(!playing)return;
+ if(e.pointerType==='mouse'){
+  let dx=0,dy=0;
+  if(mouseLocked){
+   dx=e.movementX||0;dy=e.movementY||0;
+  }else{
+   if(lastMouseX===null){lastMouseX=e.clientX;lastMouseY=e.clientY;return;}
+   dx=e.clientX-lastMouseX;dy=e.clientY-lastMouseY;
+   lastMouseX=e.clientX;lastMouseY=e.clientY;
+  }
+  if(dx||dy)aimBy(dx,dy,zoomed?0.0009:0.0021);
+  return;
+ }
+ if(!dragging)return;
  const dx=e.clientX-lastX;
  const dy=e.clientY-lastY;
  totalDragDist+=Math.hypot(dx,dy);
- const sens=zoomed?0.0015:0.0031;
- targetYaw-=dx*sens;
- if(currentMap==='montaria')targetYaw=THREE.MathUtils.clamp(targetYaw,-1.52,1.52); // v100: quase ate a porta ao lado (87 graus), nunca atras
- targetPitch-=dy*sens;
- targetPitch=THREE.MathUtils.clamp(targetPitch,-0.42,0.92);
- aimVel=Math.min(1,aimVel+Math.hypot(dx,dy)*0.012);
+ aimBy(dx,dy,zoomed?0.0015:0.0031);
  lastX=e.clientX;
  lastY=e.clientY;
 });
 
-renderer.domElement.addEventListener('pointerup',()=>{
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(e.pointerType==='mouse')return; // no PC o tiro sai no clique (pointerdown)
  if(!dragging)return;
  const elapsed=performance.now()-downTime;
  if(playing && totalDragDist<10 && elapsed<280){
@@ -9451,13 +9575,39 @@ renderer.domElement.addEventListener('pointerup',()=>{
  dragging=false;
 });
 renderer.domElement.addEventListener('pointercancel',()=>{dragging=false;});
+renderer.domElement.addEventListener('contextmenu',e=>{if(playing)e.preventDefault();});
+renderer.domElement.addEventListener('wheel',e=>{
+ if(!playing||currentMap!=='penedofurado')return;
+ e.preventDefault();
+ setZoomState(e.deltaY<0); // roda para cima aproxima, para baixo afasta
+},{passive:false});
 
 addEventListener('keydown',e=>{
+ if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
+ const key=e.key.toLowerCase();
+ if(key==='f'&&!e.repeat){
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+  return;
+ }
  if(!playing)return;
  if(['1','2','3','4','5','6','7','8'].includes(e.key))selectPost(Number(e.key));
- if(e.key.toLowerCase()==='r')startReload();
- if(e.key.toLowerCase()==='z' && currentMap==='penedofurado')setZoomState(!zoomed);
- if(e.code==='Space')shoot();
+ if(key==='r'&&!e.repeat)startReload();
+ if(key==='z'&&!e.repeat&&currentMap==='penedofurado')setZoomState(!zoomed);
+ if(e.code==='Space'){
+  e.preventDefault();
+  if(!e.repeat){if(skeetWaitingPull())pullClay();else shoot();}
+ }
+ if((key==='p'||e.key==='Escape')&&!e.repeat&&!mouseLocked){
+  const mb=document.getElementById('menuBtn');if(mb)mb.click();
+ }
+ // Setas/WASD: apoio fino a mira, sem rato nem toque.
+ const step=zoomed?0.018:0.045;
+ const sens=zoomed?0.0009:0.0021;
+ if(e.key==='ArrowLeft'||key==='a'){e.preventDefault();aimBy(-step/sens,0,sens);}
+ if(e.key==='ArrowRight'||key==='d'){e.preventDefault();aimBy(step/sens,0,sens);}
+ if(e.key==='ArrowUp'||key==='w'){e.preventDefault();aimBy(0,-step/sens,sens);}
+ if(e.key==='ArrowDown'||key==='s'){e.preventDefault();aimBy(0,step/sens,sens);}
 });
 
 function clearAllEntities(){
@@ -9577,6 +9727,7 @@ function startCountdown(fromN){
  setHubBackdrop(false);
  ambience.desiredMap=currentMap;ambience.desiredLevel=1;unlockAudio();applyMasterVolume();startAmbience(currentMap,1);
  countdownPending=true;playing=false;cdN=fromN;
+ requestMouseLock(); // PC: entra na ronda ja com o rato agarrado
  const cd=document.getElementById('countdown');
  cd.style.display='flex';cd.textContent=cdN>0?cdN:'CAÇA!';tone(cdN>0?440:880,0.16,'triangle',0.13);
  cdTimer=setInterval(()=>{
@@ -9605,7 +9756,7 @@ document.getElementById('play').onclick=()=>{
   roundPaused=false;overlay.style.display='none';
   document.getElementById('endRound').style.display='none';
   if(countdownPending){startCountdown(cdN);say('CONTAGEM RETOMADA');}
-  else{playing=true;startAmbience(currentMap,1);say('RONDA RETOMADA');updatePullButton();}
+  else{playing=true;startAmbience(currentMap,1);say('RONDA RETOMADA');updatePullButton();requestMouseLock(true);}
   return;
  }
  resetRound();
@@ -9796,6 +9947,8 @@ function loop(now){
   camera.rotation.z=0;
  }
 
+ // Ronda acabou/pausou com o rato agarrado: soltar para o menu ser clicavel.
+ if(!playing&&!countdownPending&&mouseLocked){suppressLockPause=true;document.exitPointerLock();}
  if(!fpsChecked&&playing){fpsAcc+=dt;fpsN++;if(fpsN>=150){fpsChecked=true;if(fpsAcc/fpsN>0.026){renderer.setPixelRatio(1);sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}
  renderer.render(scene,camera);
 }
@@ -9806,9 +9959,11 @@ requestAnimationFrame(loop);
 
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
+ if(!zoomed)camera.fov=baseCameraFov();
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,(introActive||hubBackdrop)?1.15:1.5));
+ renderer.setPixelRatio(gamePixelRatio(introActive||hubBackdrop));
+ refreshControlHint();
 });
 })();
 </script>

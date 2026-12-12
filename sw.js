@@ -1,4 +1,4 @@
-const CACHE='patus-pwa-v103';
+const CACHE='patus-pwa-v104';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-v103.svg','./icon-v103-maskable.svg'];
 const CDN=[
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
