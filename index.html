@@ -634,7 +634,7 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
    <div class="accBody" id="hubacc-informacoes">
     <div class="boxPane">
      <b>Modos:</b> <b>Sozinho</b> — só tu, posto sorteado, objetivo é o recorde local de cada mapa. <b>Contra IA</b> — 8 caçadores, tu e 7 rivais. <b>Multiplayer</b> — sala online com código, espera de 60 segundos e a IA preenche os lugares vagos.<br><br>
-     <b>Torneio — último sai:</b> 8 caçadores, 7 rondas, sai o último de cada ronda. Desempate: com os mesmos pontos, fica à frente quem disparou menos tiros.<br><br>
+     <b>Torneio — último sai:</b> 8 caçadores, 7 rondas, sai o último de cada ronda. A reserva é sorteada em cada ronda, como os postos, sem repetir a anterior. Desempate: com os mesmos pontos, fica à frente quem disparou menos tiros.<br><br>
      <b>Controlos:</b> arrasta para mirar, toque rápido dispara, postos 1–8 para mudar/trocar de posto. Dentro de cada mapa: Começar, Nível e Informações com classificação, campeonato, recordes e nome em gavetas.
     </div>
    </div>
@@ -736,7 +736,7 @@ body.intro-open #overlay,body.intro-open #vignette,body.intro-open #scopeOverlay
    <div id="infoPanel" style="display:none">
     <button type="button" class="accBtn" data-acc="classificacao">CLASSIFICAÇÃO<span class="accArrow">▾</span></button>
     <div class="accBody" id="acc-classificacao">
-     <div class="boxPane"><b>Torneio — último sai:</b> 8 caçadores, 7 rondas, em cada ronda sai o último classificado. <b>Desempate:</b> com os mesmos pontos, fica à frente quem disparou <b>menos tiros</b> — quem disparou mais fica atrás e é esse que sai.</div>
+     <div class="boxPane"><b>Torneio — último sai:</b> 8 caçadores, 7 rondas, em cada ronda sai o último classificado. A reserva é sorteada em cada ronda, como os postos, sem repetir a anterior. <b>Desempate:</b> com os mesmos pontos, fica à frente quem disparou <b>menos tiros</b> — quem disparou mais fica atrás e é esse que sai.</div>
      <div id="tournamentBoard"></div>
      <div class="boxPane" id="paneRank">
       <div id="liveMatchStandings"></div>
@@ -5774,7 +5774,20 @@ const TOURNAMENT_MAPS=['pedra','montebranco','penedofurado','olival'];
 const TOURNAMENT_MAP_NAMES={pedra:'Pedra Ferida',montebranco:'Monte Branco',penedofurado:'Penedo Furado',olival:'Monte do Olival'};
 let tournament=null;          // estado guardado (pode estar em pausa no hub)
 let tournamentRoundActive=false; // true so durante uma ronda do torneio
-function tournamentMapForRound(r){return TOURNAMENT_MAPS[(r-1)%TOURNAMENT_MAPS.length];}
+// v85: reserva sorteada em cada ronda, como os postos. Sem sequencia
+// fixa e sem repetir a reserva da ronda anterior.
+function drawTournamentMap(lastMap){
+ const pool=TOURNAMENT_MAPS.filter(m=>m!==lastMap);
+ return pool[Math.floor(Math.random()*pool.length)];
+}
+function ensureTournamentMapDrawn(){
+ if(!tournament)return TOURNAMENT_MAPS[0];
+ if(!TOURNAMENT_MAPS.includes(tournament.currentMap)){
+  const last=tournament.history.length?tournament.history[tournament.history.length-1].map:null;
+  tournament.currentMap=drawTournamentMap(last);saveTournament();
+ }
+ return tournament.currentMap;
+}
 function tournamentAliveNames(){return tournament?tournament.alive.slice():[];}
 // v58: postos do torneio sempre sorteados em cada ronda (vivos apenas);
 // o jogador nao repete o posto da ronda anterior se houver alternativa.
@@ -5807,6 +5820,7 @@ function loadTournament(){
   t.eliminated=Array.isArray(t.eliminated)?t.eliminated:[];
   t.lastPlayerPost=(t.lastPlayerPost>=1&&t.lastPlayerPost<=8)?t.lastPlayerPost:0;
   t.currentPosts=(t.currentPosts&&typeof t.currentPosts==='object')?t.currentPosts:{};
+  if(!TOURNAMENT_MAPS.includes(t.currentMap))t.currentMap=null;
   return t;
  }catch(_){return null;}
 }
@@ -6324,7 +6338,7 @@ function startOnlineRound(seed,map,mode,roster,round){
  overlay.style.display='none';
  document.getElementById('endRound').style.display='none';
  startCountdown(3);
- say((online.mode==='tournament'?'TORNEIO ONLINE · RONDA '+online.round+' · ':'SALA ONLINE · ')+
+ say((online.mode==='tournament'?'TORNEIO ONLINE · RONDA '+online.round+' · RESERVA SORTEADA: '+TOURNAMENT_MAP_NAMES[currentMap].toUpperCase()+' · ':'SALA ONLINE · ')+
   (online.spectating?'FOSTE ELIMINADO · A ASSISTIR':'POSTO '+online.myPost+' SORTEADO')+' · 8 CAÇADORES',2400);
  onlineStatus('Ronda online a decorrer na sala '+online.code+'.');
  if(online.role==='host'){
@@ -6339,10 +6353,12 @@ function hostStartOnline(auto){
  const rematch=online.finished;
  if(online.mode==='tournament'&&rematch&&online.tournamentAlive&&online.tournamentAlive.length>1){
   online.round=(online.round||1)+1;
-  online.map=TOURNAMENT_MAPS[(online.round-1)%TOURNAMENT_MAPS.length];
+  online.map=drawTournamentMap(online.lastTournamentMap||online.map);
  }else if(!rematch||online.mode!=='tournament'||!online.tournamentAlive||online.tournamentAlive.length<=1){
   online.round=1;online.tournamentAlive=null;
+  if(online.mode==='tournament')online.map=drawTournamentMap(null);
  }
+ if(online.mode==='tournament')online.lastTournamentMap=online.map;
  const humans=onlineLobbyPlayers();
  let roster=buildOnlineRoster(humans,AI_ORDER.map(a=>a.userData.name));
  if(online.mode==='tournament'&&online.tournamentAlive){
@@ -8198,11 +8214,11 @@ function renderTournamentUI(){
   btnNew.style.display='none';btnSim.style.display='none';btnLeave.style.display='block';
   btnLeave.textContent='FECHAR ESTE TORNEIO';return;
  }
- const map=tournamentMapForRound(tournament.round);
- board.innerHTML='<div class="tRound">RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[map].toUpperCase()+' · '+tournament.alive.length+' CAÇADORES VIVOS</div>'+
+ const map=ensureTournamentMapDrawn();
+ board.innerHTML='<div class="tRound">RONDA '+tournament.round+'/7 · RESERVA SORTEADA: '+TOURNAMENT_MAP_NAMES[map].toUpperCase()+' · '+tournament.alive.length+' CAÇADORES VIVOS</div>'+
   tournament.alive.map(id=>'<div class="rankRow '+(id==='PLAYER'?'me':'')+'"><span>'+escapeHtml(tournamentDisplayName(id))+'</span><b>EM JOGO</b></div>').join('')+
   tournament.eliminated.map(e=>'<div class="rankRow eliminated"><span>✕ '+escapeHtml(tournamentDisplayName(e.id))+'</span><small>saiu na ronda '+e.round+' · '+TOURNAMENT_MAP_NAMES[e.map]+'</small></div>').join('');
- main.textContent=playerAlive?('CONTINUAR TORNEIO · RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[map].toUpperCase()):'FOSTE ELIMINADO — SIMULA OU SAI';
+ main.textContent=playerAlive?('CONTINUAR TORNEIO · RONDA '+tournament.round+'/7 · RESERVA SORTEADA: '+TOURNAMENT_MAP_NAMES[map].toUpperCase()):'FOSTE ELIMINADO — SIMULA OU SAI';
  btnNew.style.display='block';btnLeave.style.display='block';btnLeave.textContent='SAIR DO TORNEIO';
  btnSim.style.display=playerAlive?'none':'block';
 }
@@ -8217,15 +8233,15 @@ function beginTournamentRound(){
  document.getElementById('endRound').style.display='none';
  tournament.phase='playing';tournament.lastEliminated=null;
  tournamentRoundActive=true;saveTournament();renderTournamentUI();
- setMapUI(tournamentMapForRound(tournament.round));
+ setMapUI(ensureTournamentMapDrawn());
  resetRound();
  overlay.style.display='none';
  startCountdown(3);
- say('TORNEIO · RONDA '+tournament.round+'/7 · POSTO '+activePostId+' SORTEADO'+(tournament.round>=2?' · TOCA NUM POSTO PARA TROCAR':''),2400);
+ say('TORNEIO · RONDA '+tournament.round+'/7 · RESERVA SORTEADA: '+TOURNAMENT_MAP_NAMES[currentMap].toUpperCase()+' · POSTO '+activePostId+' SORTEADO'+(tournament.round>=2?' · TOCA NUM POSTO PARA TROCAR':''),2400);
 }
 function newTournament(){
  tournament={round:1,phase:'ready',alive:['PLAYER'].concat(AI_ORDER.map(a=>a.userData.name)),
-  eliminated:[],history:[],winner:null,lastEliminated:null,lastStandings:null,lastPlayerPost:0,currentPosts:{}};
+  eliminated:[],history:[],winner:null,lastEliminated:null,lastStandings:null,lastPlayerPost:0,currentPosts:{},currentMap:drawTournamentMap(null)};
  saveTournament();renderTournamentUI();beginTournamentRound();
 }
 function handleTournamentRoundEnd(standings){
@@ -8242,7 +8258,7 @@ function handleTournamentRoundEnd(standings){
  if(tournament.alive.length<=1){
   tournament.phase='finished';tournament.winner=tournament.alive[0]||elimId;
  }else{
-  tournament.round=playedRound+1;tournament.phase='ready';
+  tournament.round=playedRound+1;tournament.phase='ready';tournament.currentMap=drawTournamentMap(map);
  }
  saveTournament();renderTournamentUI();
  return elimId;
@@ -8250,7 +8266,7 @@ function handleTournamentRoundEnd(standings){
 function simulateTournamentRest(){
  if(!tournament||tournament.phase==='finished')return;
  while(tournament.alive.length>1&&tournament.round<=7){
-  const map=tournamentMapForRound(tournament.round);
+  const map=ensureTournamentMapDrawn();
   const rows=tournament.alive.map(id=>{
    const ai=ALL_AI.find(a=>a.userData.name===id);
    const prof=ai?ai.userData.profile:{precisao:1,cadencia:[2.6,3.4]};
@@ -8264,7 +8280,7 @@ function simulateTournamentRest(){
   tournament.eliminated.push({id:last.id,round:tournament.round,map,pts:last.pts});
   tournament.alive=tournament.alive.filter(id=>id!==last.id);
   tournament.lastEliminated=last.id;tournament.lastStandings=rows;
-  tournament.round++;
+  tournament.round++;tournament.currentMap=drawTournamentMap(map);
  }
  tournament.phase='finished';tournament.winner=tournament.alive[0];
  tournamentRoundActive=false;saveTournament();renderTournamentUI();renderRankingUI();
@@ -8361,7 +8377,7 @@ function finishRound(reasonLabel='FIM DA RONDA'){
   }else{
    document.getElementById('ovTitle').textContent='RONDA '+playedRound+'/7 TERMINADA';
    document.getElementById('ovTag').textContent=myRank+'.º LUGAR · '+playerScore+' PTS · ✕ '+tournamentDisplayName(elimId).toUpperCase()+' ELIMINADO · RESTAM '+tournament.alive.length;
-   document.getElementById('play').textContent='RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[tournamentMapForRound(tournament.round)].toUpperCase()+' — ENTRAR';
+   document.getElementById('play').textContent='RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[ensureTournamentMapDrawn()].toUpperCase()+' — ENTRAR';
   }
   openMapPanel(currentMap,{keepState:true,info:true,result:true});
   overlay.style.display='flex';
