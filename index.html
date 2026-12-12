@@ -4484,14 +4484,24 @@ function pigeonPoints(obj,fromPos){
 
 // v69 CARTUCHO (so pombos; patos nao mexer): pombo caca-se com
 // cartuchos, nao balas. Cada tiro abre 10 chumbos em leque (cone
-// gaussiano, mais denso no centro, a abrir com a distancia); cada
-// chumbo e um raio e conta no pombo cuja envergadura atravessa.
+// gaussiano, mais denso no centro, a abrir com a distancia).
 // Cai com >=4 chumbos no mesmo tiro; 1-3 = penas e escapa. Dois
 // pombos podem cair no mesmo tiro se ambos levarem >=4.
-const PELLET_COUNT=10,PELLET_NEEDED=4,PELLET_SIGMA=0.0095; // rad
+// v70 FISICA DO TIRO: os chumbos tem velocidade finita, por isso
+// demoram a chegar (distancia/velocidade) e o pombo continua a
+// voar entretanto — o acerto e avaliado na posicao FUTURA do
+// pombo. Mira em cima de pombo a cruzar longe falha atras; e
+// preciso dar o tiro um pouquinho a frente (avanco/lead).
+// Calibracao telemovel: a 420 u/s, pombo a ~15 u/s a cruzar pede
+// avanco de ~1,5 m a 40 m, ~2,2 m a 60 m, ~2,9 m a 80 m — pequeno
+// e aprendivel, sem ser impossivel. Leque um toque mais largo
+// (sigma 0,0128) e envergadura util 0,95 para o tiro bem dado
+// com avanco ser recompensado (Claudio so acertou 1 na v69).
+const PELLET_COUNT=10,PELLET_NEEDED=4,PELLET_SIGMA=0.0128; // rad
+const PELLET_SPEED=420; // u/s, tempo de voo = distancia/420
 function gaussRand(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
-function pigeonHitRadius(obj){return 0.85*((obj.userData.spec.scale||0.62)/0.62);}
+function pigeonHitRadius(obj){return 0.95*((obj.userData.spec.scale||0.62)/0.62);}
 function pelletPattern(origin,dir,candidates,visual=false){
  const counts=new Map();
  const d=dir.clone().normalize();
@@ -4502,18 +4512,29 @@ function pelletPattern(origin,dir,candidates,visual=false){
   const pd=d.clone()
    .addScaledVector(right,gaussRand()*PELLET_SIGMA)
    .addScaledVector(up,gaussRand()*PELLET_SIGMA).normalize();
-  if(visual){ // rasto curto dos chumbos a sair da arma
-   const m=new THREE.Mesh(boxGeo,pMatGold);m.scale.setScalar(0.055);
-   m.position.copy(origin).addScaledVector(pd,5);scene.add(m);
-   impactParticles.push({mesh:m,vx:pd.x*95,vy:pd.y*95,vz:pd.z*95,life:0.34});
+  if(visual){ // rasto dos chumbos a viajar ate ao bando (tempo de voo visivel)
+   const m=new THREE.Mesh(boxGeo,pMatGold);
+   m.scale.set(0.045,0.045,2.4);
+   m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),pd);
+   m.position.copy(origin).addScaledVector(pd,4);scene.add(m);
+   impactParticles.push({mesh:m,vx:pd.x*PELLET_SPEED,vy:pd.y*PELLET_SPEED,vz:pd.z*PELLET_SPEED,life:0.30});
   }
-  const ray=new THREE.Ray(origin,pd);
+  // Acerto com tempo de voo: posicao do chumbo menos posicao do
+  // pombo, ambos a mover-se; procura o instante de maior
+  // aproximacao e ve se passa dentro da envergadura.
+  const pelletVel=pd.clone().multiplyScalar(PELLET_SPEED);
   let best=null,bestScore=1e9;
   for(const b of candidates){
    const toB=b.position.clone().sub(origin);
    const dist=toB.length();
    if(dist>175||toB.dot(pd)<=0)continue;
-   const miss=ray.distanceToPoint(b.position);
+   const birdVel=b.userData.vel||new THREE.Vector3();
+   const relVel=pelletVel.clone().sub(birdVel);
+   const vv=relVel.lengthSq();
+   if(vv<=0)continue;
+   const tau=toB.dot(relVel)/vv; // instante de maior aproximacao (s)
+   if(tau<0||tau>0.45)continue;
+   const miss=toB.addScaledVector(relVel,-tau).length();
    const r=pigeonHitRadius(b);
    if(miss<=r&&miss/r<bestScore){bestScore=miss/r;best=b;}
   }
@@ -4626,6 +4647,13 @@ function stepOlivalEntities(dt,gnow){
              +Math.sin(gnow*0.002+ud.phase)*0.35);
   const vx=dx/f.duration+px*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
   const vz=dz/f.duration+pz*Math.cos(ud.t*Math.PI)*f.curve*Math.PI/f.duration;
+  // v70: velocidade instantanea p/ fisica do cartucho (tempo de voo)
+  const diveU=ud.t*Math.PI*2.4+f.divePhase,diveSin=Math.sin(diveU);
+  const dDive=diveSin>0?3*diveSin*diveSin*Math.cos(diveU)*f.diveAmp*Math.PI*2.4/f.duration:0;
+  const vy=Math.cos(ud.t*Math.PI*2+f.bobPhase)*1.8*Math.PI*2/f.duration-dDive
+           +Math.cos(gnow*0.002+ud.phase)*0.7;
+  if(!ud.vel)ud.vel=new THREE.Vector3();
+  ud.vel.set(vx,vy,vz);
   b.position.set(nx,ny,nz);
   b.rotation.y=Math.atan2(-vz,vx);
   b.rotation.z=Math.max(-0.85,Math.min(0.85,Math.cos(ud.t*Math.PI)*f.curve*0.011)); // inclina na viragem
@@ -6539,6 +6567,7 @@ function updateRulesPane(){
    • <b>Pombo-Bravo:</b> 15–45 pts conforme a distância e a altura · <b>Pombo-Torcaz:</b> vale mais · <b>Jovem:</b> mais pequeno e rápido.<br>
    • <b>Proibido:</b> <b>Pombo Manso branco (−25 pts)</b> — os mansos e de criação não se caçam; ficam no pombal. Só os bravos do Monte do Olival.<br>
    • <b>Cartucho:</b> pombo caça-se com cartuchos, não balas — cada tiro abre <b>10 chumbos em leque</b> e o pombo só cai com <b>4 ou mais chumbos</b> no mesmo tiro. Com 1–3 só saem penas e ele escapa; com sorte, <b>2 pombos num só tiro</b>. Mira perto do bando, não precisa de ser em cima.<br>
+   • <b>Avanço:</b> os chumbos demoram a chegar e o pombo continua a voar — <b>dá o tiro um pouquinho à frente</b> do pombo, mais à frente quanto mais longe ele estiver. Mira em cima de um pombo a cruzar longe e o tiro passa atrás.<br>
    • <b>Munições:</b> 40 cartuchos para todos — tu e cada rival (carregador de 5, recarga de 2,5s).<br>
    • <b>Campeonato local:</b> 8/5/3/1 pontos para os 4 primeiros da ronda — zero não pontua.
   `;
@@ -6839,7 +6868,14 @@ function stepAIHunters(dt,now){
     const ref=Math.abs(dir0.y)>0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
     const right=new THREE.Vector3().crossVectors(dir0,ref).normalize();
     const up=new THREE.Vector3().crossVectors(right,dir0).normalize();
+    // v70: mesma fisica do jogador — o rival tambem tem de dar o
+    // avanco pelo tempo de voo, com erro de avanco do perfil/nivel
+    // (Marta/Ines estimam quase certo; Rui/Tiago ficam curtos).
+    const flightT=tgt.position.distanceTo(origin)/PELLET_SPEED;
+    const leadSkill=Math.min(0.95,0.55+0.30*(prof.precisao||1))*Math.min(1.15,levelCfg().acc);
+    const leadFactor=Math.max(0.25,leadSkill+gaussRand()*0.10/((prof.precisao||1)*levelCfg().acc));
     const aimPoint=tgt.position.clone()
+     .addScaledVector(tgt.userData.vel||new THREE.Vector3(),flightT*leadFactor)
      .addScaledVector(right,gaussRand()*aimSigma)
      .addScaledVector(up,gaussRand()*aimSigma);
     const candidates=targets.filter(t=>t.visible&&(t.userData.spec.kind==='pigeon'||t.userData.spec.sub==='manso')&&t.position.distanceTo(ai.position)<=aiMaxRange());
@@ -7872,7 +7908,7 @@ document.getElementById('play').onclick=()=>{
  if(currentMap==='treino')say(trainingMode==='popup'?'ALVOS AO LONGE · 20 ALVOS · 30 TIROS':'SKEET · POSTO 1 · CHAMA PULL',2200);
  else if(currentMap==='pedra')say('POSTO '+activePostId+' SORTEADO · PEDRA FERIDA · 90S',2200);
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
- else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 DERRUBAM · 90S',2400);
+ else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 DERRUBAM · DÁ O TIRO UM POUQUINHO À FRENTE · 90S',2400);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS',2200);
 };
 
