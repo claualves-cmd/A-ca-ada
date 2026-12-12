@@ -3963,8 +3963,8 @@ addPostPlatforms(worldOlival,OLIVAL_POSTS,olivalTerrainHeight);
 
 // ===== v94 HERDADE DO GADO BRAVO: pinhal nevado, portas em linha =====
 buildMontariaTerrain(worldMontaria);
-// v97: sem palanque generico gigante na Herdade — a porta e pequena
-// (max. 2 cacadores) e construida abaixo, rente ao chao.
+// v98: sem estruturas nas portas da Herdade — so circulo no chao
+// (max. 2 cacadores por posto).
 {
  const rngM=seededRng(94012),dummy=new THREE.Object3D();
  const pineDark=new THREE.MeshStandardMaterial({color:0x173d2a,roughness:.95,flatShading:true});
@@ -4011,24 +4011,17 @@ buildMontariaTerrain(worldMontaria);
  [-34,-18,-2].forEach(laneZ=>{for(let x=-104;x<104&&pi<520;x+=1.35){const side=((x/1.35)|0)%2?0.22:-0.22,z=laneZ+side+Math.sin(x*0.05+laneZ)*0.8;
   dummy.position.set(x,montariaTerrainHeight(x,z)+0.035,z);dummy.rotation.set(-Math.PI/2,0,0.15);dummy.scale.set(1.5,0.75,1);dummy.updateMatrix();printInst.setMatrixAt(pi++,dummy.matrix);}});
  printInst.count=pi;printInst.instanceMatrix.needsUpdate=true;worldMontaria.add(printInst);
- // v97 portas pequenas para 2 cacadores no maximo: estrado rente ao
- // chao (2,4x1,5 m), parapeito baixo a 0,72 m e placa numerada
- // lateral. Nada acima da cintura — a camara (2,1 m) fica livre e a
- // porta nao tapa os javalis nem metade do ecra (fotos do Claudio).
+ // v98: sem estruturas nas portas — so um pequeno circulo no chao a
+ // marcar o local do posto (max. 2 cacadores, regra em maxPerPost).
+ // Vista totalmente livre para os javalis de frente na neve.
+ const postRingMat=new THREE.MeshBasicMaterial({color:0xc9a227,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide});
+ const postDiscMat=new THREE.MeshBasicMaterial({color:0x173d2a,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide});
  MONTARIA_POSTS.forEach(pp=>{
-  const g=new THREE.Group(),gy=montariaTerrainHeight(pp.pos.x,pp.pos.z);g.position.set(pp.pos.x,gy,pp.pos.z);
-  addVoxel(g,0,0.12,0,2.4,0.24,1.5,barkMat); // estrado baixo, topo a 0,24 m
-  addVoxel(g,0,0.26,-0.72,2.44,0.05,0.10,snowMat); // neve na borda da frente
-  [[-1.05,-0.6],[1.05,-0.6],[-1.05,0.6],[1.05,0.6]].forEach(([lx,lz])=>addVoxel(g,lx,0.48,lz,0.09,0.72,0.09,barkMat));
-  addVoxel(g,0,0.72,-0.6,2.2,0.09,0.09,barkMat); // parapeito baixo da frente
-  addVoxel(g,0,0.72,-0.6,2.24,0.04,0.13,snowMat);
-  addVoxel(g,0,0.44,-0.6,2.2,0.06,0.06,barkMat);
-  addVoxel(g,-1.05,0.72,0,0.09,0.09,1.29,barkMat);addVoxel(g,1.05,0.72,0,0.09,0.09,1.29,barkMat);
-  // poste + placa numerada ao lado da porta, fora da linha de mira
-  addVoxel(g,1.32,0.55,-0.35,0.08,1.1,0.08,barkMat);
-  const plaque=skeetSign('PORTA '+pp.id,0.78,0.22);
-  plaque.position.set(1.32,1.18,-0.35);g.add(plaque);
-  worldMontaria.add(g);
+  const gy=montariaTerrainHeight(pp.pos.x,pp.pos.z);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(0.62,28),postDiscMat);
+  disc.rotation.x=-Math.PI/2;disc.position.set(pp.pos.x,gy+0.035,pp.pos.z);worldMontaria.add(disc);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.54,0.66,32),postRingMat);
+  ring.rotation.x=-Math.PI/2;ring.position.set(pp.pos.x,gy+0.045,pp.pos.z);worldMontaria.add(ring);
  });
  // neve a cair leve (pontos, barato no telemovel)
  const snowGeo=new THREE.BufferGeometry(),snowPos=[];
@@ -7354,7 +7347,7 @@ function updateRulesPane(){
  }else if(currentMap==='montaria'){
   pane.innerHTML=`
    <b>Herdade do Gado Bravo (Montaria na Neve · 90s · ${MONTARIA_TOTAL} javalis):</b><br>
-   • Oito <b>portas pequenas em linha</b> no pinhal nevado, cada uma para <b>2 caçadores no máximo</b>. A matilha ladra ao longe e os <b>javalis vêm de frente</b> pelo pinhal em direção às portas, <b>passam perto ao teu lado</b> e seguem para trás da linha, deixando rasto na neve.<br>
+   • Oito <b>postos em linha</b> no pinhal nevado, marcados só por um <b>pequeno círculo no chão</b>, cada um para <b>2 caçadores no máximo</b>. A matilha ladra ao longe e os <b>javalis vêm de frente</b> pelo pinhal em direção aos postos, <b>passam perto ao teu lado</b> e seguem para trás da linha, deixando rasto na neve.<br>
    • <b>Javali da Montaria:</b> +45 pts · <b>Tiro vital</b> (cabeça/coração) mata logo e dá +15. Tiro ao corpo tira meia barra de vida e o javali <b>dispara em fuga a grande velocidade</b> — acaba-o antes que passe por ti.<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (a tua arma: carregador de ${equippedWeapon().clip}, recarga de ${(equippedWeapon().reloadMs/1000).toFixed(1).replace('.',',')}s; rivais carregador de 5, recarga de 2,5s).<br>
    • De frente ele cresce depressa na mira: atira cedo ao longe ou espera a passagem perto — mas ferido, passa num instante.
