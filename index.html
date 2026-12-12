@@ -494,6 +494,11 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 .segRow button{padding:12px 4px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:#101a15;color:#dbe7da;font:inherit;font-size:11.5px;font-weight:900;letter-spacing:1px;cursor:pointer}
 .segRow button.active{border-color:#c49a4a;background:rgba(196,154,74,.16);color:#f0d99a}
 .segRow button:disabled{opacity:.45}
+.modeChoices button{padding:13px 3px;line-height:1.25}
+.modeChoices button small{display:block;margin-top:3px;font-size:9px;font-weight:800;letter-spacing:1.4px;opacity:.75}
+.modeHint{font-size:11.5px;line-height:1.5;color:#c3d2c4;margin:8px 0 14px;text-align:left}
+.soloRecordLine{font-size:12px;font-weight:850;letter-spacing:.6px;color:#f0d99a;background:rgba(196,154,74,.10);border:1px solid rgba(196,154,74,.35);border-radius:6px;padding:10px 12px;margin:0 0 4px;text-align:left}
+#levelBtn:disabled{opacity:.55}
 #onlinePanel{margin-top:16px;background:rgba(255,255,255,.025);border:1px solid rgba(196,154,74,.35)}
 .onlinePanel .onlineTitle{color:#d8c08a;letter-spacing:2.5px}
 .onlineBtns button,.onlineWide,#onlineJoinBtn{border-radius:6px;letter-spacing:1.2px}
@@ -598,13 +603,20 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
    <div class="tag">CRIADO POR KLAUS ALVES</div>
    <div class="hubRule"></div>
 
+   <div class="hubSectionLabel">MODO DE JOGO</div>
+   <div class="segRow modeChoices" id="hubModeChoices">
+    <button type="button" data-game-mode="solo">SOZINHO<small>RECORDES</small></button>
+    <button type="button" data-game-mode="ia">CONTRA IA<small>8 CAÇADORES</small></button>
+    <button type="button" data-game-mode="multiplayer">MULTIPLAYER<small>SALA ONLINE</small></button>
+   </div>
+   <div class="modeHint" id="hubModeHint"></div>
    <div class="tournamentPanel" id="tournamentPanel">
     <button id="tournamentMainBtn" type="button">TORNEIO — ÚLTIMO SAI</button>
     <button id="tournamentNewBtn" type="button" class="tGhost" style="display:none">TORNEIO NOVO</button>
     <button id="tournamentSimBtn" type="button" class="tGhost" style="display:none">SIMULAR O RESTO</button>
     <button id="tournamentLeaveBtn" type="button" class="tDanger" style="display:none">SAIR DO TORNEIO</button>
    </div>
-   <button id="onlineHomeBtn" class="onlineHomeBtn" type="button">SALA ONLINE — 8 CAÇADORES</button>
+   <button id="onlineHomeBtn" class="onlineHomeBtn" type="button">MULTIPLAYER — SALA ONLINE · 8 CAÇADORES</button>
 
    <div class="hubSectionLabel">TERRENOS DE CAÇA</div>
    <div class="reserveGrid" id="reserveGrid">
@@ -618,7 +630,7 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
 
   <div id="onlineView" style="display:none">
    <button id="onlineBackBtn" class="backBtn" type="button">‹ MENU</button>
-   <h2>SALA ONLINE</h2>
+   <h2>MULTIPLAYER — SALA ONLINE</h2>
    <p class="onlineLead">Cria a sala e partilha o código. Quem entrar ocupa um posto; ao fim de um minuto, os lugares vagos são preenchidos pelos caçadores da casa.</p>
    <div class="lobbyLabel">TERRENO — ESCOLHA DO ANFITRIÃO</div>
    <div class="segRow" id="onlineMapChoices">
@@ -666,6 +678,16 @@ button.ctrl.zoomOn{background:#2d5c43;border-color:#98f5c4;color:#eafff3}
      <button type="button" data-training="clay">CAMPO 1 — SKEET · TIRO AOS PRATOS</button>
      <button type="button" data-training="popup">CAMPO 2 — ALVOS AO LONGE</button>
     </div>
+   </div>
+   <div id="mapModeBlock">
+    <div class="lobbyLabel">MODO DE JOGO</div>
+    <div class="segRow modeChoices" id="mapModeChoices">
+     <button type="button" data-game-mode="solo">SOZINHO<small>RECORDES</small></button>
+     <button type="button" data-game-mode="ia">CONTRA IA<small>8 CAÇADORES</small></button>
+     <button type="button" data-game-mode="multiplayer">MULTIPLAYER<small>SALA ONLINE</small></button>
+    </div>
+    <div class="modeHint" id="mapModeHint" style="margin-bottom:8px"></div>
+    <div class="soloRecordLine" id="soloRecordLine" style="display:none"></div>
    </div>
    <div class="mapBtns">
     <button id="play" class="primary" type="button">COMEÇAR</button>
@@ -5645,6 +5667,7 @@ const RELOAD_MS=2500;
 const MAX_PER_POST=2;
 const LEAGUE_KEY='patus_local_league_v2';
 const MAP_RECORD_PREFIX='patus_map_rec_';
+const SOLO_RECORD_PREFIX='patus_solo_rec_';
 
 let currentMap='pedra';
 // Nivel v55: so rivais (reacao/cadencia/precisao), sem batota. Guardado no telemovel.
@@ -5653,7 +5676,12 @@ const LEVELS={facil:{label:'FÁCIL',acc:0.72,cad:1.25,react:1.55},normal:{label:
 let gameLevel='normal';
 try{const lv=localStorage.getItem('patus-level');if(LEVELS[lv])gameLevel=lv;}catch(_){}
 function levelCfg(){return LEVELS[gameLevel]||LEVELS.normal;}
-let aiCount=7; // v54: sempre 8 cacadores (tu + 7 rivais), sem seletor de modo
+let aiCount=7; // contra IA: sempre 8 cacadores (tu + 7 rivais)
+// v79: tres modos — solo (sozinho, recordes), ia (8 cacadores),
+// multiplayer (sala online, IA preenche os lugares vagos).
+let gameMode='ia';
+try{const gm=localStorage.getItem('patus-game-mode');if(['solo','ia','multiplayer'].includes(gm))gameMode=gm;}catch(_){}
+function isSoloMode(){return gameMode==='solo'&&!tournamentRoundActive&&!(typeof online!=='undefined'&&online.active);}
 let activeAI=[];
 let playing=false;
 let roundPaused=false;
@@ -6628,6 +6656,36 @@ function saveMapRecord(mapId,pts){
  return top;
 }
 
+// SOLO-RECORD-PURE-START
+function loadSoloRecords(mapId){
+ try{
+  const raw=localStorage.getItem(SOLO_RECORD_PREFIX+mapId);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(Array.isArray(parsed))return parsed.filter(r=>r&&Number.isFinite(r.pts)).sort((a,b)=>b.pts-a.pts);
+  }
+ }catch(_){}
+ return [];
+}
+function soloBestRecord(mapId){const l=loadSoloRecords(mapId);return l.length?l[0]:null;}
+function formatRecordDate(iso){
+ const d=new Date(iso);
+ if(isNaN(d))return '';
+ const pad=n=>String(n).padStart(2,'0');
+ return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+}
+function saveSoloRecord(mapId,pts,shots,hit){
+ const previousBest=soloBestRecord(mapId);
+ const isNew=pts>0&&(!previousBest||pts>previousBest.pts);
+ const list=loadSoloRecords(mapId);
+ list.push({name:playerDisplayName(),pts,shots:shots||0,hit:hit||0,date:new Date().toISOString(),mode:'Sozinho'});
+ list.sort((a,b)=>(b.pts-a.pts)||((a.shots||0)-(b.shots||0)));
+ const top=list.slice(0,5);
+ try{localStorage.setItem(SOLO_RECORD_PREFIX+mapId,JSON.stringify(top));}catch(_){}
+ return {list:top,isNew,previousBest,best:top[0]||null};
+}
+// SOLO-RECORD-PURE-END
+
 function getStandings(){
  if(online.active&&online.roster.length){
   const rows=online.roster.filter(x=>x.alive!==false||x.id===online.myId).map(x=>({
@@ -6650,6 +6708,11 @@ function renderRankingUI(){
  if(currentMap==='treino'){
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:#98f5c4;font-weight:800">CAMPO DE TIRO · SEM RANKING</div>'+
    '<div class="rankRow me"><span>'+escapeHtml(playerDisplayName())+' · Pontos de Treino</span><b>'+playerScore+' pts</b></div>';
+ }else if(isSoloMode()){
+  const best=soloBestRecord(currentMap);
+  standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">SOZINHO · OBJETIVO: O RECORDE DESTE MAPA</div>'+
+   '<div class="rankRow me"><span>'+escapeHtml(playerDisplayName())+' · sem rivais, sem corpos nos outros postos</span><b>'+playerScore+' pts</b></div>'+
+   '<div class="rankRow"><span>Recorde sozinho neste mapa</span><b>'+(best?best.pts+' pts · '+formatRecordDate(best.date):'ainda sem recorde')+'</b></div>';
  }else{
   const tTitle=tournamentRoundActive&&tournament?('TORNEIO · RONDA '+tournament.round+'/7 · '+TOURNAMENT_MAP_NAMES[currentMap].toUpperCase()+' · ÚLTIMO SAI'):(online.active?('CLASSIFICAÇÃO ONLINE · SALA '+online.code+' · 8 CAÇADORES'):'CLASSIFICAÇÃO DA RONDA');
   standingsEl.innerHTML='<div class="sub" style="margin-bottom:5px;color:var(--gold);font-weight:800">'+tTitle+'</div>'+
@@ -6662,21 +6725,26 @@ function renderRankingUI(){
 
  const league=loadGlobalLeague();
  const leagueArr=Object.entries(league).map(([name,pts])=>({name,pts})).sort((a,b)=>b.pts-a.pts);
- document.getElementById('globalLeagueList').innerHTML=leagueArr.map((item,i)=>
+ document.getElementById('globalLeagueList').innerHTML=isSoloMode()
+  ?'<div class="rankRow"><span>Modo sozinho não conta para o Campeonato Local — conta para o recorde do mapa.</span></div>'
+  :leagueArr.map((item,i)=>
   '<div class="rankRow '+(item.name===playerDisplayName()?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(item.name)+'</span><b>'+item.pts+' pts</b></div>'
  ).join('');
 
  const recMap=currentMap==='treino'?'pedra':currentMap;
- const mapTitle=recMap==='pedra'
-  ?'RECORDES · RESERVA DA PEDRA FERIDA'
-  :recMap==='penedofurado'
-  ?'RECORDES · RESERVA DO PENEDO FURADO'
-  :'RECORDES · HERDADE DO MONTE BRANCO';
- document.getElementById('mapRecordTitle').textContent=mapTitle;
- const top=loadMapRecords(recMap);
- document.getElementById('highScoresList').innerHTML=top.length?top.map((item,i)=>
-  '<div class="rankRow '+(item.name===playerDisplayName()?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(item.name)+' <small style="opacity:.7">('+escapeHtml(item.mode)+')</small></span><b>'+item.pts+' pts</b></div>'
- ).join(''):'<div class="rankRow"><span>Ainda sem recordes neste dispositivo. Joga uma ronda para estrear a tabela.</span></div>';
+ const mapNames={pedra:'PEDRA FERIDA',montebranco:'MONTE BRANCO',penedofurado:'PENEDO FURADO',olival:'MONTE DO OLIVAL'};
+ document.getElementById('mapRecordTitle').textContent=(isSoloMode()?'RECORDES SOZINHO · ':'RECORDES · ')+(mapNames[recMap]||'PEDRA FERIDA');
+ if(isSoloMode()){
+  const top=loadSoloRecords(recMap);
+  document.getElementById('highScoresList').innerHTML=top.length?top.map((item,i)=>
+   '<div class="rankRow '+(item.name===playerDisplayName()?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(item.name)+' <small style="opacity:.7">'+formatRecordDate(item.date)+(item.shots?' · '+item.shots+' tiros':'')+'</small></span><b>'+item.pts+' pts</b></div>'
+  ).join(''):'<div class="rankRow"><span>Ainda sem recorde sozinho neste mapa. Joga uma ronda sozinho para estrear a tabela.</span></div>';
+ }else{
+  const top=loadMapRecords(recMap);
+  document.getElementById('highScoresList').innerHTML=top.length?top.map((item,i)=>
+   '<div class="rankRow '+(item.name===playerDisplayName()?'me':'')+'"><span><b>#'+(i+1)+'</b> '+escapeHtml(item.name)+' <small style="opacity:.7">('+escapeHtml(item.mode)+')</small></span><b>'+item.pts+' pts</b></div>'
+  ).join(''):'<div class="rankRow"><span>Ainda sem recordes neste dispositivo. Joga uma ronda para estrear a tabela.</span></div>';
+ }
 }
 
 function updateRulesPane(){
@@ -6730,8 +6798,16 @@ function updateRulesPane(){
    • <b>Espécie Protegida:</b> <b>Toupeira (−25 pts)</b> — também acumula até 5 e a penalização só conta se cair; partilha as mesmas tocas dos coelhos, identifica bem antes de disparar!
   `;
  }
+ prependModeRules(pane);
 }
 
+function prependModeRules(pane){
+ const modes='<b>Modos de jogo:</b><br>'+
+  '• <b>Sozinho:</b> só tu no terreno, posto sorteado, sem rivais nem corpos nos outros postos. Mesmo tempo e 40 munições — o objetivo é o <b>recorde local deste mapa</b>, guardado com pontuação e data neste telemóvel. Não conta para o Campeonato Local.<br>'+
+  '• <b>Contra IA:</b> 8 caçadores, tu e 7 rivais com personalidade, postos sorteados. O nível muda só os rivais.<br>'+
+  '• <b>Multiplayer:</b> sala online com código de 4 letras e espera de 60 segundos; quem entrar ocupa um posto e os lugares vagos são preenchidos pela IA. Caçada livre ou torneio.<br><br>';
+ pane.innerHTML=modes+pane.innerHTML;
+}
 function getPostCount(postId){return (postOccupants[postId]||[]).length;}
 
 function syncEntitiesToPosts(){
@@ -7137,8 +7213,8 @@ function renderPostsUI(){
   document.getElementById('extraStatLbl').textContent=trainingMode==='popup'?'ALVOS':'PARTIDOS';
   document.getElementById('extraStatVal').textContent=(trainingMode==='popup'?popupState.hit+'/'+popupState.launched:clayState.hit+'/'+SKEET_TOTAL);
  }else if(currentMap==='pedra'){
-  document.getElementById('extraStatLbl').textContent='CAÇAD.';
-  document.getElementById('extraStatVal').textContent=totalActive+'/8';
+  document.getElementById('extraStatLbl').textContent=isSoloMode()?'MODO':'CAÇAD.';
+  document.getElementById('extraStatVal').textContent=isSoloMode()?'SOZINHO':totalActive+'/8';
  }else if(currentMap==='olival'){
   document.getElementById('extraStatLbl').textContent='POMBOS';
   document.getElementById('extraStatVal').textContent=olivalRemaining+'/'+OLIVAL_TOTAL;
@@ -7165,7 +7241,7 @@ function renderPostsUI(){
  const pt=document.getElementById('postsTitle');
  if(pt)pt.textContent=(currentMap==='treino'&&trainingMode==='clay')?'SKEET · SEQUÊNCIA DE POSTOS 1–8':tournamentRoundActive&&tournament
   ?(tournament.round>=2?'POSTOS SORTEADOS · TOCA PARA TROCAR':'POSTO SORTEADO · TROCA NA RONDA 2')
-  :online.active?'POSTOS SORTEADOS · SALA ONLINE':'POSTOS SORTEADOS · TOCA PARA TROCAR';
+  :online.active?'POSTOS SORTEADOS · SALA ONLINE':isSoloMode()?'POSTO SORTEADO · SOZINHO · TOCA PARA MUDAR':'POSTOS SORTEADOS · TOCA PARA TROCAR';
 }
 
 function updateHUD(){
@@ -7202,6 +7278,10 @@ function updateHUD(){
   document.getElementById('hudModeSub').textContent=tournamentRoundActive&&tournament?('TORNEIO RONDA '+tournament.round+'/7 · '+tournament.alive.length+' CAÇADORES · POSTO '+activePostId):('8 CAÇADORES · POSTO '+activePostId+' SORTEADO · RONDA 90S');
   document.getElementById('time').textContent=timeLeft;
   document.getElementById('ammo').textContent=clipAmmo+'/'+reserveAmmo;
+ }
+ if(isSoloMode()&&currentMap!=='treino'){
+  const best=soloBestRecord(currentMap);
+  document.getElementById('hudModeSub').textContent='SOZINHO · RECORDE '+(best?best.pts+' PTS':'—')+' · POSTO '+activePostId+' SORTEADO · RONDA '+getRoundSecondsForMap()+'S';
  }
  if(online.active)document.getElementById('hudModeSub').textContent=(online.mode==='tournament'?'TORNEIO ONLINE RONDA '+online.round+' · ':'SALA ONLINE '+online.code+' · ')+'POSTO '+online.myPost+' · 8 CAÇADORES';
  if(currentMap!=='treino')document.getElementById('timeLabel').textContent='TEMPO';
@@ -7840,14 +7920,62 @@ document.getElementById('endRound').onclick=()=>{
 // ---------- HUB v55: home minima + painel do mapa (Comecar/Nivel/Informacoes) ----------
 const MAP_META={pedra:{name:'PEDRA FERIDA'},montebranco:{name:'MONTE BRANCO'},penedofurado:{name:'PENEDO FURADO'},olival:{name:'MONTE DO OLIVAL'},treino:{name:'CAMPO DE TIRO'}};
 function refreshLevelUI(){
- document.getElementById('levelBtn').textContent='NÍVEL · '+levelCfg().label;
+ const solo=gameMode==='solo'&&currentMap!=='treino';
+ const lb=document.getElementById('levelBtn');
+ lb.textContent=solo?'NÍVEL · SEM RIVAIS':'NÍVEL · '+levelCfg().label;
+ lb.disabled=solo;
+ if(solo)document.getElementById('levelPanel').style.display='none';
  document.querySelectorAll('.levelChoices button').forEach(b=>b.classList.toggle('active',b.dataset.level===gameLevel));
+}
+const GAME_MODE_HINTS={
+ solo:'Sozinho no terreno: posto sorteado, sem rivais nem corpos nos outros postos. Mesmo tempo e munições — o objetivo é bater o recorde local de cada mapa.',
+ ia:'Tu e 7 rivais com personalidade, 8 caçadores, postos sorteados. O nível muda só os rivais.',
+ multiplayer:'Sala online com código de 4 letras: espera de 60 segundos por outros jogadores e a IA preenche os lugares vagos até aos 8 postos.'
+};
+function refreshGameModeUI(){
+ document.querySelectorAll('[data-game-mode]').forEach(b=>b.classList.toggle('active',b.dataset.gameMode===gameMode));
+ const hint=GAME_MODE_HINTS[gameMode]||'';
+ const hh=document.getElementById('hubModeHint');if(hh)hh.textContent=hint;
+ const mh=document.getElementById('mapModeHint');if(mh)mh.textContent=hint;
+ const block=document.getElementById('mapModeBlock');
+ if(block)block.style.display=currentMap==='treino'?'none':'block';
+ const line=document.getElementById('soloRecordLine');
+ if(line){
+  if(gameMode==='solo'&&currentMap!=='treino'){
+   const best=soloBestRecord(currentMap);
+   const names={pedra:'PEDRA FERIDA',montebranco:'MONTE BRANCO',penedofurado:'PENEDO FURADO',olival:'MONTE DO OLIVAL'};
+   line.style.display='block';
+   line.textContent=best?('RECORDE SOZINHO · '+(names[currentMap]||'')+': '+best.pts+' PTS · '+formatRecordDate(best.date)+' — bate-o.')
+    :('RECORDE SOZINHO · '+(names[currentMap]||'')+': ainda sem recorde. Estreia a tabela.');
+  }else line.style.display='none';
+ }
+ const playBtn=document.getElementById('play');
+ if(gameMode==='multiplayer'&&currentMap!=='treino'&&!roundPaused&&!tournamentRoundActive&&playBtn.textContent==='COMEÇAR')
+  playBtn.textContent='CRIAR / ENTRAR NA SALA';
+ else if(gameMode!=='multiplayer'&&playBtn.textContent==='CRIAR / ENTRAR NA SALA')
+  playBtn.textContent='COMEÇAR';
+ if(gameMode==='solo'&&!playing&&!online.active){
+  ALL_AI.forEach(h=>{h.visible=false;h.userData.aimLine.visible=false;h.userData.reticleMesh.visible=false;});
+  ONLINE_HUNTER.visible=false;
+ }
+ refreshLevelUI();
+}
+function setGameMode(mode){
+ if(!['solo','ia','multiplayer'].includes(mode))return;
+ gameMode=mode;
+ try{localStorage.setItem('patus-game-mode',mode);}catch(_){}
+ refreshGameModeUI();updateRulesPane();renderRankingUI();updateHUD();
+ if(mode==='multiplayer'){
+  if(currentMap!=='treino')online.map=currentMap;
+  showOnlineView();
+ }
 }
 function showHubHome(){
  setAmbienceLevel(0.45);
  document.getElementById('mapPanel').style.display='none';
  document.getElementById('onlineView').style.display='none';
  document.getElementById('hubHome').style.display='block';
+ refreshGameModeUI();
  renderTournamentUI();
  overlay.querySelector('.card').scrollTop=0;
 }
@@ -7873,7 +8001,7 @@ function openMapPanel(map,opts={}){
  document.querySelectorAll('[data-training]').forEach(b=>b.classList.toggle('active',b.dataset.training===trainingMode));
  document.getElementById('levelPanel').style.display='none';
  document.getElementById('infoPanel').style.display=opts.info?'block':'none';
- refreshLevelUI();updateRulesPane();renderRankingUI();updateHUD();
+ refreshGameModeUI();updateRulesPane();renderRankingUI();updateHUD();
  document.getElementById('hubHome').style.display='none';
  document.getElementById('onlineView').style.display='none';
  document.getElementById('mapPanel').style.display='block';
@@ -7912,7 +8040,9 @@ document.querySelectorAll('.levelChoices button').forEach(btn=>{
 refreshLevelUI();
 
 
-document.getElementById('onlineHomeBtn').onclick=showOnlineView;
+document.querySelectorAll('[data-game-mode]').forEach(btn=>{btn.onclick=()=>setGameMode(btn.dataset.gameMode);});
+document.getElementById('onlineHomeBtn').onclick=()=>setGameMode('multiplayer');
+refreshGameModeUI();
 document.getElementById('onlineBackBtn').onclick=showHubHome;
 document.querySelectorAll('[data-online-map]').forEach(btn=>{
  btn.onclick=()=>{
@@ -8167,13 +8297,23 @@ function finishRound(reasonLabel='FIM DA RONDA'){
   overlay.querySelector('.card').scrollTop=0;
   return;
  }
- awardPodiumPoints(standings);
- saveMapRecord(currentMap,playerScore);
- renderRankingUI();
- const podVal=podiumPointsFor(myRank-1,playerScore);
- const podBonus=podVal?('+'+podVal+(podVal===1?' PT LOCAL':' PTS LOCAIS')):'0 PTS LOCAIS';
- document.getElementById('ovTitle').textContent=reasonLabel;
- document.getElementById('ovTag').textContent=myRank+'.º LUGAR ('+podBonus+') · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak;
+ if(isSoloMode()){
+  const res=saveSoloRecord(currentMap,playerScore,shotsFired,shotsHit);
+  renderRankingUI();refreshGameModeUI();
+  document.getElementById('ovTitle').textContent=res.isNew?'NOVO RECORDE!':reasonLabel;
+  document.getElementById('ovTag').textContent='SOZINHO · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak+
+   ' · RECORDE DO MAPA: '+(res.best?res.best.pts:playerScore)+' PTS'+
+   (res.isNew&&res.previousBest?' · ANTERIOR: '+res.previousBest.pts+' PTS ('+formatRecordDate(res.previousBest.date)+')':
+    res.previousBest&&!res.isNew?' · FALTARAM '+(res.previousBest.pts-playerScore+1)+' PTS PARA BATER':'');
+ }else{
+  awardPodiumPoints(standings);
+  saveMapRecord(currentMap,playerScore);
+  renderRankingUI();
+  const podVal=podiumPointsFor(myRank-1,playerScore);
+  const podBonus=podVal?('+'+podVal+(podVal===1?' PT LOCAL':' PTS LOCAIS')):'0 PTS LOCAIS';
+  document.getElementById('ovTitle').textContent=reasonLabel;
+  document.getElementById('ovTag').textContent=myRank+'.º LUGAR ('+podBonus+') · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak;
+ }
  document.getElementById('play').textContent='COMEÇAR';
  openMapPanel(currentMap,{keepState:true,info:true,result:true});
  overlay.style.display='flex';
@@ -8484,7 +8624,7 @@ function resetRound(){
  }
 
  const isCompetitive=(currentMap!=='treino');
- activeAI=!isCompetitive?[]
+ activeAI=(!isCompetitive||isSoloMode())?[]
   :online.active?(online.role==='host'
     ?AI_ORDER.filter(a=>online.roster.some(x=>x.kind==='ai'&&x.aiName===a.userData.name&&x.alive!==false))
     :[])
@@ -8566,6 +8706,10 @@ document.getElementById('play').onclick=()=>{
   else beginTournamentRound();
   return;
  }
+ if(gameMode==='multiplayer'&&currentMap!=='treino'&&!roundPaused){
+  if(currentMap!=='treino')online.map=currentMap;
+  showOnlineView();return;
+ }
  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
  unlockAudio();
  if(cdTimer)return;
@@ -8584,6 +8728,10 @@ document.getElementById('play').onclick=()=>{
  else if(currentMap==='penedofurado')say('POSTO '+activePostId+' SORTEADO · PENEDO FURADO · 120S',2200);
  else if(currentMap==='olival')say('POSTO '+activePostId+' SORTEADO · MONTE DO OLIVAL · CARTUCHO: 10 CHUMBOS, 4 NO TOTAL DERRUBAM (ACUMULAM) · MIRA EM CIMA OU UM TOQUE À FRENTE · 90S',2400);
  else say('POSTO '+activePostId+' SORTEADO · MONTE BRANCO · '+MONTE_TOTAL_RABBITS+' COELHOS · CARTUCHO: 10 CHUMBOS, 5 NO TOTAL DERRUBAM (ACUMULAM)',2400);
+ if(isSoloMode()&&currentMap!=='treino'){
+  const best=soloBestRecord(currentMap);
+  setTimeout(()=>say('SOZINHO · RECORDE A BATER: '+(best?best.pts+' PTS':'SEM RECORDE — ESTREIA A TABELA'),2200),2500);
+ }
 };
 
 setInterval(()=>{
