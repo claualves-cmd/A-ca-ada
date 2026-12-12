@@ -7709,71 +7709,29 @@ function shotSound(){
 }
 
 // ----- Tema original da abertura: "Alvorada no Monte" -----
-// Piano e cordas suaves, melodia original memoravel.
-// Sincronizado com os tempos da animacao: sobretitulo .45s, titulo
-// .75s, filete 1.35s, autor 1.65s e assinatura 2.05s.
+// v84: piano so, frase curta repetida. Sem cordas/coro/metais/percussao,
+// sem detune e com poucos osciladores: era a sobreposicao e o ganho alto
+// que faziam ruido, desafinacao aparente e gaguejo no telemovel.
 const introMusic={state:'idle',gain:null,nodes:[],startedAt:0,endTimer:null,audibleSince:0,unlockTimer:null};
 function setIntroDiag(txt){const d=document.getElementById('introAudioDiag');if(d)d.textContent=txt;}
 function themeSource(node){introMusic.nodes.push(node);return node;}
-function themeOsc({type='sine',freq=440,at=0,dur=1,vol=0.05,detune=0,filterFreq=1400,attack=0.08,pan=0}){
+function themeOsc({type='sine',freq=440,at=0,dur=1,vol=0.05,filterFreq=2200,attack=0.008}){
  const t0=introMusic.startedAt+at;
  const o=themeSource(audioCtx.createOscillator()),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
- o.type=type;o.frequency.setValueAtTime(freq,t0);o.detune.value=detune;
- f.type='lowpass';f.frequency.setValueAtTime(filterFreq,t0);f.Q.value=0.55;
+ o.type=type;o.frequency.setValueAtTime(freq,t0);
+ f.type='lowpass';f.frequency.setValueAtTime(filterFreq,t0);f.Q.value=0.4;
+ // Envelope de piano: ataque curto e queda natural, sem sustentacao.
  g.gain.setValueAtTime(0.0001,t0);
- g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t0+Math.min(attack,dur*0.45));
- g.gain.setValueAtTime(Math.max(0.0011,vol),Math.max(t0+attack,t0+dur-0.16));
+ g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t0+attack);
  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
- o.connect(f);f.connect(g);g.connect(ambPanNode(pan,introMusic.gain));
+ o.connect(f);f.connect(g);g.connect(introMusic.gain);
  o.start(t0);o.stop(t0+dur+0.05);
  return o;
 }
-function themeStrings(freq,at,dur,vol=0.035,pan=0){
- themeOsc({type:'sawtooth',freq,at,dur,vol,detune:-5,filterFreq:1250,attack:0.16,pan});
- themeOsc({type:'sawtooth',freq,at,dur,vol:vol*0.82,detune:5,filterFreq:1450,attack:0.18,pan});
-}
-function themePiano(freq,at,dur=1.4,vol=0.055,pan=0){
- // Piano suave sintetizado: fundamental + harmonicos com queda natural.
- [[1,1],[2,0.42],[3,0.18],[4,0.07]].forEach(([mult,amp])=>{
-  themeOsc({type:'sine',freq:freq*mult,at,dur,vol:vol*amp,filterFreq:2600,attack:0.012,pan});
- });
- themeOsc({type:'triangle',freq,at,dur:dur*0.72,vol:vol*0.34,filterFreq:1500,attack:0.010,pan});
-}
-function themeBrass(freq,at,dur,vol=0.055,pan=0){
- themeOsc({type:'sawtooth',freq,at,dur,vol,filterFreq:1750,attack:0.055,pan});
- themeOsc({type:'triangle',freq:freq/2,at,dur,vol:vol*0.55,filterFreq:800,attack:0.045,pan});
-}
-function themeHorn(freq,at,dur,vol=0.05,pan=-0.12){
- themeOsc({type:'sawtooth',freq,at,dur,vol,filterFreq:980,attack:0.10,pan});
- themeOsc({type:'sine',freq,at,dur,vol:vol*0.55,filterFreq:1200,attack:0.08,pan});
-}
-function themeChoir(freqs,at,dur,vol=0.026){
- freqs.forEach((freq,i)=>{
-  themeOsc({type:'sawtooth',freq,at,dur,vol,detune:-7,filterFreq:820,attack:0.42,pan:-0.28+i*0.18});
-  themeOsc({type:'sawtooth',freq,at,dur,vol:vol*0.86,detune:7,filterFreq:920,attack:0.48,pan:-0.20+i*0.18});
- });
-}
-function themeBass(freq,at,dur=0.75,vol=0.075){
- themeOsc({type:'triangle',freq,at,dur,vol,filterFreq:520,attack:0.018});
- themeOsc({type:'sine',freq:freq/2,at,dur:dur*0.9,vol:vol*0.72,filterFreq:360,attack:0.014});
-}
-function themeDrum(at,vol=0.16,freq=92){
- const t0=introMusic.startedAt+at;
- const o=themeSource(audioCtx.createOscillator()),g=audioCtx.createGain();
- o.type='sine';o.frequency.setValueAtTime(freq,t0);o.frequency.exponentialRampToValueAtTime(Math.max(38,freq*0.52),t0+0.42);
- g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.014);g.gain.exponentialRampToValueAtTime(0.001,t0+0.52);
- o.connect(g);g.connect(introMusic.gain);o.start(t0);o.stop(t0+0.56);
- const src=themeSource(audioCtx.createBufferSource());src.buffer=noiseBuffer;src.loop=true;
- const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=620;
- const ng=audioCtx.createGain();ng.gain.setValueAtTime(vol*0.36,t0);ng.gain.exponentialRampToValueAtTime(0.001,t0+0.20);
- src.connect(f);f.connect(ng);ng.connect(introMusic.gain);src.start(t0);src.stop(t0+0.24);
-}
-function themeShaker(at,vol=0.018,pan=0.25){
- const t0=introMusic.startedAt+at;
- const src=themeSource(audioCtx.createBufferSource());src.buffer=noiseBuffer;src.loop=true;src.playbackRate.value=1.25;
- const f=audioCtx.createBiquadFilter();f.type='highpass';f.frequency.value=5200;
- const g=audioCtx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.018);g.gain.exponentialRampToValueAtTime(0.001,t0+0.13);
- src.connect(f);f.connect(g);g.connect(ambPanNode(pan,introMusic.gain));src.start(t0);src.stop(t0+0.16);
+function themePiano(freq,at,dur=1.6,vol=0.11){
+ // Dois osciladores por nota chegam: fundamental + corpo triangular.
+ themeOsc({type:'sine',freq,at,dur,vol,filterFreq:2400});
+ themeOsc({type:'triangle',freq,at,dur:dur*0.65,vol:vol*0.28,filterFreq:1300});
 }
 function stopIntroTheme(fade=0.35){
  if(introMusic.endTimer){clearTimeout(introMusic.endTimer);introMusic.endTimer=null;}
@@ -7798,28 +7756,21 @@ function startIntroTheme(){
  }
  stopIntroTheme(0.05);
  introMusic.state='playing';introMusic.audibleSince=performance.now();introMusic.nodes=[];setIntroDiag('ÁUDIO: LIGADO');
- introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=2.05;introMusic.gain.connect(musicGain);
+ introMusic.gain=audioCtx.createGain();introMusic.gain.gain.value=0.95;introMusic.gain.connect(musicGain);
  introMusic.startedAt=audioCtx.currentTime+0.045;
- // Tema original suave "Alvorada no Monte": piano e cordas, melodia
- // simples e memoravel em Re maior, sem copiar qualquer tema existente.
- const D3=146.83,E3=164.81,Fs3=185,G3=196,A3=220,B3=246.94,D4=293.66,E4=329.63,Fs4=369.99,G4=392,A4=440,B4=493.88,D5=587.33;
- // Almofada de cordas quente.
- [[D3,Fs3,A3,0,4.6],[G3,B3,D4,4.2,4.4],[A3,E4,Fs4,8.2,4.2],[D3,Fs3,A3,12.0,5.2]].forEach(([a,b,c,at,dur])=>{
-  themeStrings(a,at,dur,0.027,-0.18);themeStrings(b,at,dur,0.023,0);themeStrings(c,at,dur,0.020,0.18);
- });
- // Baixo de piano discreto, como passos lentos no monte.
- [[D3,0],[A3,2.1],[G3,4.2],[D4,6.3],[A3,8.2],[E3,10.3],[D3,12.0],[A3,14.2]].forEach(([f,at])=>themePiano(f/2,at,2.4,0.040,0));
- // Melodia principal: frase curta, respira, repete variada e resolve.
- const melody=[
-  [Fs4,0.55,1.25],[A4,1.55,1.15],[B4,2.55,1.45],[A4,3.85,1.05],
-  [Fs4,4.75,1.20],[E4,5.75,1.05],[D4,6.65,1.75],
-  [Fs4,8.45,1.15],[A4,9.45,1.05],[D5,10.35,1.55],[B4,11.75,1.05],
-  [A4,12.65,1.15],[Fs4,13.65,1.25],[E4,14.75,1.05],[D4,15.65,2.40]
+ // Frase curta em Re maior, repetida com fim diferente: fica no ouvido.
+ const D3=146.83,A2=110,G2=98,D4=293.66,E4=329.63,Fs4=369.99,A4=440,B4=493.88;
+ const phrase=[
+  [Fs4,0.45],[A4,1.25],[B4,2.05],[A4,2.95],
+  [Fs4,3.75],[E4,4.55],[D4,5.35]
  ];
- melody.forEach(([f,at,dur],i)=>themePiano(f,at,dur,0.088,i%2?0.08:-0.08));
- // Harmonias de piano muito baixas nos tempos fortes.
- [[D4,0.55],[Fs4,4.75],[G4,8.45],[Fs4,12.65]].forEach(([f,at])=>themePiano(f,at,2.0,0.026,0.14));
- introMusic.endTimer=setTimeout(()=>{introMusic.state='done';introMusic.endTimer=null;},18450);
+ phrase.forEach(([f,at])=>themePiano(f,at,1.7,0.115));
+ // Repeticao igual, resolve uma nota acima do inicio e pousa.
+ phrase.forEach(([f,at],i)=>themePiano(i===6?Fs4:f,at+6.6,1.7,0.105));
+ themePiano(D4,13.35,2.6,0.11);
+ // Baixo de piano esparso, uma nota por compasso.
+ [[D3,0.45],[A2,3.75],[G2,7.05],[D3,10.35]].forEach(([f,at])=>themePiano(f,at,2.6,0.075));
+ introMusic.endTimer=setTimeout(()=>{introMusic.state='done';introMusic.endTimer=null;},16300);
  return true;
 }
 
