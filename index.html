@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <meta name="theme-color" content="#0d2417">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=110">
+<link rel="manifest" href="manifest.webmanifest?v=111">
 <link rel="icon" type="image/svg+xml" href="icon-v103.svg">
 <link rel="apple-touch-icon" href="icon-v103.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
@@ -4271,11 +4271,15 @@ function buildBirdMesh(spec){
  function makeWing(side,mainM,tipM,patchM,lenF,chordF){
   const w=new THREE.Group();w.position.set(0.04,0.24,side*0.30);
   addFacet(w,BIRD_GEO.ico,mainM,-0.02,0,side*0.24*lenF,0.74*chordF,0.15,0.56*lenF,0,-side*0.10,0);
-  addFacet(w,BIRD_GEO.ico,tipM,-0.20,0.01,side*0.62*lenF,0.60*chordF,0.11,0.52*lenF,0,-side*0.34,0);
   if(patchM)addFacet(w,BIRD_GEO.ico,patchM,-0.10,0.075,side*0.34*lenF,0.34*chordF,0.07,0.30*lenF,0,-side*0.16,0);
-  addFacet(w,BIRD_GEO.cone,tipM,-0.34,0,side*0.86*lenF,0.30*chordF,0.38*lenF,0.10,side*1.35,0,0.35);
+  // v111 ponta articulada: flexiona com atraso em relacao a base,
+  // como uma asa a serio (nao uma prancha rigida a rodar).
+  const tip=new THREE.Group();tip.position.set(-0.06,0,side*0.42*lenF);w.add(tip);
+  addFacet(tip,BIRD_GEO.ico,tipM,-0.14,0.01,side*0.20*lenF,0.60*chordF,0.11,0.52*lenF,0,-side*0.34,0);
+  addFacet(tip,BIRD_GEO.cone,tipM,-0.28,0,side*0.44*lenF,0.30*chordF,0.38*lenF,0.10,side*1.35,0,0.35);
   // v106 penas primarias separadas na ponta (modelos 1 do pato/pombo)
-  for(let f=0;f<3;f++)addFacet(w,BIRD_GEO.cone,tipM,-0.30-f*0.13,0.005,side*(0.82+f*0.07)*lenF,0.16*chordF,0.34*lenF,0.07,side*1.35,0,0.18+f*0.22);
+  for(let f=0;f<3;f++)addFacet(tip,BIRD_GEO.cone,tipM,-0.24-f*0.13,0.005,side*(0.40+f*0.07)*lenF,0.16*chordF,0.34*lenF,0.07,side*1.35,0,0.18+f*0.22);
+  w.userData.tip=tip;w.userData.side=side;
   g.add(w);return w;
  }
  if(isDuck){
@@ -4348,6 +4352,43 @@ function buildBirdMesh(spec){
  return g;
 }
 
+// v111 bater de asas suave e realista (pedido do Claudio): fase
+// acumulada (sem saltos quando a frequencia muda), onda assimetrica
+// (descida com forca, subida mais leve), ponta da asa atrasada e
+// flexivel, envelope de planar com transicoes suaves e corpo a
+// acompanhar. Pato bate continuo; pombo bate em rajadas e plana;
+// cegonha/coruja mais lentas. woundK 0..1 abranda e desequilibra.
+function animateBirdWings(b,dt,gnow,woundK){
+ const ud=b.userData;if(!ud.wingL||!ud.wingR)return;
+ const spec=ud.spec||{};
+ const isDuck=spec.kind==='duck',isPigeon=(spec.kind==='pigeon'||spec.sub==='pombo'||spec.sub==='manso');
+ const stork=spec.sub==='cegonha',owl=spec.sub==='coruja';
+ // envelope alvo: 1=bater, 0=planar
+ let target=1;
+ if(isPigeon){const cyc=((gnow*0.00036)+(ud.phase||0)*0.37)%1;target=cyc<0.62?1:0;} // rajada + planar
+ else if(stork){target=(Math.sin(gnow*0.00035+(ud.phase||0)*3)>-0.2)?1:0;}
+ else if(owl){target=(Math.sin(gnow*0.0005+(ud.phase||0)*3)>-0.5)?1:0;}
+ else if(!isDuck){target=(Math.sin(gnow*0.00045+(ud.phase||0)*3)>-0.7)?1:0;}
+ if(ud.flapEnv===undefined)ud.flapEnv=target;
+ const k=1-Math.exp(-dt*2.6); // transicao suave bater<->planar
+ ud.flapEnv+=(target-ud.flapEnv)*k;
+ const env=ud.flapEnv*ud.flapEnv*(3-2*ud.flapEnv); // smoothstep
+ const freq=(isDuck?2.8:isPigeon?3.4:stork?1.3:owl?1.9:2.3)*(1-woundK*0.22);
+ if(ud.flapPhase===undefined)ud.flapPhase=ud.phase||0;
+ ud.flapPhase+=dt*freq*Math.PI*2*(0.35+0.65*env); // abranda ao planar
+ const th=ud.flapPhase;
+ const wave=Math.sin(th)+0.22*Math.sin(2*th-0.9); // descida mais viva que a subida
+ const amp=(isDuck?0.60:isPigeon?0.66:stork?0.42:0.52)*(1-woundK*0.25);
+ const dihedral=(1-env)*(stork?0.30:0.24); // asas em V suave a planar
+ const flap=wave/1.15*amp*env+dihedral;
+ const tipWave=Math.sin(th-0.65)+0.22*Math.sin(2*(th-0.65)-0.9); // ponta atrasada
+ const tipFlap=(tipWave/1.15*amp*0.55*env+(1-env)*0.10);
+ ud.wingL.rotation.x=flap*(1-woundK*0.30);
+ ud.wingR.rotation.x=-flap*(1+woundK*0.15);
+ if(ud.wingL.userData.tip)ud.wingL.userData.tip.rotation.x=tipFlap*(1-woundK*0.3);
+ if(ud.wingR.userData.tip)ud.wingR.userData.tip.rotation.x=-tipFlap*(1+woundK*0.15);
+ return env*Math.sin(th-0.8); // p/ corpo acompanhar a batida
+}
 const RABBIT_MAT_CACHE={};
 function rabbitMats(spec){
  const k=spec.kind+':'+spec.sub;
@@ -5335,10 +5376,8 @@ function stepOlivalEntities(dt,gnow){
   b.position.set(nx,ny,nz);
   b.rotation.y=Math.atan2(-vz,vx);
   b.rotation.z=Math.max(-0.95,Math.min(0.95,Math.cos(ud.t*Math.PI)*f.curve*0.011+(pelletDmg?Math.sin(gnow*0.014+ud.phase*3)*0.13*pelletDmg:0))); // viragem + abano do ferido
-  const glide=(Math.sin(gnow*0.0006+ud.phase*3)+1)/2;
-  const flap=Math.sin(gnow*0.021+ud.phase)*(0.25+glide*0.75); // v67: batida ao ritmo do voo mais lento
-  if(ud.wingL){const wf=pelletDmg?1-pelletDmg*0.14:1;ud.wingL.rotation.x=flap*wf;ud.wingR.rotation.x=-flap*(pelletDmg?1+pelletDmg*0.08:1);}
-  b.rotation.x=Math.sin(gnow*0.0024+ud.phase)*0.06;
+  const bob=animateBirdWings(b,dt,gnow,Math.min(1,pelletDmg/4))||0; // v111 asas suaves
+  b.rotation.x=Math.sin(gnow*0.0024+ud.phase)*0.05+bob*0.045;
  }
 }
 
@@ -10363,12 +10402,8 @@ function loop(now){
    b.rotation.y=Math.atan2(-vz,vx);
    b.rotation.z=Math.cos(ud.t*Math.PI)*0.14+(pelletDmg?Math.sin(gnow*0.013+ud.phase*3)*0.15*pelletDmg:0);
 
-   const glide=(Math.sin(gnow*0.00045+ud.phase*3)+1)/2;
-   const flapAmp=(0.18+glide*0.72)*(1-woundK*0.25);
-   const flap=Math.sin(gnow*0.016*(1-woundK*0.15)+ud.phase)*flapAmp+(1-glide)*0.22;
-   ud.wingL.rotation.x=flap*(1-woundK*0.35);
-   ud.wingR.rotation.x=-flap*(1+woundK*0.18);
-   b.rotation.x=Math.sin(gnow*0.002+ud.phase)*0.07;
+   const bob=animateBirdWings(b,dt,gnow,woundK)||0; // v111 asas suaves
+   b.rotation.x=Math.sin(gnow*0.002+ud.phase)*0.05+bob*0.04;
   }
  }else if(playing&&currentMap==='penedofurado'){
   if(!(online.active&&online.role==='guest'))stepPenedoEntities(dt,gnow);
