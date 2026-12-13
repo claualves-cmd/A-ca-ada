@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <meta name="theme-color" content="#0d2417">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=111">
+<link rel="manifest" href="manifest.webmanifest?v=112">
 <link rel="icon" type="image/svg+xml" href="icon-v103.svg">
 <link rel="apple-touch-icon" href="icon-v103.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
@@ -4213,7 +4213,7 @@ const MOLE_SPEC={kind:'mole',sub:'toupeira',label:'TOUPEIRA PROTEGIDA!',pts:-25,
 const PENEDO_SPECIES={
  corca:{kind:'deer',sub:'corca',label:'CORÇA DA SERRA',pts:20,coat:0xc08a52,belly:0xf2e6d2,accent:0x8a5a30,antlers:false,scale:0.92,speed:3.0,flee:13.0}, // v53: agil, entre veado e javali
  veado:{kind:'deer',sub:'veado',label:'VEADO-VERMELHO',pts:35,coat:0x9c5a2c,belly:0xe6d5b8,accent:0x5e3414,antlers:true,scale:1.22,speed:2.3,flee:9.5}, // v53: galope lento e majestoso
- javali:{kind:'deer',sub:'javali',label:'JAVALI DA MONTARIA',pts:45,coat:0x3a2c22,belly:0x66503c,accent:0x171310,antlers:false,boar:true,scale:1.22,speed:4.2,flee:16.5}, // v53: o mais rapido, baixo e directo
+ javali:{kind:'deer',sub:'javali',label:'JAVALI DA MONTARIA',pts:45,coat:0x6b4a33,belly:0x9a7a58,accent:0x4a3423,antlers:false,boar:true,scale:1.22,speed:4.2,flee:16.5}, // v112: pelagem mais clara (antes tao escura que deformava a silhueta)
  lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x7a6a58,belly:0xd8c8b0,accent:0x4c4238,wolf:true,scale:1.14,speed:3.8,flee:15.5}
 };
 
@@ -4490,13 +4490,35 @@ function penedoAnimalMats(spec){
  }
  return PENEDO_ANIMAL_MAT_CACHE[k];
 }
+// v112: variacoes de pelagem do javali (pedido do Claudio: clarear,
+// variar a cor entre javalis e olhos mais claros). Tons naturais e
+// suaves — castanho, cinzento, preto suave e castanho avermelhado —
+// com contraste suficiente para a silhueta se ler na neve, sem o
+// monte escuro de antes nem bola clara no focinho.
+const BOAR_COATS=[
+ {coat:0x6b4a33,belly:0x9a7a58,accent:0x4a3423,bristle:0x3a2a1c,snout:0x54402e}, // castanho
+ {coat:0x6e6258,belly:0x9c8f7d,accent:0x4c443c,bristle:0x38302a,snout:0x5a5046}, // cinzento
+ {coat:0x453a33,belly:0x776557,accent:0x2e2721,bristle:0x241d18,snout:0x3d332b}, // preto suave
+ {coat:0x7a5236,belly:0xa9835f,accent:0x543824,bristle:0x402c1e,snout:0x5f4630}  // castanho avermelhado
+];
+const BOAR_MAT_CACHE=BOAR_COATS.map(c=>{
+ const M=(col,r)=>new THREE.MeshStandardMaterial({color:col,roughness:r,flatShading:true});
+ return {coatM:M(c.coat,.88),bellyM:M(c.belly,.86),accM:M(c.accent,.9),bristleM:M(c.bristle,.98),snoutM:M(c.snout,.9)};
+});
+const BOAR_EYE_MAT=new THREE.MeshStandardMaterial({color:0xd9a441,roughness:.3,flatShading:true,emissive:0x6b4a10,emissiveIntensity:.55});
+const BOAR_EYE_GLINT_MAT=new THREE.MeshBasicMaterial({color:0xfff6dd});
 const HP_BAR_MAT=new THREE.SpriteMaterial({color:0x101812,depthTest:false,transparent:true,opacity:.8});
 function buildPenedoAnimalMesh(spec){
  // v51: animal facetado low-poly (icosaedros/cones/cilindros), patas
  // articuladas com pivo na anca/ombro e cabeca com pivo para pastar.
  // Proporcoes iguais as antigas: zonas vitais (cabeca/coracao) intactas.
  const g=new THREE.Group();
- const {coatM,bellyM,accM}=penedoAnimalMats(spec);
+ let {coatM,bellyM,accM}=penedoAnimalMats(spec);
+ let boarMats=null;
+ if(spec.boar){ // v112: cada javali nasce com uma das pelagens
+  boarMats=BOAR_MAT_CACHE[Math.floor(Math.random()*BOAR_MAT_CACHE.length)];
+  coatM=boarMats.coatM;bellyM=boarMats.bellyM;accM=boarMats.accM;
+ }
  const legs=[];
  function leg(x,z,len,thick,mat){
   const pivot=new THREE.Group();pivot.position.set(x,len,z);
@@ -4509,8 +4531,8 @@ function buildPenedoAnimalMesh(spec){
   // v109 javali meio-termo (Claudio v108: monte escuro, focinho bola
   // clara grande): cunha suave, ombros fortes sem exagero, cabeca baixa
   // mas legivel, focinho ESCURO natural e proporcional, sem bola clara.
-  const bristleM=new THREE.MeshStandardMaterial({color:0x17110c,roughness:.98,flatShading:true});
-  const snoutM=new THREE.MeshStandardMaterial({color:0x2e241d,roughness:.9,flatShading:true}); // focinho escuro natural
+  const bristleM=boarMats.bristleM; // crista/orelhas/cauda no tom da pelagem
+  const snoutM=boarMats.snoutM; // focinho natural, sem bola clara
   const tuskM=new THREE.MeshStandardMaterial({color:0xf2e7cd,roughness:.5,flatShading:true});
   // garupa baixa e estreita (fim da rampa)
   addFacet(g,BIRD_GEO.ico1,coatM,-0.98,0.64,0,1.02,0.90,0.88);
@@ -4540,7 +4562,11 @@ function buildPenedoAnimalMesh(spec){
    addFacet(head,BIRD_GEO.ico,bristleM,0.97,-0.11,side*0.09,0.09,0.11,0.07); // narinas escuras
    const tk=addFacet(head,BIRD_GEO.cone,tuskM,0.68,-0.32,side*0.30,0.12,0.52,0.12,side*0.50,0,-0.62);tk.userData.noHit=true; // presas grandes p/ cima
    addFacet(head,BIRD_GEO.cone,bristleM,-0.28,0.48,side*0.30,0.24,0.50,0.14,side*0.45,0,-0.55); // orelhas p/ tras
-   addFacet(head,BIRD_GEO.ico,coatM,0.20,-0.32,side*0.33,0.52,0.34,0.15); // bochechas escuras
+   addFacet(head,BIRD_GEO.ico,coatM,0.20,-0.32,side*0.33,0.52,0.34,0.15); // bochechas
+   // v112 olhos ambar claros e visiveis na superficie da cabeca
+   // (os genericos ficavam enterrados no cranio grande do javali)
+   const eye=addFacet(head,BIRD_GEO.ico,BOAR_EYE_MAT,0.34,0.28,side*0.35,0.15,0.15,0.10);eye.userData.noHit=true;
+   const glint=addFacet(head,BIRD_GEO.ico,BOAR_EYE_GLINT_MAT,0.39,0.33,side*0.39,0.05,0.05,0.04);glint.userData.noHit=true;
   });
   addFacet(g,BIRD_GEO.cyl,bristleM,-1.38,0.62,0,0.13,0.66,0.13,0,0,0.60); // cauda
   addFacet(g,BIRD_GEO.cone,bristleM,-1.55,0.30,0,0.20,0.38,0.20,0,0,0.25); // tufo
@@ -4603,8 +4629,10 @@ function buildPenedoAnimalMesh(spec){
   leg(0.60,0.26,0.64,0.10,accM);leg(0.60,-0.26,0.64,0.10,accM);
  }
  g.add(head);
- addFacet(head,BIRD_GEO.ico,eyeMat,0.2,0.08,0.24,0.09,0.09,0.06);
- addFacet(head,BIRD_GEO.ico,eyeMat,0.2,0.08,-0.24,0.09,0.09,0.06);
+ if(!spec.boar){ // javali tem olhos proprios claros (v112)
+  addFacet(head,BIRD_GEO.ico,eyeMat,0.2,0.08,0.24,0.09,0.09,0.06);
+  addFacet(head,BIRD_GEO.ico,eyeMat,0.2,0.08,-0.24,0.09,0.09,0.06);
+ }
  g.scale.setScalar(spec.scale||1);
  g.userData={spec,legs,head};
  return g;
