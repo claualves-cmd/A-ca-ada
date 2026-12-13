@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <meta name="theme-color" content="#0d2417">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=109">
+<link rel="manifest" href="manifest.webmanifest?v=110">
 <link rel="icon" type="image/svg+xml" href="icon-v103.svg">
 <link rel="apple-touch-icon" href="icon-v103.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
@@ -4281,11 +4281,11 @@ function buildBirdMesh(spec){
  if(isDuck){
   const {bodyM,darkM,headM,collarM,breastM,wingM,specM,billM}=mats;
   // corpo oval facetado + dorso escuro + peito
-  // v106 modelo 1: corpo pesado e redondo, peito cheio, voo nivelado
-  addFacet(g,BIRD_GEO.ico1,bodyM,-0.04,-0.02,0,1.34,0.72,0.92);
-  addFacet(g,BIRD_GEO.ico,darkM,-0.18,0.22,0,1.02,0.36,0.70);
-  addFacet(g,BIRD_GEO.ico1,breastM,0.42,-0.10,0,0.66,0.64,0.76);
-  addFacet(g,BIRD_GEO.ico,bodyM,-0.02,-0.30,0,1.02,0.34,0.72); // barriga baixa
+  // v110 modelo 1 equilibrado: corpo cheio mas nao bola, peito proporcional
+  addFacet(g,BIRD_GEO.ico1,bodyM,-0.04,-0.02,0,1.28,0.66,0.84);
+  addFacet(g,BIRD_GEO.ico,darkM,-0.18,0.20,0,0.98,0.34,0.64);
+  addFacet(g,BIRD_GEO.ico1,breastM,0.40,-0.10,0,0.60,0.58,0.68);
+  addFacet(g,BIRD_GEO.ico,bodyM,-0.02,-0.28,0,0.96,0.30,0.66); // barriga baixa
   // cauda levantada em leque
   addFacet(g,BIRD_GEO.cone,darkM,-0.72,0.14,0,0.16,0.56,0.52,0,0,1.28);
   // pescoço inclinado + colar
@@ -4296,17 +4296,19 @@ function buildBirdMesh(spec){
   // cada uma com a sua cor de bico.
   addFacet(g,BIRD_GEO.ico1,headM,0.66,0.62,0,0.56,0.50,0.50);
   addFacet(g,BIRD_GEO.ico1,headM,0.78,0.54,0,0.42,0.38,0.46); // faces/bochechas
-  // Bico CURTO de pato: protrusao ~0,20 alem da cabeca (frente ~0,94,
-  // ponta ~1,14), largura ~ cabeca, achatado, sem bolsa de pelicano.
-  addFacet(g,BIRD_GEO.ico1,billM,0.85,0.57,0,0.27,0.11,0.35); // v108 bico ainda mais pequeno
-  addFacet(g,BIRD_GEO.ico1,billM,0.95,0.56,0,0.14,0.10,0.32); // v108 ponta curta
-  addFacet(g,BIRD_GEO.ico1,billM,0.84,0.50,0,0.24,0.06,0.30); // v108 inferior recolhida
-  addFacet(g,BIRD_GEO.ico,eyeMat,0.88,0.63,0.09,0.05,0.03,0.05); // narinas
-  addFacet(g,BIRD_GEO.ico,eyeMat,0.88,0.63,-0.09,0.05,0.03,0.05);
+  // v110 bico de pato-real com proporcao natural (Claudio: v108 cortado,
+  // antes grande demais): frente da cabeca ~0,99, ponta ~1,30, ou seja
+  // protrusao visivel ~0,31 (cerca de 3/5 da largura da cabeca), largo
+  // e achatado, sem bolsa de pelicano nem bico cortado.
+  addFacet(g,BIRD_GEO.ico1,billM,0.98,0.57,0,0.52,0.16,0.38); // mandibula superior
+  addFacet(g,BIRD_GEO.ico1,billM,1.16,0.56,0,0.28,0.13,0.34); // ponta arredondada
+  addFacet(g,BIRD_GEO.ico1,billM,0.96,0.49,0,0.46,0.08,0.33); // mandibula inferior
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.98,0.65,0.09,0.05,0.03,0.05); // narinas
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.98,0.65,-0.09,0.05,0.03,0.05);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,0.21,0.09,0.09,0.09);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,-0.21,0.09,0.09,0.09);
-  const wingL=makeWing(1,wingM,darkM,specM,1.12,1.20); // asas largas do modelo 1
-  const wingR=makeWing(-1,wingM,darkM,specM,1.12,1.20);
+  const wingL=makeWing(1,wingM,darkM,specM,1.18,1.12); // v110 asas um pouco mais longas e estreitas
+  const wingR=makeWing(-1,wingM,darkM,specM,1.18,1.12);
   g.userData={wingL,wingR,spec};
  }else{
   const {bodyM,bellyM,wingM,accM,neckM,headM,faceM,patchM}=mats;
