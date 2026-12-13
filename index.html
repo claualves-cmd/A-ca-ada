@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <meta name="theme-color" content="#0d2417">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=107">
+<link rel="manifest" href="manifest.webmanifest?v=108">
 <link rel="icon" type="image/svg+xml" href="icon-v103.svg">
 <link rel="apple-touch-icon" href="icon-v103.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
@@ -4298,11 +4298,11 @@ function buildBirdMesh(spec){
   addFacet(g,BIRD_GEO.ico1,headM,0.78,0.54,0,0.42,0.38,0.46); // faces/bochechas
   // Bico CURTO de pato: protrusao ~0,20 alem da cabeca (frente ~0,94,
   // ponta ~1,14), largura ~ cabeca, achatado, sem bolsa de pelicano.
-  addFacet(g,BIRD_GEO.ico1,billM,0.90,0.57,0,0.38,0.13,0.50); // mandibula superior curta, larga e chata
-  addFacet(g,BIRD_GEO.ico1,billM,1.04,0.56,0,0.20,0.11,0.46); // ponta redonda e curta
-  addFacet(g,BIRD_GEO.ico1,billM,0.89,0.50,0,0.34,0.07,0.42); // mandibula inferior recolhida, sem bolsa
-  addFacet(g,BIRD_GEO.ico,eyeMat,0.94,0.64,0.12,0.06,0.03,0.06); // narinas
-  addFacet(g,BIRD_GEO.ico,eyeMat,0.94,0.64,-0.12,0.06,0.03,0.06);
+  addFacet(g,BIRD_GEO.ico1,billM,0.85,0.57,0,0.27,0.11,0.35); // v108 bico ainda mais pequeno
+  addFacet(g,BIRD_GEO.ico1,billM,0.95,0.56,0,0.14,0.10,0.32); // v108 ponta curta
+  addFacet(g,BIRD_GEO.ico1,billM,0.84,0.50,0,0.24,0.06,0.30); // v108 inferior recolhida
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.88,0.63,0.09,0.05,0.03,0.05); // narinas
+  addFacet(g,BIRD_GEO.ico,eyeMat,0.88,0.63,-0.09,0.05,0.03,0.05);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,0.21,0.09,0.09,0.09);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,-0.21,0.09,0.09,0.09);
   const wingL=makeWing(1,wingM,darkM,specM,1.12,1.20); // asas largas do modelo 1
@@ -5019,7 +5019,7 @@ function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0,initia
   phase:onlineRand()*Math.PI*2,
   birdId:online.active?('b'+(online.spawnSeq++)):null,preyId:online.active?('b'+(online.spawnSeq-1)):null
  });
- b.scale.setScalar(1.35);
+ b.scale.setScalar(1.12); // v108 patos mais pequenos (Claudio, fotos) 1.35->1.12
  // semeada já em posição de voo (sem salto no CAÇA!)
  const t0=Math.max(0,Math.min(1,tUse));
  const [px0,pz0]=posAt(t0);
@@ -5409,7 +5409,7 @@ function monteHopPose(ent,gnow,freq,height){
  const hop=Math.abs(Math.sin(ph))*(1-woundK*0.38)+woundK*Math.abs(Math.sin(ph*2.7))*0.12;
  ent.position.y=hop*height;
  const stretch=0.86+hop*0.30;              // achata no chao, estica no ar
- const RS=0.82;ent.scale.set(RS*(2-stretch>1.14?1.14:2-stretch),RS*stretch,RS*(2-stretch>1.14?1.14:2-stretch)); // v106 coelho mais pequeno
+ const RS=0.68;ent.scale.set(RS*(2-stretch>1.14?1.14:2-stretch),RS*stretch,RS*(2-stretch>1.14?1.14:2-stretch)); // v106 coelho mais pequeno
  ent.rotation.z=Math.sin(ph)*0.13+(wound?Math.sin(gnow*0.021+ent.id)*0.16*woundK:0); // salto ferido irregular
  const dash=ent.userData.dash?0.55:0;      // orelhas coladas atras na fuga
  const earLag=Math.sin(ph-0.85)*0.38+dash; // orelhas atrasadas em relacao ao corpo
@@ -5429,7 +5429,7 @@ function monteHopPose(ent,gnow,freq,height){
  if(ud.frontR)ud.frontR.rotation.z=frontAng;
 }
 function monteResetPose(ent){
- ent.scale.set(0.82,0.82,0.82);ent.rotation.z=0;ent.position.y=0; // v106 mais pequeno
+ ent.scale.set(0.68,0.68,0.68);ent.rotation.z=0;ent.position.y=0; // v108 // v106 mais pequeno
  if(ent.userData.earL){ent.userData.earL.rotation.z=0;ent.userData.earL.rotation.x=0.10;}
  if(ent.userData.earR){ent.userData.earR.rotation.z=0;ent.userData.earR.rotation.x=-0.10;}
  if(ent.userData.head){ent.userData.head.rotation.set(0,0,0);}
@@ -5449,7 +5449,7 @@ function monteIdlePose(ent,dt,gnow,mode){
  const woundK=ud.pelletDamage?Math.min(1,ud.pelletDamage/(pelletNeeded(ent)||5)):0;
  if(woundK)ent.rotation.x=Math.sin(gnow*0.035+seed)*0.08*woundK;
  const k=Math.min(1,dt*7); // transicoes suaves entre poses
- ent.scale.set(0.82,0.82,0.82); // v106 coelho modelo 3 mais pequeno
+ ent.scale.set(0.68,0.68,0.68); // v108 coelho mais pequeno
  if(mode==='vigilant'){
   ent.rotation.z+=(0.52-ent.rotation.z)*k;      // erguido nas traseiras
   ent.position.y+=(0.14-ent.position.y)*k;
