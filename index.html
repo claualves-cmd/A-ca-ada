@@ -2,10 +2,10 @@
 <html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0b1511">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
+<meta name="theme-color" content="#0d2417">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=104">
+<link rel="manifest" href="manifest.webmanifest?v=106">
 <link rel="icon" type="image/svg+xml" href="icon-v103.svg">
 <link rel="apple-touch-icon" href="icon-v103.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
@@ -687,6 +687,19 @@ button.playCard:active{transform:scale(.985)}
  #message{font-size:15px;top:19%}
  #pullBtn{bottom:118px}
 }
+
+/* v105 noite: acessibilidade, safe-area e alvos de toque */
+#top{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}
+#left{left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom))}
+#right{right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom))}
+#hint{max-width:min(92vw,560px);white-space:normal;text-align:center;line-height:1.35}
+button:focus-visible,.reserveCard:focus-visible,input:focus-visible{outline:3px solid #ffe39e;outline-offset:2px}
+.reserveCard{cursor:pointer}
+.post{min-width:40px;min-height:40px}
+#skipIntroBtn{min-height:40px}
+#installHubBtn{display:none;width:100%;margin:10px 0 0;padding:13px;border-radius:12px;border:1px solid rgba(239,185,76,.65);background:rgba(239,185,76,.14);color:#ffe39e;font:inherit;font-weight:900;letter-spacing:1.4px;cursor:pointer}
+@media(max-width:640px){#posts{grid-template-columns:repeat(4,40px)}#hint{bottom:118px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body class="intro-open">
@@ -728,10 +741,10 @@ button.playCard:active{transform:scale(.985)}
 <div id="cross"></div>
 <div id="hitmarker"></div>
 <div id="combo"></div>
-<div id="countdown"></div>
+<div id="countdown" aria-live="assertive"></div>
 <div id="jamBadge">MIRA BLOQUEADA!</div>
 <div id="reloadBarWrap"><div id="reloadBar"></div></div>
-<div id="message"></div>
+<div id="message" aria-live="polite"></div>
 <div id="hint">Arrasta para mirar · Toque rápido dispara · Postos 1–8</div>
 <button id="pullBtn" type="button">PULL<small id="pullSub">POSTO 1 · CASA ALTA</small></button>
 
@@ -810,11 +823,11 @@ button.playCard:active{transform:scale(.985)}
     <div class="flowTitle">ESCOLHE A RESERVA</div>
     <div class="flowSub" id="flowModeLabel">CONTRA IA · 8 CAÇADORES</div>
    <div class="reserveGrid" id="reserveGrid">
-    <div class="reserveCard" data-map="pedra"><div><span class="mapKicker">LAGOA E FALÉSIA</span><div class="reserveTitle">PEDRA FERIDA</div><span class="mapMeta">Patos em bandos · 90s</span></div></div>
-    <div class="reserveCard" data-map="montebranco"><div><span class="mapKicker">HERDADE ALENTEJANA</span><div class="reserveTitle">MONTE BRANCO</div><span class="mapMeta">Coelhos nas tocas · 90s</span></div></div>
-    <div class="reserveCard" data-map="penedofurado"><div><span class="mapKicker">GRANDE CAÇA NA SERRA</span><div class="reserveTitle">PENEDO FURADO</div><span class="mapMeta">Veados e corços · 120s</span></div></div>
-    <div class="reserveCard" data-map="olival"><div><span class="mapKicker">OLIVEIRAS VELHAS</span><div class="reserveTitle">MONTE DO OLIVAL</div><span class="mapMeta">Pombos-bravos · 90s</span></div></div>
-    <div class="reserveCard" data-map="montaria"><div><span class="mapKicker">MONTARIA NA NEVE</span><div class="reserveTitle">HERDADE DO GADO BRAVO</div><span class="mapMeta">Javalis de frente · 90s</span></div></div>
+    <div class="reserveCard" data-map="pedra" role="button" tabindex="0" aria-label="Escolher reserva Pedra Ferida"><div><span class="mapKicker">LAGOA E FALÉSIA</span><div class="reserveTitle">PEDRA FERIDA</div><span class="mapMeta">Patos em bandos · 90s</span></div></div>
+    <div class="reserveCard" data-map="montebranco" role="button" tabindex="0" aria-label="Escolher reserva Monte Branco"><div><span class="mapKicker">HERDADE ALENTEJANA</span><div class="reserveTitle">MONTE BRANCO</div><span class="mapMeta">Coelhos nas tocas · 90s</span></div></div>
+    <div class="reserveCard" data-map="penedofurado" role="button" tabindex="0" aria-label="Escolher reserva Penedo Furado"><div><span class="mapKicker">GRANDE CAÇA NA SERRA</span><div class="reserveTitle">PENEDO FURADO</div><span class="mapMeta">Veados e corços · 120s</span></div></div>
+    <div class="reserveCard" data-map="olival" role="button" tabindex="0" aria-label="Escolher reserva Monte do Olival"><div><span class="mapKicker">OLIVEIRAS VELHAS</span><div class="reserveTitle">MONTE DO OLIVAL</div><span class="mapMeta">Pombos-bravos · 90s</span></div></div>
+    <div class="reserveCard" data-map="montaria" role="button" tabindex="0" aria-label="Escolher reserva Herdade do Gado Bravo"><div><span class="mapKicker">MONTARIA NA NEVE</span><div class="reserveTitle">HERDADE DO GADO BRAVO</div><span class="mapMeta">Javalis de frente · 90s</span></div></div>
    </div>
    </div>
 
@@ -845,7 +858,7 @@ button.playCard:active{transform:scale(.985)}
     <div class="accBody" id="hubacc-informacoes">
      <div class="boxPane">
       <b>Modos:</b> <b>Sozinho</b> — só tu, posto sorteado, objetivo é o recorde local de cada mapa. <b>Contra IA</b> — 8 caçadores, tu e 7 rivais. <b>Multiplayer</b> — sala online com código, espera de 60 segundos e a IA preenche os lugares vagos.<br><br>
-      <b>Torneio — último sai:</b> 8 caçadores, 7 rondas, sai o último de cada ronda. A reserva é sorteada em cada ronda, como os postos, sem repetir a anterior. Desempate: com os mesmos pontos, fica à frente quem disparou menos tiros.<br><br>
+      <b>Torneio — último sai:</b> 8 caçadores, 7 rondas, sai o último de cada ronda. A reserva é sorteada em cada ronda, como os postos, sem repetir a anterior. Desempate: com os mesmos pontos, fica à frente quem disparou menos tiros; se ainda empatar, decide um sorteio feito no início da ronda.<br><br>
       <b>Loja e armeiro:</b> compra espingardas com pontos da classificação contra IA/multiplayer (1.º 20 · 2.º 10 · 3.º 5 · restantes 1; eliminado do torneio zero) e equipa a tua no armeiro. Rápidas recarregam depressa com menos chumbos; lentas demoram mas abrem leque maior. A arma vale em todos os modos.<br><br>
       <b>Controlos no telemóvel:</b> arrasta para mirar, toque rápido dispara, postos 1–8 para mudar/trocar de posto.<br><br>
       <b>Controlos no PC:</b> ao começar, o rato fica agarrado ao campo — move o rato para mirar e clica para disparar. Se o rato se soltar, clica no campo para agarrar outra vez. <b>R</b> recarrega, <b>1–8</b> muda de posto, <b>Z</b>, botão direito ou roda do rato alterna a mira telescópica no Penedo Furado, <b>Espaço</b> chama o PULL no skeet, <b>F</b> ecrã inteiro e <b>Esc</b> pausa e solta o rato. Dentro de cada mapa: Começar, Nível e Informações com classificação, campeonato, recordes e nome.
@@ -857,6 +870,7 @@ button.playCard:active{transform:scale(.985)}
     <button type="button" class="accBtn footBtn" data-hub-acc="opcoes"><svg class="hubIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>OPÇÕES</span><span class="accArrow">▾</span></button>
     <button type="button" class="accBtn footBtn" data-hub-acc="informacoes"><svg class="hubIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg><span>INFORMAÇÕES</span><span class="accArrow">▾</span></button>
    </div>
+    <button id="installHubBtn" class="hubHomeOnly" type="button">INSTALAR O PATU'S NO TELEMÓVEL</button>
   </div>
 
     <div id="onlineView" style="display:none">
@@ -885,7 +899,7 @@ button.playCard:active{transform:scale(.985)}
     </div>
     <div id="onlineCodeBig"></div>
     <div class="onlineJoinRow" id="onlineJoinRow">
-     <input id="onlineCodeInput" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CÓDIGO">
+     <input id="onlineCodeInput" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CÓDIGO" aria-label="Código da sala online">
      <button id="onlineJoinBtn" type="button">ENTRAR</button>
     </div>
     <div id="onlineLobby">
@@ -894,7 +908,7 @@ button.playCard:active{transform:scale(.985)}
     </div>
     <button id="onlineStartBtn" class="onlineWide" type="button" style="display:none">COMEÇAR JÁ — PREENCHER COM IA</button>
     <button id="onlineLeaveBtn" class="onlineWide" type="button" style="display:none">SAIR DA SALA</button>
-    <div id="onlineStatus"></div>
+    <div id="onlineStatus" aria-live="polite"></div>
    </div>
   </div>
 
@@ -967,7 +981,7 @@ button.playCard:active{transform:scale(.985)}
      <div class="playerProfile">
       <label for="playerNameInput">O TEU NOME DE JOGADOR</label>
       <div class="playerProfileRow">
-       <input id="playerNameInput" type="text" maxlength="24" autocomplete="name" placeholder="Escreve o teu nome">
+       <input id="playerNameInput" type="text" maxlength="24" autocomplete="name" placeholder="Escreve o teu nome" aria-label="Nome de jogador">
        <button id="savePlayerName" type="button">GUARDAR</button>
       </div>
       <div id="playerNameFeedback">Guardado neste telemóvel.</div>
@@ -991,17 +1005,27 @@ function baseCameraFov(){
  const a=innerWidth/Math.max(1,innerHeight);
  return a>=2.1?54:a>=1.55?60:a>=1.15?64:68; // ecra largo sem distorcer as bordas
 }
+let perfDegraded=false;
 function gamePixelRatio(menu){
+ if(perfDegraded)return 1;
  if(menu)return Math.min(devicePixelRatio,1.15);
  return Math.min(devicePixelRatio,innerWidth>=1600?1.25:1.5);
 }
 if(typeof THREE==='undefined'){
+ // v105: erro visivel e acionavel (antes o overlay ficava escondido
+ // atras da intro e os botoes nao tinham ligacao nenhuma).
+ document.body.classList.remove('intro-open');
  const ov=document.getElementById('overlay');ov.style.display='flex';
  document.getElementById('introScreen').style.display='none';
- document.getElementById('ovTitle').textContent='SEM LIGAÇÃO AO MOTOR 3D';
- document.getElementById('ovTag').textContent='Verifica a internet e recarrega a página. O jogo precisa do Three.js para arrancar.';
- document.getElementById('play').textContent='RECARREGAR';
- document.getElementById('play').onclick=()=>location.reload();
+ document.getElementById('hubHome').style.display='none';
+ document.getElementById('onlineView').style.display='none';
+ document.getElementById('mapPanel').style.display='block';
+ const t=document.getElementById('ovTitle'),tag=document.getElementById('ovTag');
+ t.style.display='block';tag.style.display='block';
+ t.textContent='SEM LIGAÇÃO AO MOTOR 3D';
+ tag.textContent='Verifica a internet e recarrega a página. O jogo precisa do Three.js para arrancar; depois da primeira visita com rede, fica guardado para abrir offline.';
+ const play=document.getElementById('play');play.textContent='RECARREGAR';
+ play.onclick=()=>location.reload();
  return;
 }
 // v64: icone adulto estatico versionado (manifest + links no head);
@@ -1009,8 +1033,20 @@ if(typeof THREE==='undefined'){
 
 let deferredPrompt=null;
 const installBtn=document.getElementById('install');
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block';});
-installBtn.onclick=async()=>{if(!deferredPrompt){alert('Para instalar: abre o menu do navegador e escolhe “Adicionar ao ecrã principal”.');return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none';};
+const installHubBtn=document.getElementById('installHubBtn');
+function refreshInstallButtons(){
+ const show=!!deferredPrompt;
+ if(installBtn)installBtn.style.display=show?'inline-block':'none';
+ if(installHubBtn)installHubBtn.style.display=show?'block':'none';
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;refreshInstallButtons();});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;refreshInstallButtons();});
+async function promptInstall(){
+ if(!deferredPrompt){alert('Para instalar: abre o menu do navegador e escolhe “Adicionar ao ecrã principal”.');return;}
+ deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;refreshInstallButtons();
+}
+if(installBtn)installBtn.onclick=promptInstall;
+if(installHubBtn)installHubBtn.onclick=promptInstall;
 
 function makeVoxelNoiseTexture(baseHex,accentHex,darkHex,seed=1){
  // Ruido verdadeiramente aleatorio (sem padrao diagonal) e mais fino:
@@ -1054,6 +1090,13 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.18;
 root.appendChild(renderer.domElement);
+renderer.domElement.setAttribute('aria-label','Campo de caça 3D do PATU’S');
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ if(playing&&!online.active){const mb=document.getElementById('menuBtn');if(mb)mb.click();}
+ say('O MOTOR 3D FALHOU · RECARREGA A PÁGINA',4000);
+});
+renderer.domElement.addEventListener('webglcontextrestored',()=>say('MOTOR 3D RECUPERADO',1800));
 
 scene.add(new THREE.HemisphereLight(0xffd9ae,0x3f6030,1.35));
 const fillLight=new THREE.DirectionalLight(0xffc9a3,0.5);
@@ -4089,6 +4132,28 @@ buildMontariaTerrain(worldMontaria);
   stripe.position.set(1.55,1.02,0.35);gate.add(stripe);
   worldMontaria.add(gate);
  });
+ // v106 angulo de seguranca da montaria real: setor util de +-60 graus
+ // a partir da frente (30 graus livres junto a cada vizinho), marcado
+ // com estacas e fitas laranja na neve de cada lado de cada porta.
+ const stakeMat=new THREE.MeshStandardMaterial({color:0xff6a00,roughness:.55,flatShading:true});
+ const stakeWood=new THREE.MeshStandardMaterial({color:0x4a3423,roughness:.95,flatShading:true});
+ MONTARIA_POSTS.forEach(pp=>{
+  [-1,1].forEach(side=>{
+   [7,14].forEach((dist,k)=>{
+    const sx=pp.pos.x+side*Math.sin(Math.PI/3)*dist;
+    const sz=pp.pos.z-Math.cos(Math.PI/3)*dist;
+    const gy=montariaTerrainHeight(sx,sz);
+    const stake=new THREE.Group();stake.position.set(sx,gy,sz);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.06,1.3,6),stakeWood);
+    pole.position.y=0.65;pole.castShadow=true;stake.add(pole);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.34,6),stakeMat);
+    band.position.y=1.08;stake.add(band);
+    if(k===0){const flag=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.26,0.03),stakeMat);
+     flag.position.set(side*0.28,1.22,0);flag.rotation.y=side*0.5;flag.castShadow=true;stake.add(flag);}
+    worldMontaria.add(stake);
+   });
+  });
+ });
  // neve a cair leve (pontos, barato no telemovel)
  const snowGeo=new THREE.BufferGeometry(),snowPos=[];
  for(let i=0;i<850;i++)snowPos.push(-150+rngM()*300,rngM()*42,-205+rngM()*310);
@@ -4146,10 +4211,10 @@ const MANSO_SPEC={kind:'forbidden',sub:'manso',label:'POMBO MANSO (PROIBIDO!)',p
 const MOLE_SPEC={kind:'mole',sub:'toupeira',label:'TOUPEIRA PROTEGIDA!',pts:-25,fur:0x2b2827,snout:0xe39696,paw:0xd9a79c};
 
 const PENEDO_SPECIES={
- corca:{kind:'deer',sub:'corca',label:'CORÇA DA SERRA',pts:20,coat:0xa86f3b,belly:0xeadcc6,accent:0x7a4b22,antlers:false,scale:0.95,speed:3.0,flee:13.0}, // v53: agil, entre veado e javali
- veado:{kind:'deer',sub:'veado',label:'VEADO-VERMELHO',pts:35,coat:0x8c5327,belly:0xe6d5b8,accent:0x5e3414,antlers:true,scale:1.25,speed:2.3,flee:9.5}, // v53: galope lento e majestoso
- javali:{kind:'deer',sub:'javali',label:'JAVALI DA MONTARIA',pts:45,coat:0x33291f,belly:0x5d4c3a,accent:0x171310,antlers:false,boar:true,scale:1.22,speed:4.2,flee:16.5}, // v53: o mais rapido, baixo e directo
- lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x686e75,belly:0xc8cfd4,accent:0xd94b2b,wolf:true,scale:1.08,speed:3.8,flee:15.5}
+ corca:{kind:'deer',sub:'corca',label:'CORÇA DA SERRA',pts:20,coat:0xc08a52,belly:0xf2e6d2,accent:0x8a5a30,antlers:false,scale:0.92,speed:3.0,flee:13.0}, // v53: agil, entre veado e javali
+ veado:{kind:'deer',sub:'veado',label:'VEADO-VERMELHO',pts:35,coat:0x9c5a2c,belly:0xe6d5b8,accent:0x5e3414,antlers:true,scale:1.22,speed:2.3,flee:9.5}, // v53: galope lento e majestoso
+ javali:{kind:'deer',sub:'javali',label:'JAVALI DA MONTARIA',pts:45,coat:0x3a2c22,belly:0x66503c,accent:0x171310,antlers:false,boar:true,scale:1.22,speed:4.2,flee:16.5}, // v53: o mais rapido, baixo e directo
+ lobo:{kind:'forbidden',sub:'lobo',label:'LOBO IBÉRICO (PROTEGIDO!)',pts:-35,coat:0x7a6a58,belly:0xd8c8b0,accent:0x4c4238,wolf:true,scale:1.14,speed:3.8,flee:15.5}
 };
 
 // --- ONLINE 1v1 (PeerJS/WebRTC): estado partilhado ---
@@ -4163,7 +4228,7 @@ const online={active:false,role:null,peer:null,conn:null,code:'',seed:0,rng:null
  connecting:false,joinTimer:null,codeRetries:0,guestWaitTimer:null,
  map:'pedra',mode:'free',round:1,myId:null,guests:[],guestSeq:0,roster:[],
  lobbyPlayers:[],lobbyDeadline:0,lobbySeconds:0,lobbyTick:null,stateTimer:null,
- tournamentAlive:null,spectating:false,_remoteSpawn:null,shopAwardKey:null};
+ tournamentAlive:null,spectating:false,_remoteSpawn:null,shopAwardKey:null,opSeq:0,lastPreySyncAt:0};
 function onlineRand(){return (online.active&&online.rng)?online.rng():Math.random();}
 function pickWeighted(list){
  const tot=list.reduce((s,x)=>s+x.w,0);
@@ -4209,18 +4274,22 @@ function buildBirdMesh(spec){
   addFacet(w,BIRD_GEO.ico,tipM,-0.20,0.01,side*0.62*lenF,0.60*chordF,0.11,0.52*lenF,0,-side*0.34,0);
   if(patchM)addFacet(w,BIRD_GEO.ico,patchM,-0.10,0.075,side*0.34*lenF,0.34*chordF,0.07,0.30*lenF,0,-side*0.16,0);
   addFacet(w,BIRD_GEO.cone,tipM,-0.34,0,side*0.86*lenF,0.30*chordF,0.38*lenF,0.10,side*1.35,0,0.35);
+  // v106 penas primarias separadas na ponta (modelos 1 do pato/pombo)
+  for(let f=0;f<3;f++)addFacet(w,BIRD_GEO.cone,tipM,-0.30-f*0.13,0.005,side*(0.82+f*0.07)*lenF,0.16*chordF,0.34*lenF,0.07,side*1.35,0,0.18+f*0.22);
   g.add(w);return w;
  }
  if(isDuck){
   const {bodyM,darkM,headM,collarM,breastM,wingM,specM,billM}=mats;
   // corpo oval facetado + dorso escuro + peito
-  addFacet(g,BIRD_GEO.ico,bodyM,-0.04,0,0,1.28,0.60,0.80);
-  addFacet(g,BIRD_GEO.ico,darkM,-0.16,0.20,0,0.96,0.34,0.62);
-  addFacet(g,BIRD_GEO.ico,breastM,0.40,-0.08,0,0.58,0.54,0.66);
+  // v106 modelo 1: corpo pesado e redondo, peito cheio, voo nivelado
+  addFacet(g,BIRD_GEO.ico1,bodyM,-0.04,-0.02,0,1.34,0.72,0.92);
+  addFacet(g,BIRD_GEO.ico,darkM,-0.18,0.22,0,1.02,0.36,0.70);
+  addFacet(g,BIRD_GEO.ico1,breastM,0.42,-0.10,0,0.66,0.64,0.76);
+  addFacet(g,BIRD_GEO.ico,bodyM,-0.02,-0.30,0,1.02,0.34,0.72); // barriga baixa
   // cauda levantada em leque
   addFacet(g,BIRD_GEO.cone,darkM,-0.72,0.14,0,0.16,0.56,0.52,0,0,1.28);
   // pescoço inclinado + colar
-  addFacet(g,BIRD_GEO.cyl,headM,0.52,0.34,0,0.40,0.52,0.40,0,0,-0.42);
+  addFacet(g,BIRD_GEO.cyl,headM,0.52,0.34,0,0.48,0.52,0.48,0,0,-0.42); // pescoco curto e grosso
   addFacet(g,BIRD_GEO.cyl,collarM,0.46,0.24,0,0.46,0.16,0.46,0,0,-0.42);
   // Cabeca proporcional + bico de pato a serio: largo, achatado e
   // arredondado (sem cone pontiagudo), igual em todas as especies,
@@ -4236,15 +4305,16 @@ function buildBirdMesh(spec){
   addFacet(g,BIRD_GEO.ico,eyeMat,0.94,0.64,-0.12,0.06,0.03,0.06);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,0.21,0.09,0.09,0.09);
   addFacet(g,BIRD_GEO.ico,eyeMat,0.79,0.71,-0.21,0.09,0.09,0.09);
-  const wingL=makeWing(1,wingM,darkM,specM,1,1);
-  const wingR=makeWing(-1,wingM,darkM,specM,1,1);
+  const wingL=makeWing(1,wingM,darkM,specM,1.12,1.20); // asas largas do modelo 1
+  const wingR=makeWing(-1,wingM,darkM,specM,1.12,1.20);
   g.userData={wingL,wingR,spec};
  }else{
   const {bodyM,bellyM,wingM,accM,neckM,headM,faceM,patchM}=mats;
-  addFacet(g,BIRD_GEO.ico,bodyM,-0.04,0,0,stork?1.30:1.14,stork?0.52:0.58,0.72);
-  addFacet(g,BIRD_GEO.ico,bellyM,0.30,-0.14,0,0.62,0.40,0.58);
+  addFacet(g,BIRD_GEO.ico1,bodyM,-0.04,0,0,stork?1.30:1.18,stork?0.52:0.66,0.80);
+  addFacet(g,BIRD_GEO.ico1,bellyM,0.30,-0.14,0,0.66,0.48,0.66);
+  if(pigeon)addFacet(g,BIRD_GEO.ico1,neckM,0.46,0.02,0,0.52,0.58,0.62); // v106 peito forte modelo 1
   // cauda: leque do pombo/coruja, curta na cegonha
-  addFacet(g,BIRD_GEO.cone,wingM,-0.70,0.08,0,0.13,stork?0.44:0.60,owl?0.58:0.50,0,0,1.42);
+  addFacet(g,BIRD_GEO.cone,wingM,-0.72,0.08,0,0.13,stork?0.44:0.66,owl?0.58:pigeon?0.66:0.50,0,0,1.42); // cauda em leque
   if(stork){
    // pescoço comprido esticado, bico vermelho longo, patas a arrastar atrás
    addFacet(g,BIRD_GEO.cyl,neckM,0.72,0.28,0,0.26,0.85,0.26,0,0,-1.05);
@@ -4268,7 +4338,7 @@ function buildBirdMesh(spec){
    addFacet(g,BIRD_GEO.ico,eyeMat,0.76,0.62,0.17,0.08,0.08,0.08);
    addFacet(g,BIRD_GEO.ico,eyeMat,0.76,0.62,-0.17,0.08,0.08,0.08);
   }
-  const lenF=stork?1.28:owl?1.05:0.95, chordF=owl?1.30:stork?0.95:1;
+  const lenF=stork?1.28:owl?1.05:1.08, chordF=owl?1.30:stork?0.95:1.24; // v106 asas largas modelo 1
   const wingL=makeWing(1,stork?bodyM:wingM,wingM,pigeon?(patchM||bodyM):null,lenF,chordF);
   const wingR=makeWing(-1,stork?bodyM:wingM,wingM,pigeon?(patchM||bodyM):null,lenF,chordF);
   g.userData={wingL,wingR,spec};
@@ -4293,18 +4363,21 @@ function buildRabbitMesh(spec){
  const g=new THREE.Group();
  const {furM,bellyM,earM,innerEarM,noseM,tailM}=rabbitMats(spec);
  const sleek=spec.sub==='agil'?0.92:1; // agil mais esguio, branco bem visivel
- // corpo oval facetado + garupa + barriga clara
- addFacet(g,BIRD_GEO.ico,furM,-0.05,0.40,0,1.18*sleek,0.66,0.68*sleek);
- addFacet(g,BIRD_GEO.ico,furM,-0.38,0.46,0,0.72,0.62,0.66*sleek);
- addFacet(g,BIRD_GEO.ico,bellyM,0.10,0.26,0,0.82,0.40,0.56*sleek);
+ // v106 modelo 3 mais pequeno: corpo redondo em pera, barriga cheia
+ addFacet(g,BIRD_GEO.ico1,furM,-0.05,0.42,0,1.10*sleek,0.78,0.76*sleek);
+ addFacet(g,BIRD_GEO.ico1,furM,-0.38,0.44,0,0.72,0.68,0.70*sleek);
+ addFacet(g,BIRD_GEO.ico1,bellyM,0.14,0.32,0,0.78,0.60,0.62*sleek);
+ addFacet(g,BIRD_GEO.ico,bellyM,0.30,0.18,0,0.52,0.34,0.54*sleek);
  // cauda branca redonda (sinal classico do coelho a fugir); referencia
  // guardada para tremer ao pastar/vigiar/assustar (v45)
  const tail=addFacet(g,BIRD_GEO.ico,tailM,-0.68,0.52,0,0.34,0.34,0.34);
  // cabeca articulada (grupo com pivo no pescoco): baixa para pastar,
  // levanta para vigiar, abana a farejar. Posicoes relativas ao pivo.
  const head=new THREE.Group();head.position.set(0.40,0.58,0);g.add(head);
- addFacet(head,BIRD_GEO.ico1,furM,0.12,0.08,0,0.54,0.50,0.50);
- addFacet(head,BIRD_GEO.ico,bellyM,0.34,-0.02,0,0.34,0.30,0.36);
+ addFacet(head,BIRD_GEO.ico1,furM,0.12,0.10,0,0.60,0.56,0.58); // cabeca redonda
+ addFacet(head,BIRD_GEO.ico,furM,0.30,-0.04,0.20,0.34,0.32,0.24); // bochechas modelo 3
+ addFacet(head,BIRD_GEO.ico,furM,0.30,-0.04,-0.20,0.34,0.32,0.24);
+ addFacet(head,BIRD_GEO.ico,bellyM,0.36,-0.04,0,0.34,0.30,0.38);
  addFacet(head,BIRD_GEO.ico,noseM,0.50,0.04,0,0.13,0.11,0.15);
  addFacet(head,BIRD_GEO.ico,eyeMat,0.26,0.16,0.22,0.10,0.10,0.10);
  addFacet(head,BIRD_GEO.ico,eyeMat,0.26,0.16,-0.22,0.10,0.10,0.10);
@@ -4312,8 +4385,8 @@ function buildRabbitMesh(spec){
  // atraso elastico durante o salto e os abanos ao pastar/vigiar
  function makeEar(side){
   const ear=new THREE.Group();ear.position.set(0.04,0.28,side*0.14);
-  addFacet(ear,BIRD_GEO.ico,earM,-0.05,0.34,0,0.20,0.78,0.13,0,0,0.16);
-  addFacet(ear,BIRD_GEO.ico,innerEarM,0.015,0.32,side*0.045,0.10,0.58,0.05,0,0,0.16);
+  addFacet(ear,BIRD_GEO.ico1,earM,-0.02,0.36,0,0.24,0.82,0.15,0,0,0.06); // orelhas espetadas modelo 3
+  addFacet(ear,BIRD_GEO.ico,innerEarM,0.045,0.34,side*0.05,0.12,0.62,0.05,0,0,0.06);
   ear.rotation.x=side*0.10;
   head.add(ear);return ear;
  }
@@ -4393,15 +4466,16 @@ function buildPenedoAnimalMesh(spec){
   // v94 javali adulto low-poly: corpo macico, cernelha alta, cabeca
   // baixa em cunha, focinho, presas, pelo em crista e patas articuladas.
   const bristleM=new THREE.MeshStandardMaterial({color:0x211a14,roughness:.98,flatShading:true});
-  const snoutM=new THREE.MeshStandardMaterial({color:0x6e5847,roughness:.9,flatShading:true});
+  const snoutM=new THREE.MeshStandardMaterial({color:0xa9766a,roughness:.85,flatShading:true}); // focinho rosado modelo 1
   const tuskM=new THREE.MeshStandardMaterial({color:0xe9dfc8,roughness:.55,flatShading:true});
-  addFacet(g,BIRD_GEO.ico1,coatM,-0.08,0.72,0,2.15,1.08,1.02);          // tronco
-  addFacet(g,BIRD_GEO.ico1,bellyM,-0.02,0.52,0,1.75,0.72,0.86);         // barriga
-  addFacet(g,BIRD_GEO.ico1,coatM,0.48,0.88,0,1.15,0.92,0.92);           // ombros/cernelha
-  addFacet(g,BIRD_GEO.ico1,coatM,-0.78,0.70,0,0.95,0.88,0.88);          // garupa
+  // v106 modelo 1: macico, cernelha muito alta, cabeca baixa a carregar
+  addFacet(g,BIRD_GEO.ico1,coatM,-0.10,0.74,0,2.30,1.22,1.14);          // tronco
+  addFacet(g,BIRD_GEO.ico1,bellyM,-0.02,0.50,0,1.85,0.78,0.96);         // barriga
+  addFacet(g,BIRD_GEO.ico1,coatM,0.46,0.96,0,1.28,1.08,1.02);           // ombros/cernelha
+  addFacet(g,BIRD_GEO.ico1,coatM,-0.82,0.72,0,1.00,0.94,0.94);          // garupa
   // crista de pelo ao longo do dorso (cones curtos inclinados p/ tras)
-  for(let k=0;k<9;k++){const bx=0.72-k*0.19,by=1.24-Math.abs(k-2)*0.035;
-   addFacet(g,BIRD_GEO.cone,bristleM,bx,by,(k%2?0.07:-0.07),0.20,0.42,0.13,0,0,0.42);}
+  for(let k=0;k<11;k++){const bx=0.80-k*0.18,by=1.42-Math.abs(k-2)*0.045;
+   const br=addFacet(g,BIRD_GEO.cone,bristleM,bx,by,(k%2?0.08:-0.08),0.24,0.58,0.16,0,0,0.42);br.userData.noHit=true;} // crista alta modelo 1
   // flancos com pelo mais claro / lama seca
   [-1,1].forEach(side=>{addFacet(g,BIRD_GEO.ico,bellyM,-0.18,0.66,side*0.47,1.25,0.58,0.16,side*0.12,0,0.03);});
   head.position.set(0.92,0.72,0);
@@ -4416,38 +4490,62 @@ function buildPenedoAnimalMesh(spec){
   });
   addFacet(g,BIRD_GEO.cyl,bristleM,-1.12,0.68,0,0.13,0.62,0.13,0,0,0.55); // cauda
   addFacet(g,BIRD_GEO.cone,bristleM,-1.28,0.38,0,0.18,0.34,0.18,0,0,0.25); // tufo
-  leg(-0.62,0.31,0.50,0.15,accM);leg(-0.62,-0.31,0.50,0.15,accM);
-  leg(0.58,0.32,0.52,0.16,accM);leg(0.58,-0.32,0.52,0.16,accM);
+  leg(-0.64,0.34,0.48,0.18,accM);leg(-0.64,-0.34,0.48,0.18,accM); // patas curtas e grossas
+  leg(0.58,0.35,0.50,0.19,accM);leg(0.58,-0.35,0.50,0.19,accM);
  }else if(spec.wolf){
-  addFacet(g,BIRD_GEO.ico,coatM,0,0.66,0,1.75,0.68,0.68);
-  addFacet(g,BIRD_GEO.ico,bellyM,0.08,0.5,0,1.35,0.34,0.56);
-  head.position.set(0.72,0.9,0);
-  addFacet(head,BIRD_GEO.ico,coatM,0.08,0,0,0.6,0.52,0.52);
-  addFacet(head,BIRD_GEO.cone,bellyM,0.46,-0.08,0,0.34,0.52,0.3,0,0,-Math.PI/2); // focinho
-  addFacet(head,BIRD_GEO.cone,accM,-0.02,0.36,0.17,0.18,0.36,0.12,0.25,0,-0.15);
-  addFacet(head,BIRD_GEO.cone,accM,-0.02,0.36,-0.17,0.18,0.36,0.12,-0.25,0,-0.15);
-  addFacet(g,BIRD_GEO.cyl,accM,-0.98,0.62,0,0.3,0.78,0.3,0,0,1.05);   // cauda peluda
-  leg(-0.52,0.22,0.5,0.1,coatM);leg(-0.52,-0.22,0.5,0.1,coatM);
-  leg(0.52,0.22,0.5,0.1,coatM);leg(0.52,-0.22,0.5,0.1,coatM);
+  // v106 modelo 1: alfa grande, cabeca alta, juba espessa no pescoco
+  addFacet(g,BIRD_GEO.ico1,coatM,-0.04,0.72,0,1.90,0.80,0.78);
+  addFacet(g,BIRD_GEO.ico,bellyM,0.06,0.54,0,1.45,0.40,0.62);
+  addFacet(g,BIRD_GEO.ico1,coatM,0.58,0.92,0,0.92,1.02,0.88); // juba/ombros
+  for(let k=0;k<7;k++){const a=-0.9+k*0.3;
+   addFacet(g,BIRD_GEO.cone,accM,0.62+Math.sin(a)*0.18,0.92-Math.cos(a)*0.42,Math.sin(a)*0.38,0.20,0.46,0.16,Math.sin(a)*0.7,0,2.75);}
+  head.position.set(0.78,1.14,0);
+  addFacet(head,BIRD_GEO.ico1,coatM,0.08,0,0,0.66,0.58,0.58);
+  addFacet(head,BIRD_GEO.cone,bellyM,0.50,-0.08,0,0.36,0.56,0.32,0,0,-Math.PI/2); // focinho
+  addFacet(head,BIRD_GEO.ico,eyeMat,0.76,-0.04,0,0.16,0.13,0.18); // nariz
+  addFacet(head,BIRD_GEO.cone,accM,-0.04,0.42,0.19,0.20,0.44,0.13,0.22,0,-0.12);
+  addFacet(head,BIRD_GEO.cone,accM,-0.04,0.42,-0.19,0.20,0.44,0.13,-0.22,0,-0.12);
+  addFacet(g,BIRD_GEO.cyl,accM,-1.06,0.60,0,0.38,0.92,0.38,0,0,1.05);   // cauda peluda
+  leg(-0.56,0.24,0.58,0.11,coatM);leg(-0.56,-0.24,0.58,0.11,coatM);
+  leg(0.56,0.24,0.58,0.11,coatM);leg(0.56,-0.24,0.58,0.11,coatM);
+ }else if(spec.sub==='corca'){
+  // v106 modelo 1: pequena, elegante e alerta, pescoco fino e alto,
+  // orelhas grandes, garganta e rabo claros, patas longas e finas
+  addFacet(g,BIRD_GEO.ico1,coatM,-0.02,0.84,0,1.62,0.72,0.66);
+  addFacet(g,BIRD_GEO.ico,bellyM,0.04,0.64,0,1.28,0.36,0.54);
+  addFacet(g,BIRD_GEO.cyl,coatM,0.66,1.20,0,0.34,0.92,0.34,0,0,-0.30); // pescoco fino
+  addFacet(g,BIRD_GEO.cyl,bellyM,0.78,1.18,0,0.20,0.78,0.20,0,0,-0.30); // garganta clara
+  head.position.set(0.88,1.58,0);
+  addFacet(head,BIRD_GEO.ico1,coatM,0,0,0,0.52,0.46,0.44);
+  addFacet(head,BIRD_GEO.cone,bellyM,0.36,-0.08,0,0.26,0.44,0.24,0,0,-Math.PI/2);
+  addFacet(head,BIRD_GEO.ico,eyeMat,0.56,-0.04,0,0.13,0.11,0.15);
+  [1,-1].forEach(side=>{
+   addFacet(head,BIRD_GEO.cone,accM,-0.10,0.34,side*0.24,0.24,0.52,0.13,side*0.62,0,-0.30); // orelhas grandes
+   addFacet(head,BIRD_GEO.ico,bellyM,0.10,0.10,side*0.20,0.20,0.20,0.08); // anel claro no olho
+  });
+  addFacet(g,BIRD_GEO.ico,bellyM,-0.84,0.92,0,0.34,0.44,0.30);          // espelho claro
+  leg(-0.50,0.20,0.66,0.07,accM);leg(-0.50,-0.20,0.66,0.07,accM);
+  leg(0.50,0.20,0.66,0.07,accM);leg(0.50,-0.20,0.66,0.07,accM);
  }else{
-  addFacet(g,BIRD_GEO.ico,coatM,0,0.8,0,1.85,0.82,0.8);
-  addFacet(g,BIRD_GEO.ico,bellyM,0.06,0.6,0,1.45,0.4,0.66);
-  addFacet(g,BIRD_GEO.cyl,coatM,0.72,1.14,0,0.52,0.85,0.52,0,0,-0.42); // pescoco
-  head.position.set(0.92,1.52,0);
-  addFacet(head,BIRD_GEO.ico,coatM,0,0,0,0.62,0.52,0.52);
-  addFacet(head,BIRD_GEO.cone,bellyM,0.4,-0.1,0,0.3,0.5,0.28,0,0,-Math.PI/2); // focinho
-  addFacet(head,BIRD_GEO.cone,accM,-0.08,0.34,0.2,0.2,0.4,0.12,0.55,0,-0.35);  // orelhas
-  addFacet(head,BIRD_GEO.cone,accM,-0.08,0.34,-0.2,0.2,0.4,0.12,-0.55,0,-0.35);
-  if(spec.antlers){
-   [1,-1].forEach(side=>{
-    addFacet(head,BIRD_GEO.cyl,mats.antlerMat,-0.1,0.62,side*0.2,0.13,0.95,0.13,side*0.38,0,0.34);
-    addFacet(head,BIRD_GEO.cyl,mats.antlerMat,0.08,0.72,side*0.34,0.1,0.55,0.1,side*0.5,0,-0.55);
-    addFacet(head,BIRD_GEO.cyl,mats.antlerMat,-0.3,0.85,side*0.3,0.1,0.5,0.1,side*0.42,0,0.75);
-   });
-  }
-  addFacet(g,BIRD_GEO.ico,bellyM,-0.92,0.9,0,0.36,0.42,0.3);          // cauda branca
-  leg(-0.56,0.24,0.56,0.09,accM);leg(-0.56,-0.24,0.56,0.09,accM);
-  leg(0.56,0.24,0.56,0.09,accM);leg(0.56,-0.24,0.56,0.09,accM);
+  // v106 modelo 1: veado majestoso, peito profundo, pescoco grosso e
+  // erguido, galhada enorme e ramificada (hastes nao contam como corpo)
+  addFacet(g,BIRD_GEO.ico1,coatM,-0.04,0.86,0,2.02,1.00,0.92);
+  addFacet(g,BIRD_GEO.ico1,coatM,0.52,0.92,0,1.05,1.08,0.88); // peito/ombros
+  addFacet(g,BIRD_GEO.ico,bellyM,0.02,0.62,0,1.50,0.42,0.70);
+  addFacet(g,BIRD_GEO.cyl,coatM,0.74,1.26,0,0.66,0.98,0.66,0,0,-0.36); // pescoco grosso
+  head.position.set(0.94,1.66,0);
+  addFacet(head,BIRD_GEO.ico1,coatM,0,0,0,0.66,0.58,0.56);
+  addFacet(head,BIRD_GEO.cone,bellyM,0.42,-0.10,0,0.32,0.54,0.30,0,0,-Math.PI/2);
+  addFacet(head,BIRD_GEO.ico,eyeMat,0.64,-0.04,0,0.16,0.13,0.18);
+  [1,-1].forEach(side=>{
+   addFacet(head,BIRD_GEO.cone,accM,-0.10,0.30,side*0.26,0.22,0.44,0.13,side*0.62,0,-0.35);
+   const beam=addFacet(head,BIRD_GEO.cyl,mats.antlerMat,-0.22,0.78,side*0.34,0.15,1.55,0.15,side*0.52,0,0.42);beam.userData.noHit=true;
+   [[0.10,0.62,0.30,-0.62],[ -0.08,0.92,0.44,-0.30],[-0.34,1.18,0.54,0.18],[-0.58,1.38,0.62,0.62]].forEach(([tx,ty,tz,rz])=>{
+    const tine=addFacet(head,BIRD_GEO.cyl,mats.antlerMat,tx,ty,side*tz,0.10,0.68,0.10,side*0.45,0,rz);tine.userData.noHit=true;});
+  });
+  addFacet(g,BIRD_GEO.ico,bellyM,-0.98,0.96,0,0.38,0.44,0.32);
+  leg(-0.60,0.26,0.64,0.10,accM);leg(-0.60,-0.26,0.64,0.10,accM);
+  leg(0.60,0.26,0.64,0.10,accM);leg(0.60,-0.26,0.64,0.10,accM);
  }
  g.add(head);
  addFacet(head,BIRD_GEO.ico,eyeMat,0.2,0.08,0.24,0.09,0.09,0.06);
@@ -4702,6 +4800,7 @@ function pullClay(){
  updateHUD();updatePullButton();
 }
 document.getElementById('pullBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pullClay();if(e.pointerType==='mouse')requestMouseLock(true);});
+document.getElementById('pullBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();pullClay();});
 function resolveSkeetClay(obj,broken){
  if(!obj||obj.userData.resolved)return;
  obj.userData.resolved=true;
@@ -4862,8 +4961,15 @@ function pedraEdgeCrossing(sector,entryAngle,jitter){
  const tExit=-2*(startX*rx+startZ*rz); // 2ª interseção com o círculo da orla
  return {startX,startZ,endX:startX+rx*tExit,endZ:startZ+rz*tExit};
 }
+function pickDuckSpec(){
+ const spec=pickWeighted(duckList);
+ // v105: teto de 1 Neblina tambem nas reposicoes (morte/saida),
+ // nao so nos bandos novos.
+ if(spec.sub==='neblina'&&targets.some(b=>b.userData.spec&&b.userData.spec.sub==='neblina'))return DUCK_TYPES.comum;
+ return spec;
+}
 function spawnBirdInSector(sector,forcedSpec=null,offsetAngle=0,offsetY=0,initialT=0,flock=null){
- const spec=forcedSpec||pickWeighted(duckList);
+ const spec=forcedSpec||pickDuckSpec();
  const b=buildBirdMesh(spec);
  const zoneSpeed=sector.name==='Pedra Ferida'?1.25:sector.name==='Bosque Sul'?0.75:sector.name==='Mata Leste'?1.05:0.9;
  const baseY=(flock?flock.baseY:sector.yMin+onlineRand()*(sector.yMax-sector.yMin))+offsetY;
@@ -5041,9 +5147,11 @@ function pelletPattern(origin,dir,candidates,visual=false,opts={}){
   // pombo, ambos a mover-se; procura o instante de maior
   // aproximacao e ve se passa dentro da envergadura.
   const pelletVel=pd.clone().multiplyScalar(PELLET_SPEED);
-  let best=null,bestScore=1e9;
+  let best=null,bestTau=1e9,bestScore=1e9;
   for(const b of candidates){
-   const toB=pelletTargetPoint(b).sub(origin);
+   const tp=pelletTargetPoint(b);
+   if(typeof shotBlocked==='function'&&shotBlocked(origin,tp))continue; // v105: cobertura trava chumbos
+   const toB=tp.sub(origin);
    const dist=toB.length();
    if(dist>pelletMaxDist||toB.dot(pd)<=0)continue;
    const birdVel=b.userData.vel||new THREE.Vector3();
@@ -5054,7 +5162,11 @@ function pelletPattern(origin,dir,candidates,visual=false,opts={}){
    if(tau<0||tau>0.45)continue;
    const miss=toB.addScaledVector(relVel,-tau).length();
    const r=pelletHitRadius(b);
-   if(miss<=r&&miss/r<bestScore){bestScore=miss/r;best=b;}
+   // v105: o chumbo para na primeira presa que encontra (menor tau),
+   // nao atravessa o proibido proximo para matar o longe alinhado.
+   if(miss<=r&&(tau<bestTau-0.0005||(Math.abs(tau-bestTau)<=0.0005&&miss/r<bestScore))){
+    bestTau=tau;bestScore=miss/r;best=b;
+   }
   }
   if(best)counts.set(best,(counts.get(best)||0)+1);
  }
@@ -5103,7 +5215,10 @@ function spawnFeatherBurst(pos,n){spawnPelletBurst(pos,n,null);}
 function spawnPigeonFlock(initial=false){
  if(currentMap!=='olival')return 0;
  if(olivalUnspawned<=0)return 0;
- const size=Math.min(olivalUnspawned,initial?9:7+Math.floor(onlineRand()*5)); // 7-11, bando sem encher o ceu
+ const alivePigeons=targets.filter(t=>t.userData.spec&&t.userData.spec.kind==='pigeon').length;
+ const room=Math.max(0,32-alivePigeons); // v105: teto de vivos (antes ate 43)
+ if(room<=0)return 0;
+ const size=Math.min(olivalUnspawned,room,initial?9:7+Math.floor(onlineRand()*5)); // 7-11, bando sem encher o ceu
  const angle=onlineRand()*Math.PI*2;
  const R=215;
  const startX=Math.cos(angle)*R,startZ=Math.sin(angle)*R;
@@ -5281,7 +5396,7 @@ function monteHopPose(ent,gnow,freq,height){
  const hop=Math.abs(Math.sin(ph))*(1-woundK*0.38)+woundK*Math.abs(Math.sin(ph*2.7))*0.12;
  ent.position.y=hop*height;
  const stretch=0.86+hop*0.30;              // achata no chao, estica no ar
- ent.scale.set(2-stretch>1.14?1.14:2-stretch,stretch,2-stretch>1.14?1.14:2-stretch);
+ const RS=0.82;ent.scale.set(RS*(2-stretch>1.14?1.14:2-stretch),RS*stretch,RS*(2-stretch>1.14?1.14:2-stretch)); // v106 coelho mais pequeno
  ent.rotation.z=Math.sin(ph)*0.13+(wound?Math.sin(gnow*0.021+ent.id)*0.16*woundK:0); // salto ferido irregular
  const dash=ent.userData.dash?0.55:0;      // orelhas coladas atras na fuga
  const earLag=Math.sin(ph-0.85)*0.38+dash; // orelhas atrasadas em relacao ao corpo
@@ -5301,7 +5416,7 @@ function monteHopPose(ent,gnow,freq,height){
  if(ud.frontR)ud.frontR.rotation.z=frontAng;
 }
 function monteResetPose(ent){
- ent.scale.set(1,1,1);ent.rotation.z=0;ent.position.y=0;
+ ent.scale.set(0.82,0.82,0.82);ent.rotation.z=0;ent.position.y=0; // v106 mais pequeno
  if(ent.userData.earL){ent.userData.earL.rotation.z=0;ent.userData.earL.rotation.x=0.10;}
  if(ent.userData.earR){ent.userData.earR.rotation.z=0;ent.userData.earR.rotation.x=-0.10;}
  if(ent.userData.head){ent.userData.head.rotation.set(0,0,0);}
@@ -5321,7 +5436,7 @@ function monteIdlePose(ent,dt,gnow,mode){
  const woundK=ud.pelletDamage?Math.min(1,ud.pelletDamage/(pelletNeeded(ent)||5)):0;
  if(woundK)ent.rotation.x=Math.sin(gnow*0.035+seed)*0.08*woundK;
  const k=Math.min(1,dt*7); // transicoes suaves entre poses
- ent.scale.set(1,1,1);
+ ent.scale.set(0.82,0.82,0.82); // v106 coelho modelo 3 mais pequeno
  if(mode==='vigilant'){
   ent.rotation.z+=(0.52-ent.rotation.z)*k;      // erguido nas traseiras
   ent.position.y+=(0.14-ent.position.y)*k;
@@ -5365,7 +5480,7 @@ function monteGrazePoint(ent,minD,maxD){
  const ang=Math.random()*Math.PI*2,dist=minD+Math.random()*(maxD-minD);
  let pt=monteClampFence(ent.position.x+Math.cos(ang)*dist,ent.position.z+Math.sin(ang)*dist);
  if(Math.abs(pt.z+26)<3.5&&Math.abs(pt.x)<24)pt.z+=pt.z>-26?4.5:-4.5; // fora do muro
- return pt;
+ return monteClampFence(pt.x,pt.z); // v105: o empurrao do muro nao sai da cerca
 }
 function monteStartReturn(ent,dash){
  const ud=ent.userData;
@@ -5499,16 +5614,17 @@ function stepMonteBrancoEntities(dt,gnow){
    const dist=Math.hypot(dx,dz);
    const spd=ud.speed*(ud.dash?2.0:1.25)*(1-Math.min(0.28,(ud.pelletDamage||0)*0.055)); // ferido foge afectado
    if(dist>0.22){
-    ent.position.x+=(dx/dist)*spd*dt;
-    ent.position.z+=(dz/dist)*spd*dt;
+    const step=Math.min(dist,spd*dt); // v105: fps baixo nao oscila a volta da cova
+    ent.position.x+=(dx/dist)*step;
+    ent.position.z+=(dz/dist)*step;
     monteHopPose(ent,gnow,ud.dash?0.022:0.017,ud.dash?0.46:0.40);
     ent.rotation.y=Math.atan2(-dz,dx);
    }
    if(dist<=0.22){
     monteResetPose(ent);ud.dash=false;
     ent.position.x=home.x;ent.position.z=home.z;ent.position.y=0;
-    home.busyUntil=gnow+2500;home.reservedBy=null;
-    if(ud.burrow&&ud.burrow!==home)ud.burrow.reservedBy=null;
+    home.busyUntil=gnow+2500;if(home.reservedBy===ent)home.reservedBy=null;
+    if(ud.burrow&&ud.burrow!==home&&ud.burrow.reservedBy===ent)ud.burrow.reservedBy=null;
     ud.state='retreating';
     ud.timer=0.85;
    }else if(ud.timer<=0){
@@ -5518,8 +5634,8 @@ function stepMonteBrancoEntities(dt,gnow){
    ent.position.y=Math.max(-0.55,ent.position.y-dt*0.7);
    if(ud.timer<=0){
     ent.visible=false;
-    if(ud.burrow)ud.burrow.reservedBy=null;
-    if(ud.destBurrow)ud.destBurrow.reservedBy=null;
+    if(ud.burrow&&ud.burrow.reservedBy===ent)ud.burrow.reservedBy=null;
+    if(ud.destBurrow&&ud.destBurrow.reservedBy===ent)ud.destBurrow.reservedBy=null;
     ud.state='hidden';
     // v49: cada coelho fica escondido o seu tempo (3-6s conforme o
     // tipo, ocasionalmente mais); a toupeira continua rara.
@@ -5528,7 +5644,13 @@ function stepMonteBrancoEntities(dt,gnow){
    }
   }
   if(!ud.vel)ud.vel=new THREE.Vector3();
-  if(dt>0)ud.vel.copy(ent.position).sub(prevPos).divideScalar(dt);
+  if(dt>0){
+   ud.vel.copy(ent.position).sub(prevPos).divideScalar(dt);
+   // v105: emergir salta para a cova; isso nao e velocidade real
+   // para a intercecao dos chumbos.
+   const vm=ud.vel.length();if(vm>15)ud.vel.multiplyScalar(15/vm);
+   if(ud.state==='emerging')ud.vel.set(0,0,0);
+  }
  });
 }
 
@@ -5784,10 +5906,11 @@ function spawnMontariaBoar(atEntry=false,remote=null){
  mesh.add(hpBar);mesh.add(hpFill);
  Object.assign(mesh.userData,{
   preyId:online.active?(remote?remote.preyId:('m'+(online.spawnSeq++))):null,
-  laneX:postX,speed:remote&&remote.speed?remote.speed:(12+onlineRand()*4.5),phase:onlineRand()*Math.PI*2,
+  laneX:postX,speed:remote&&remote.speed?remote.speed:(12+onlineRand()*4.5),baseSpeed:remote&&remote.speed?remote.speed:null,phase:onlineRand()*Math.PI*2,
   hp:100,hpFill,baseScale,wounded:false,woundedBy:null,trackAt:0,
   drift:(onlineRand()-0.5)*1.2,vel:new THREE.Vector3(0,0,12)
  });
+ if(!mesh.userData.baseSpeed)mesh.userData.baseSpeed=mesh.userData.speed;
  mesh.rotation.y=-Math.PI/2; // focinho para as portas (+z)
  scene.add(mesh);targets.push(mesh);
  if(online.active&&online.role==='host'&&online.started){
@@ -5844,7 +5967,7 @@ function spookMontariaBoars(impactPos){
  targets.forEach(ent=>{const ud=ent.userData;
    if(ud.spec&&ud.spec.boar&&impactPos&&ent.position.distanceTo(impactPos)<22&&gameNow-(ud.spookAt||0)>2500){
     ud.spookAt=gameNow;
-    ud.speed=Math.max(ud.speed,Math.min(ud.wounded?24:22,ud.speed*1.2));
+    ud.speed=Math.max(ud.speed,Math.min(ud.wounded?24:17,(ud.baseSpeed||12)*1.25)); // v105: susto nao compoe ate 22 num javali sao
    }});
 }
 
@@ -6230,11 +6353,12 @@ function normalizeShopState(raw){
  return st;
 }
 function shopPointsForRank(rank,score,eliminated=false){
- if(eliminated||rank<1)return 0;
+ if(eliminated||rank<1||!(Number(score)>0))return 0; // v105: contrato da funcao
  if(rank<=3)return SHOP_POINTS_BY_RANK[rank-1]||0;
  return 1;
 }
 function buyWeaponInState(st,id){
+ if(!WEAPONS.some(x=>x.id===id))return {ok:false,reason:'unknown',weapon:WEAPONS[0]};
  const w=weaponById(id);
  if(st.owned.includes(id))return {ok:false,reason:'owned',weapon:w};
  if(st.points<w.price)return {ok:false,reason:'points',weapon:w,missing:w.price-st.points};
@@ -6242,6 +6366,7 @@ function buyWeaponInState(st,id){
  return {ok:true,weapon:w};
 }
 function equipWeaponInState(st,id){
+ if(!WEAPONS.some(x=>x.id===id))return {ok:false,reason:'unknown',weapon:WEAPONS[0]};
  if(!st.owned.includes(id))return {ok:false,reason:'locked',weapon:weaponById(id)};
  st.equipped=id;return {ok:true,weapon:weaponById(id)};
 }
@@ -6292,6 +6417,8 @@ let roundPaused=false;
 let introActive=true;
 let hubBackdrop=false; // v93: fundo Pedra Ferida atras do menu
 let mapBackTarget='terrain';
+let hubStep='home';
+let backGuardArmed=false;
 let onlineBackTarget='mode';
 let introClockStart=performance.now(); // v82: relogio do video da Pedra Ferida, reinicia com a melodia
 let timeLeft=90;
@@ -6376,6 +6503,58 @@ function canSwapPostNow(){
  return currentMap!=='treino';
 }
 function saveTournament(){try{if(tournament)localStorage.setItem(TOURNAMENT_KEY,JSON.stringify(tournament));else localStorage.removeItem(TOURNAMENT_KEY);}catch(_){}}
+// v105: tentativa da ronda guardada. Abandonar/recarregar retoma
+// tempo, pontos, municoes e postos — nao e uma ronda nova limpa.
+const TOURNAMENT_ATTEMPT_KEY='patus_tournament_attempt_v1';
+function clearTournamentAttempt(){try{localStorage.removeItem(TOURNAMENT_ATTEMPT_KEY);}catch(_){}}
+function saveTournamentAttempt(){
+ if(!tournament||!tournamentRoundActive)return;
+ try{localStorage.setItem(TOURNAMENT_ATTEMPT_KEY,JSON.stringify({
+  round:tournament.round,map:currentMap,timeLeft,playerScore,shotsFired,shotsHit,streak,bestStreak,
+  clipAmmo,reserveAmmo,activePostId,currentPosts:tournament.currentPosts||{},
+  ai:activeAI.map(a=>({name:a.userData.name,score:a.userData.score,clipAmmo:a.userData.clipAmmo,
+   reserveAmmo:a.userData.reserveAmmo,shotsFired:a.userData.shotsFired||0}))
+ }));}catch(_){}
+}
+function loadTournamentAttempt(){
+ try{
+  const a=JSON.parse(localStorage.getItem(TOURNAMENT_ATTEMPT_KEY)||'null');
+  if(!a||!tournament||a.round!==tournament.round||!TOURNAMENT_MAPS.includes(a.map))return null;
+  if(!Number.isFinite(Number(a.timeLeft))||!Number.isFinite(Number(a.playerScore)))return null;
+  return a;
+ }catch(_){return null;}
+}
+function restoreTournamentAttempt(a){
+ if(!a)return false;
+ timeLeft=Math.max(0,Math.min(getRoundSecondsForMap(),Math.floor(Number(a.timeLeft))));
+ playerScore=Number(a.playerScore)||0;
+ shotsFired=Math.max(0,Math.floor(Number(a.shotsFired)||0));
+ shotsHit=Math.max(0,Math.floor(Number(a.shotsHit)||0));
+ streak=Math.max(0,Math.floor(Number(a.streak)||0));
+ bestStreak=Math.max(streak,Math.floor(Number(a.bestStreak)||0));
+ clipAmmo=Math.max(0,Math.min(playerClipSize(),Math.floor(Number(a.clipAmmo)||0)));
+ reserveAmmo=Math.max(0,Math.min(TOTAL_AMMO_LIMIT-clipAmmo,Math.floor(Number(a.reserveAmmo)||0)));
+ (Array.isArray(a.ai)?a.ai:[]).forEach(row=>{
+  const ai=activeAI.find(x=>x.userData.name===row.name);if(!ai)return;
+  ai.userData.score=Number(row.score)||0;
+  ai.userData.clipAmmo=Math.max(0,Math.min(CLIP_SIZE,Math.floor(Number(row.clipAmmo)||0)));
+  ai.userData.reserveAmmo=Math.max(0,Math.min(TOTAL_AMMO_LIMIT-ai.userData.clipAmmo,Math.floor(Number(row.reserveAmmo)||0)));
+  ai.userData.shotsFired=Math.max(0,Math.floor(Number(row.shotsFired)||0));
+ });
+ if(a.currentPosts&&typeof a.currentPosts==='object'){
+  tournament.currentPosts=a.currentPosts;
+  for(const k of [1,2,3,4,5,6,7,8])postOccupants[k]=[];
+  Object.entries(a.currentPosts).forEach(([id,post])=>{
+   if(postOccupants[post])postOccupants[post].push(id);
+  });
+  if(Number.isInteger(a.activePostId)&&a.activePostId>=1&&a.activePostId<=8)activePostId=a.activePostId;
+  tournament.lastPlayerPost=activePostId;
+  yaw=targetYaw=facingYaw(activePostId);
+  syncEntitiesToPosts();
+ }
+ updateCombo();updateHUD();renderRankingUI();
+ return true;
+}
 function loadTournament(){
  try{
   const raw=localStorage.getItem(TOURNAMENT_KEY);
@@ -6383,21 +6562,29 @@ function loadTournament(){
   const t=JSON.parse(raw);
   const validIds=new Set(['PLAYER',...AI_ORDER.map(a=>a.userData.name)]);
   if(!t||typeof t!=='object'||Array.isArray(t))return null;
-  if(!Number.isInteger(t.round)||t.round<1||t.round>7)return null;
+  if(!Number.isInteger(t.round)||t.round<1||t.round>8)return null;
   if(!Array.isArray(t.alive))return null;
   t.alive=[...new Set(t.alive.filter(id=>validIds.has(id)))];
   if(!t.alive.length||t.alive.length>8)return null;
   const cleanEntry=e=>(e&&typeof e==='object'&&validIds.has(e.id)&&TOURNAMENT_MAPS.includes(e.map)&&Number.isInteger(e.round)&&e.round>=1&&e.round<=7)
    ?{id:e.id,round:e.round,map:e.map,pts:Number.isFinite(Number(e.pts))?Number(e.pts):0}:null;
+  const elimSeen=new Set();
   t.eliminated=(Array.isArray(t.eliminated)?t.eliminated:[]).map(cleanEntry).filter(Boolean)
-   .filter(e=>!t.alive.includes(e.id));
+   .filter(e=>!t.alive.includes(e.id)&&!elimSeen.has(e.id)&&elimSeen.add(e.id));
+  // v105: coerencia total — vivos+eliminados=8, ronda=eliminados+1
+  // (finished: 7 eliminados, 1 vivo; simulateRest deixava round=8).
+  const finishedShape=t.alive.length===1&&t.eliminated.length===7;
+  if(t.alive.length+t.eliminated.length!==8)return null;
+  if(finishedShape){
+   if(!validIds.has(t.winner)||t.winner!==t.alive[0])return null;
+   t.phase='finished';t.round=7;
+  }else{
+   if(t.phase==='finished')return null;
+   if(t.round!==t.eliminated.length+1)return null;
+  }
   t.history=(Array.isArray(t.history)?t.history:[]).filter(h=>h&&typeof h==='object'&&TOURNAMENT_MAPS.includes(h.map)&&Number.isInteger(h.round));
-  if(!['ready','playing','finished'].includes(t.phase))t.phase=t.alive.length<=1?'finished':'ready';
-  if(t.phase==='finished'){
-   if(!validIds.has(t.winner))t.winner=t.alive[0];
-   t.alive=[t.winner];
-  }else if(t.alive.length<=1){t.phase='finished';t.winner=t.alive[0];}
-  if(t.phase==='playing')t.phase='ready'; // recarregar a meio: ronda recomeca limpa
+  if(!['ready','playing','finished'].includes(t.phase))t.phase=finishedShape?'finished':'ready';
+  if(t.phase==='playing')t.phase='ready'; // recarregar a meio: retoma a tentativa guardada, sem recomecar limpa
   t.lastEliminated=validIds.has(t.lastEliminated)?t.lastEliminated:null;
   t.lastStandings=Array.isArray(t.lastStandings)?t.lastStandings.filter(r=>r&&validIds.has(r.id)):null;
   t.lastPlayerPost=(Number.isInteger(t.lastPlayerPost)&&t.lastPlayerPost>=1&&t.lastPlayerPost<=8)?t.lastPlayerPost:0;
@@ -6408,6 +6595,7 @@ function loadTournament(){
 }
 tournament=loadTournament();
 let yaw=0, pitch=0.18;
+let playerTieBreak=0.5; // v105: desempate sorteado no inicio da ronda
 const postOccupants={1:[],2:[],3:[],4:[],5:[],6:[],7:[],8:[]};
 function maxPerPost(){return (currentMap==='treino'||currentMap==='montaria')?MAX_PER_POST:1;} // v97: porta da montaria alberga 2 cacadores no maximo; restantes mapas 8 cacadores, 8 postos cheios
 
@@ -6492,7 +6680,7 @@ function savePlayerName(silent){
  refreshPlayerProfileUI(persisted
   ?('Nome guardado: '+playerName+'. Já apareces assim no jogo, na classificação e no campeonato deste telemóvel.')
   :('Nome aplicado: '+playerName+'. Atenção: este navegador não deixou guardar (modo privado?) — pode voltar a pedir da próxima vez.'));
- if(online.role==='guest'&&online.conn&&online.conn.open)sendOnline({type:'hello',name:playerName});
+ if(online.role==='guest'&&online.conn&&online.conn.open)sendOnline({type:'hello',name:playerName,weaponId:equippedWeapon().id});
  if(online.role==='host')onlineBroadcastLobby();
  renderRankingUI();
  return true;
@@ -6552,10 +6740,10 @@ function buildOnlineRoster(humans,aiNames,rng){
  // sorteia os 8 postos. Corpos: IA usa o seu; humanos usam os restantes.
  const hs=(humans||[]).slice(0,8);
  const aiPool=onlineShuffle(aiNames||[],rng);
- const slots=hs.map(h=>({id:h.id,name:h.name,kind:'human',score:0,ammo:40,shots:0,alive:true}));
+ const slots=hs.map(h=>({id:h.id,name:h.name,kind:'human',weaponId:h.weaponId||'velha',tieBreak:Math.random(),score:0,ammo:40,shots:0,alive:true}));
  for(const aiName of aiPool){
   if(slots.length>=8)break;
-  slots.push({id:'ai:'+aiName,name:aiName,kind:'ai',aiName,score:0,ammo:40,shots:0,alive:true});
+  slots.push({id:'ai:'+aiName,name:aiName,kind:'ai',aiName,weaponId:'companheira',tieBreak:Math.random(),score:0,ammo:40,shots:0,alive:true});
  }
  const usedBodies=new Set(slots.filter(x=>x.kind==='ai').map(x=>x.aiName));
  const freeBodies=(aiNames||[]).filter(n=>!usedBodies.has(n));
@@ -6573,10 +6761,15 @@ function onlineEliminateLast(standings){
 function onlineBodyForName(name){return name==='ONLINE'?ONLINE_HUNTER:(ALL_AI.find(a=>a.userData.name===name)||null);}
 function onlineSlot(id){return online.roster.find(x=>x.id===id)||null;}
 function onlineMySlot(){return onlineSlot(online.myId);}
+function onlineRosterWire(roster=online.roster,reset=false){
+ return (roster||[]).map(x=>({id:x.id,name:x.name,kind:x.kind,post:x.post,bodyName:x.bodyName,
+  aiName:x.aiName||null,weaponId:x.weaponId||'velha',tieBreak:x.tieBreak??0.5,elimRank:x.elimRank||null,
+  score:reset?0:x.score,ammo:reset?40:x.ammo,shots:reset?0:x.shots,alive:x.alive}));
+}
 function onlineLobbyPlayers(){
  if(online.role==='host'){
-  return [{id:'host',name:playerName||'Anfitrião',kind:'human'}]
-   .concat(online.guests.map(g=>({id:g.id,name:g.name,kind:'human'})));
+  return [{id:'host',name:playerName||'Anfitrião',kind:'human',weaponId:equippedWeapon().id}]
+   .concat(online.guests.map(g=>({id:g.id,name:g.name,kind:'human',weaponId:g.weaponId||'velha'})));
  }
  return online.lobbyPlayers||[];
 }
@@ -6624,11 +6817,13 @@ function onlineRefreshUI(){
   }
  }
  document.querySelectorAll('[data-online-map]').forEach(b=>{
-  b.classList.toggle('active',b.dataset.onlineMap===online.map);
+  const on=b.dataset.onlineMap===online.map;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');
   b.disabled=(online.role==='guest');
  });
  document.querySelectorAll('[data-online-mode]').forEach(b=>{
-  b.classList.toggle('active',b.dataset.onlineMode===online.mode);
+  const on=b.dataset.onlineMode===online.mode;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');
   b.disabled=(online.role==='guest');
  });
  updateOnlineScoreboard();
@@ -6693,6 +6888,7 @@ function onlineTeardownPeer(){
  online.conn=null;online.peer=null;online.guests=[];online.connecting=false;
 }
 function leaveOnline(silent){
+ online.opSeq++;
  if(!silent)sendOnline({type:'leave',id:online.myId});
  const wasActive=online.active;
  onlineTeardownPeer();
@@ -6704,6 +6900,13 @@ function leaveOnline(silent){
 }
 function onlineGuestGone(guest,reason){
  online.guests=online.guests.filter(g=>g!==guest);
+ const slot0=onlineSlot(guest.id);
+ if(slot0&&online.mode==='tournament'&&online.roster.length===8&&!(online.started&&!online.finished)){
+  // v105: sair no intervalo do torneio nao deixa humano-zombie.
+  slot0.kind='ai';slot0.aiName=slot0.bodyName;
+  if(slot0.alive!==false)slot0.name=slot0.bodyName+' (IA)';
+  onlineBroadcastState();
+ }
  if(online.started&&!online.finished){
   // humano que cai a meio vira IA no mesmo posto/corpo: a ronda nao morre
   const slot=onlineSlot(guest.id);
@@ -6760,7 +6963,7 @@ function setupOnlineConn(conn){
   if(online.brokerTimer){clearTimeout(online.brokerTimer);online.brokerTimer=null;}
   if(online.role==='guest'){
    online.conn=conn;
-   sendOnline({type:'hello',name:playerName||'Jogador'});
+   sendOnline({type:'hello',name:playerName||'Jogador',weaponId:equippedWeapon().id});
    if(online.helloTimer)clearInterval(online.helloTimer);
    let tries=0;
    online.helloTimer=setInterval(()=>{
@@ -6768,7 +6971,7 @@ function setupOnlineConn(conn){
     if(online.myId||online.started||tries>12||!online.conn||!online.conn.open){
      clearInterval(online.helloTimer);online.helloTimer=null;return;
     }
-    sendOnline({type:'hello',name:playerName||'Jogador'});
+    sendOnline({type:'hello',name:playerName||'Jogador',weaponId:equippedWeapon().id});
    },1500);
    onlineStatus('Ligação feita. A entrar na sala…');
   }
@@ -6819,10 +7022,12 @@ function onlinePeerError(err){
  onlineRefreshUI();
 }
 async function createOnlineRoom(isRetry){
+ const op=++online.opSeq;
  if(!isRetry){autoSavePlayerName();online.joinRetried=false;}
  onlineStatus('A preparar o módulo online…');
- if(!(await ensurePeerJs())){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.',true);return;}
- if(!isRetry){leaveOnline(true);online.codeRetries=0;}
+ if(!(await ensurePeerJs())){if(op===online.opSeq)onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.',true);return;}
+ if(op!==online.opSeq)return; // v105: criar/entrar/sair nao se atropelam
+ if(!isRetry){leaveOnline(true);online.opSeq=op;online.codeRetries=0;}
  online.role='host';online.myId='host';online.code=makeRoomCode();
  online.guests=[];online.roster=[];online.started=false;online.finished=false;online.round=1;online.tournamentAlive=null;
  onlineStatus('A criar a sala no serviço de salas…');
@@ -6857,14 +7062,16 @@ async function createOnlineRoom(isRetry){
  peer.on('error',onlinePeerError);
 }
 async function joinOnlineRoom(codeOverride){
+ const op=++online.opSeq;
  autoSavePlayerName();
  const input=document.getElementById('onlineCodeInput');
  const code=String(codeOverride||(input?input.value:'')).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
  if(code.length!==4){onlineStatus('Escreve o código de 4 letras da sala.',true);if(input)input.focus();return;}
  if(!codeOverride)online.joinRetried=false;
  onlineStatus('A preparar o módulo online…');
- if(!(await ensurePeerJs())){onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.',true);return;}
- leaveOnline(true);
+ if(!(await ensurePeerJs())){if(op===online.opSeq)onlineStatus('O módulo online não carregou. Verifica a internet e recarrega a página.',true);return;}
+ if(op!==online.opSeq)return;
+ leaveOnline(true);online.opSeq=op;
  online.role='guest';online.myId=null;online.code=code;online.connecting=true;
  online.started=false;online.finished=false;online.roster=[];online.lobbyPlayers=[];
  onlineStatus('A procurar a sala '+code+'…');
@@ -6898,7 +7105,7 @@ async function joinOnlineRoom(codeOverride){
 }
 function onlineBroadcastState(){
  if(online.role!=='host')return;
- sendOnline({type:'state',roster:online.roster.map(x=>({id:x.id,name:x.name,kind:x.kind,post:x.post,bodyName:x.bodyName,aiName:x.aiName||null,score:x.score,ammo:x.ammo,shots:x.shots,alive:x.alive}))});
+ sendOnline({type:'state',roster:onlineRosterWire()});
 }
 function onlineApplyRoster(roster){
  online.roster=(roster||[]).map(x=>Object.assign({},x));
@@ -6959,7 +7166,7 @@ function hostStartOnline(auto){
   // v101: identidades do torneio nao se reconstroem entre rondas;
   // so postos novos e contas a zero (vivos/mortos mantem-se).
   const posts=onlineShuffle([1,2,3,4,5,6,7,8]);
-  roster=online.roster.map((x,i)=>Object.assign({},x,{post:posts[i],score:0,ammo:40,shots:0}));
+  roster=online.roster.map((x,i)=>Object.assign({},x,{post:posts[i],score:0,ammo:40,shots:0,streak:0,lastKillShot:0,claimKeys:new Set(),tieBreak:Math.random()}));
  }else roster=buildOnlineRoster(humans,AI_ORDER.map(a=>a.userData.name));
  if(online.mode==='tournament'&&online.tournamentAlive){
   roster.forEach(x=>{x.alive=online.tournamentAlive.includes(x.id);});
@@ -6967,11 +7174,84 @@ function hostStartOnline(auto){
  online.roster=roster;
  const seed=Math.floor(Math.random()*2147483647)+1;
  sendOnline({type:'start',seed,map:online.map,mode:online.mode,round:online.round,
-  roster:roster.map(x=>({id:x.id,name:x.name,kind:x.kind,post:x.post,bodyName:x.bodyName,aiName:x.aiName||null,score:0,ammo:40,shots:0,alive:x.alive}))});
+  roster:onlineRosterWire(roster,true)});
  startOnlineRound(seed,online.map,online.mode,roster,online.round);
  if(auto)say('TEMPO DE ESPERA TERMINADO · IA PREENCHEU OS POSTOS',2200);
 }
 function onlinePreyId(obj){return obj&&obj.userData?(obj.userData.preyId||obj.userData.birdId):null;}
+const GROUND_SYNC_MAPS=['montebranco','penedofurado','montaria'];
+function hostSendPreySync(){
+ if(online.role!=='host'||!online.started||online.finished)return;
+ if(!GROUND_SYNC_MAPS.includes(currentMap))return;
+ if(gameNow-online.lastPreySyncAt<250)return;
+ online.lastPreySyncAt=gameNow;
+ const pool=currentMap==='montebranco'?remainingRabbitsPool:currentMap==='penedofurado'?penedoPoolLeft:montariaPoolLeft;
+ sendOnline({type:'preySync',map:currentMap,timeLeft,pool,
+  prey:targets.filter(t=>t.visible&&onlinePreyId(t)).map(t=>({
+   id:onlinePreyId(t),sub:t.userData.spec.sub,
+   x:+t.position.x.toFixed(2),y:+t.position.y.toFixed(2),z:+t.position.z.toFixed(2),
+   ry:+t.rotation.y.toFixed(3),state:t.userData.state||null,
+   hp:t.userData.hp??null,pelletDamage:t.userData.pelletDamage||0,
+   speed:t.userData.speed||null,wounded:!!t.userData.wounded,
+   vx:t.userData.vel?+t.userData.vel.x.toFixed(2):0,
+   vz:t.userData.vel?+t.userData.vel.z.toFixed(2):0
+  }))});
+}
+function applyPreySync(msg){
+ if(online.role!=='guest'||msg.map!==currentMap||!Array.isArray(msg.prey))return;
+ if(Number.isFinite(Number(msg.timeLeft))){timeLeft=Math.max(0,Math.floor(Number(msg.timeLeft)));updateHUD();}
+ if(Number.isFinite(Number(msg.pool))){
+  if(currentMap==='montebranco')remainingRabbitsPool=Math.max(0,Math.floor(Number(msg.pool)));
+  else if(currentMap==='penedofurado')penedoPoolLeft=Math.max(0,Math.floor(Number(msg.pool)));
+  else if(currentMap==='montaria')montariaPoolLeft=Math.max(0,Math.floor(Number(msg.pool)));
+ }
+ const seen=new Set();
+ msg.prey.forEach(row=>{
+  if(!row||online.deadPrey.has(row.id))return;
+  seen.add(row.id);
+  let ent=targets.find(t=>onlinePreyId(t)===row.id);
+  if(!ent){
+   if(currentMap==='penedofurado'){
+    online._remoteSpawn={preyId:row.id,sub:row.sub,x:row.x,z:row.z};
+    spawnPenedoAnimal(PENEDO_SPECIES[row.sub]||PENEDO_SPECIES.corca,false);
+    online._remoteSpawn=null;
+   }else if(currentMap==='montaria'){
+    spawnMontariaBoar(true,{preyId:row.id,laneX:row.x,x:row.x,z:row.z,speed:row.speed||12});
+   }
+   ent=targets.find(t=>onlinePreyId(t)===row.id);
+   if(!ent)return;
+  }
+  const ud=ent.userData;
+  if(!ud.vel)ud.vel=new THREE.Vector3();
+  const px=ent.position.x,pz=ent.position.z;
+  ent.position.set(Number(row.x)||0,Number(row.y)||0,Number(row.z)||0);
+  ent.rotation.y=Number(row.ry)||0;
+  ent.visible=true;
+  if(row.state)ud.state=row.state;
+  if(row.hp!=null){ud.hp=row.hp;
+   if(ud.hpFill){const w=currentMap==='montaria'?1.16:1.06;
+    ud.hpFill.scale.x=(w/ud.baseScale)*Math.max(0,row.hp)/100;
+    ud.hpFill.material.color.set(row.hp>50?0x52c48c:0xe8a838);}}
+  ud.pelletDamage=row.pelletDamage||0;
+  if(row.speed)ud.speed=row.speed;
+  ud.wounded=!!row.wounded;
+  // velocidade para o avanco (lead) dos chumbos no convidado
+  ud.vel.set(Number(row.vx)||0,0,Number(row.vz)||0);
+  if(!ud.vel.lengthSq()&&ud._syncAt){
+   const sdt=Math.max(0.05,(gameNow-ud._syncAt)/1000);
+   ud.vel.set((ent.position.x-px)/sdt,0,(ent.position.z-pz)/sdt);
+   const vm=ud.vel.length();if(vm>16)ud.vel.multiplyScalar(16/vm);
+  }
+  ud._syncAt=gameNow;ud._synced=true;
+ });
+ // ausentes do snapshot: Monte esconde (cova), Penedo/Herdade remove
+ for(let i=targets.length-1;i>=0;i--){
+  const t=targets[i],id=onlinePreyId(t);
+  if(!id||seen.has(id))continue;
+  if(currentMap==='montebranco'){if(t.userData._synced||t.visible)t.visible=false;}
+  else if(t.userData._synced){scene.remove(t);targets.splice(i,1);}
+ }
+}
 function applyOnlineKill(msg){
  const shooter=onlineSlot(msg.shooter);
  if(msg.roster)onlineApplyRoster(msg.roster);
@@ -7014,7 +7294,7 @@ function applyOnlineWound(msg){
  if(prey){
   prey.userData.hp=50;prey.userData.wounded=true;prey.userData.woundedBy=msg.shooter;
   if(prey.userData.hpFill){prey.userData.hpFill.scale.x=(1.06/prey.userData.baseScale)*0.5;prey.userData.hpFill.material.color.set(0xe8a838);}
-  if(currentMap==='montaria'){prey.userData.speed=Math.min(24,(prey.userData.speed||12)*1.55);}else penedoFleeToCover(prey,gameNow,true);
+  if(online.role!=='guest'){if(currentMap==='montaria'){prey.userData.speed=Math.min(24,(prey.userData.speed||12)*1.55);}else penedoFleeToCover(prey,gameNow,true);}
  }
  const shooter=onlineSlot(msg.shooter);
  if(shooter)say(shooter.name+' FERIU '+msg.label+'!',1100);
@@ -7045,31 +7325,39 @@ function onlineShootHit(obj,spec,extra){
  const comboBonus=(spec.pts>0&&streakAfter>0&&streakAfter%4===0)?10:0;
  const claimId='c'+(++online.claimSeq);
  online.pendingClaims[claimId]={streakAfter};
- const claim={type:'claim',claimId,preyId:onlinePreyId(obj),comboBonus,
-  vital:!!extra.vital,woundedOnly:!!extra.woundedOnly,pelletHits:extra.pelletHits||0,ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired};
+ const claim={type:'claim',claimId,preyId:onlinePreyId(obj),
+  hitLocal:extra.hitLocal||null,pelletHits:extra.pelletHits||0,shots:shotsFired};
  if(online.role==='host')hostValidateClaim(claim,online.myId);
  else sendOnline(claim);
 }
 function hostValidateClaim(msg,shooterId){
  if(online.finished||!online.started||online.closing)return;
  const shooter=onlineSlot(shooterId);
- if(!shooter||shooter.alive===false)return;
- shooter.ammo=Math.max(0,Math.min(40,Number(msg.ammoLeft)||0));
- shooter.shots=Math.max(shooter.shots||0,Number(msg.shots)||0);
- const prey=targets.find(t=>onlinePreyId(t)===msg.preyId);
- if(!prey||online.deadPrey.has(msg.preyId)){
+ const deny=()=>{
   if(shooterId!=='host'){
    const g=online.guests.find(x=>x.id===shooterId);
    if(g)sendOnline({type:'claimDenied',claimId:msg.claimId},g.conn);
   }else delete online.pendingClaims[msg.claimId];
-  return;
- }
+ };
+ if(!shooter||shooter.alive===false)return deny();
+ // v105: claim tem de corresponder a um tiro debitado pelo anfitriao.
+ if(!Number.isInteger(msg.shots)||msg.shots<1||msg.shots!==shooter.shots)return deny();
+ if(shooter.ammo!==Math.max(0,40-shooter.shots))return deny();
+ if(!shooter.claimKeys)shooter.claimKeys=new Set();
+ const claimKey=msg.shots+'|'+msg.preyId;
+ if(shooter.claimKeys.has(claimKey))return deny();
+ const prey=targets.find(t=>onlinePreyId(t)===msg.preyId);
+ if(!prey||!prey.visible||online.deadPrey.has(msg.preyId))return deny();
  const spec=prey.userData.spec;
+ const weapon=WEAPONS.find(w=>w.id===(shooterId==='host'?equippedWeapon().id:shooter.weaponId))||WEAPONS[0];
+ const post=(postDefs().find(pp=>pp.id===shooter.post)||postDefs()[0]).pos;
+ const dist=Math.hypot(prey.position.x-post.x,prey.position.y-post.y,prey.position.z-post.z);
+ if(dist>aiMaxRange()*weapon.rangeMul+15)return deny(); // +15: movimento/atraso de rede
+ shooter.claimKeys.add(claimKey);
  const needed=pelletNeeded(prey);
- if(isPelletMap()&&needed&&msg.pelletHits>0){
-  // Anfitriao soma os chumbos de todos ao dano acumulado; so cai ao
-  // atingir o limiar (pato 6, coelho 5, pombo/protegidos do mapa).
-  const total=(prey.userData.pelletDamage||0)+Math.min(12,msg.pelletHits); // teto = maior cartucho da loja
+ if(isPelletMap()&&needed){
+  if(!Number.isInteger(msg.pelletHits)||msg.pelletHits<1||msg.pelletHits>weapon.pellets)return deny();
+  const total=(prey.userData.pelletDamage||0)+msg.pelletHits;
   prey.userData.pelletDamage=total;
   prey.userData.featheredUntil=gameNow+1200;
   prey.userData.pelletWoundUntil=gameNow+1200;
@@ -7082,15 +7370,28 @@ function hostValidateClaim(msg,shooterId){
    return;
   }
  }
- if(msg.woundedOnly&&spec.kind==='deer'&&(prey.userData.hp??100)>50){
-  const wound={type:'wound',claimId:msg.claimId,preyId:msg.preyId,shooter:shooterId,label:spec.label};
-  sendOnline(wound);applyOnlineWound(wound);onlineBroadcastState();
-  return;
+ let vital=false;
+ if((currentMap==='penedofurado'||currentMap==='montaria')&&spec.kind==='deer'){
+  const L=msg.hitLocal;
+  if(!L||![L.x,L.y,L.z].every(v=>Number.isFinite(Number(v))))return deny();
+  const lx=Number(L.x),ly=Number(L.y),lz=Number(L.z);
+  if(Math.abs(lx)>2.2||ly<-0.4||ly>2.4||Math.abs(lz)>1)return deny();
+  const headHit=spec.boar
+   ?(lx>1.02&&ly>0.42&&ly<1.02&&Math.abs(lz)<0.34)
+   :(lx>0.66&&ly>1.3&&ly<1.76&&Math.abs(lz)<0.26);
+  const heartHit=lx>0.28&&lx<0.62&&ly>0.62&&ly<0.98&&Math.abs(lz)<0.3;
+  vital=headHit||heartHit;
+  if(!vital&&(prey.userData.hp??100)>50){
+   const wound={type:'wound',claimId:msg.claimId,preyId:msg.preyId,shooter:shooterId,label:spec.label};
+   sendOnline(wound);applyOnlineWound(wound);onlineBroadcastState();
+   return;
+  }
  }
  online.deadPrey.add(msg.preyId);
- const combo=(spec.pts>0&&msg.comboBonus===10)?10:0;
- let pts=(currentMap==='olival'?pigeonPoints(prey,camera.position):spec.pts)+combo+((msg.vital&&spec.kind==='deer'&&(prey.userData.hp??100)>50)?15:0);
- // presa ferida por outro: metade para quem acaba, metade para quem feriu
+ if(spec.pts>0){shooter.streak=(shooter.streak||0)+1;shooter.lastKillShot=msg.shots;}
+ else shooter.streak=0;
+ const combo=(spec.pts>0&&shooter.streak>0&&shooter.streak%4===0)?10:0;
+ let pts=(currentMap==='olival'?pigeonPoints(prey,post):spec.pts)+combo+((vital&&spec.kind==='deer'&&(prey.userData.hp??100)>50)?15:0);
  const wounderId=prey.userData.woundedBy;
  if(spec.kind==='deer'&&wounderId&&wounderId!==shooterId){
   const wounder=onlineSlot(wounderId);
@@ -7101,7 +7402,7 @@ function hostValidateClaim(msg,shooterId){
  const jammedIds=spec.jamsOthers?online.roster.filter(x=>x.id!==shooterId&&x.alive!==false).map(x=>x.id):null;
  const kill={type:'kill',claimId:msg.claimId,preyId:msg.preyId,shooter:shooterId,
   label:spec.label,pts,comboBonus:combo,jammedIds,
-  roster:online.roster.map(x=>({id:x.id,name:x.name,kind:x.kind,post:x.post,bodyName:x.bodyName,aiName:x.aiName||null,score:x.score,ammo:x.ammo,shots:x.shots,alive:x.alive}))};
+  roster:onlineRosterWire()};
  sendOnline(kill);
  applyOnlineKill(kill);
 }
@@ -7128,7 +7429,7 @@ function hostOnlineAiKill(ai,prey,aiPts){
  slot.score+=pts;slot.ammo=ai.userData.clipAmmo+ai.userData.reserveAmmo;slot.shots=ai.userData.shotsFired;
  const jammedIds=spec.jamsOthers?online.roster.filter(x=>x.id!==slot.id&&x.alive!==false).map(x=>x.id):null;
  const kill={type:'kill',preyId,shooter:slot.id,label:spec.label,pts,comboBonus:0,jammedIds,
-  roster:online.roster.map(x=>({id:x.id,name:x.name,kind:x.kind,post:x.post,bodyName:x.bodyName,aiName:x.aiName||null,score:x.score,ammo:x.ammo,shots:x.shots,alive:x.alive}))};
+  roster:onlineRosterWire()};
  sendOnline(kill);applyOnlineKill(kill);
  return true;
 }
@@ -7147,7 +7448,7 @@ function finishOnlineRound(payload,reasonLabel){
  const rows=getStandings();
  const mySlot=onlineMySlot();
  const iAmOut=!!(mySlot&&mySlot.alive===false);
- const myRank=iAmOut?rows.length+1:(rows.findIndex(r=>r.isMe)+1);
+ const myRank=iAmOut?(mySlot.elimRank||rows.length+1):(rows.findIndex(r=>r.isMe)+1);
  const winner=rows[0];
  let verdict;
  if(online.mode==='tournament'){
@@ -7185,12 +7486,15 @@ function handleOnlineMessage(msg,conn){
  if(msg.type==='hello'&&online.role==='host'){
   let guest=online.guests.find(g=>g.conn===conn);
   const name=cleanPlayerName(msg.name)||'Jogador';
+  const weaponId=WEAPONS.some(w=>w.id===msg.weaponId)?msg.weaponId:'velha';
   if(!guest){
-   if(online.started||online.guests.length>=7){sendOnline({type:'full'},conn);return;}
-   guest={id:'g'+(++online.guestSeq),name,conn};
+   const tournamentInterval=online.mode==='tournament'&&online.roster.length===8&&online.tournamentAlive&&online.tournamentAlive.length>1;
+   if(online.started||online.guests.length>=7||tournamentInterval){sendOnline({type:'full'},conn);return;}
+   guest={id:'g'+(++online.guestSeq),name,weaponId,conn};
    online.guests.push(guest);
    onlineStatus(name+' entrou na sala. '+(1+online.guests.length)+'/8 humanos; espera até 60 segundos ou começa já.');
-  }else guest.name=name;
+  }else{guest.name=name;guest.weaponId=weaponId;
+   const slot=onlineSlot(guest.id);if(slot&&slot.kind==='human')slot.weaponId=weaponId;}
   sendOnline(Object.assign({type:'welcome',yourId:guest.id},onlineLobbyState()),conn);
   onlineBroadcastLobby();
  }else if(msg.type==='welcome'&&online.role==='guest'){
@@ -7211,8 +7515,16 @@ function handleOnlineMessage(msg,conn){
   if(online.role==='host'){
    const g=online.guests.find(x=>x.conn===conn);
    const slot=g?onlineSlot(g.id):null;
-   if(slot){slot.ammo=Math.max(0,Math.min(40,Number(msg.ammoLeft)||0));slot.shots=Math.max(slot.shots||0,Number(msg.shots)||0);}
-   ambienceShotReaction(false);onlineBroadcastState();
+   if(slot&&online.started&&!online.finished&&slot.alive!==false){
+    // v105: anfitriao debita a municao; nao aceita contas declaradas.
+    const nowMs=performance.now();
+    if(Number(msg.shots)===(slot.shots||0)+1&&slot.ammo>0&&nowMs-(slot.lastShotAt||0)>=250){
+     if(slot.shots>0&&slot.lastKillShot!==slot.shots)slot.streak=0;
+     slot.shots++;slot.ammo--;slot.lastShotAt=nowMs;slot.claimKeys=new Set();
+     ambienceShotReaction(false);
+    }
+   }
+   onlineBroadcastState();
   }
  }else if(msg.type==='claim'&&online.role==='host'){
   const g=online.guests.find(x=>x.conn===conn);
@@ -7225,6 +7537,8 @@ function handleOnlineMessage(msg,conn){
   applyOnlinePelletWound(msg);
  }else if(msg.type==='state'&&online.role==='guest'){
   onlineApplyRoster(msg.roster);
+ }else if(msg.type==='preySync'&&online.role==='guest'){
+  applyPreySync(msg);
  }else if(msg.type==='spawnMontaria'&&online.role==='guest'){
   spawnMontariaBoar(true,{preyId:msg.preyId,laneX:msg.laneX,x:msg.x,z:msg.z,speed:msg.speed});
  }else if(msg.type==='spawnPrey'&&online.role==='guest'){
@@ -7254,6 +7568,7 @@ function showOnlineView(){
  overlay.style.display='flex';
  overlay.querySelector('.card').scrollTop=0;
  onlineRefreshUI();
+ if(typeof syncBackGuard==='function')syncBackGuard();
 }
 
 
@@ -7318,7 +7633,7 @@ function loadMapRecords(mapId){
 }
 
 function saveMapRecord(mapId,pts){
- if(mapId==='treino')return [];
+ if(mapId==='treino'||!(pts>0))return loadMapRecords(mapId); // v105: zero/negativo nao entra
  const list=loadMapRecords(mapId);
  const weighted=pts; // v54: sempre 8 cacadores, recorde directo
  list.push({name:playerDisplayName(),pts,weighted,mode:'8 caçadores'});
@@ -7335,7 +7650,12 @@ function loadSoloRecords(mapId){
   const raw=localStorage.getItem(SOLO_RECORD_PREFIX+mapId);
   if(raw){
    const parsed=JSON.parse(raw);
-   if(Array.isArray(parsed))return parsed.filter(r=>r&&Number.isFinite(r.pts)&&typeof r.name==='string'&&r.name).sort((a,b)=>b.pts-a.pts);
+   if(Array.isArray(parsed))return parsed
+    .filter(r=>r&&Number.isFinite(Number(r.pts))&&Number(r.pts)>0&&typeof r.name==='string'&&r.name)
+    .map(r=>({name:r.name.slice(0,40),pts:Math.floor(Number(r.pts)),
+      shots:Math.max(0,Math.floor(Number(r.shots)||0)),hit:Math.max(0,Math.floor(Number(r.hit)||0)),
+      date:typeof r.date==='string'?r.date:'',mode:'Sozinho'}))
+    .sort((a,b)=>(b.pts-a.pts)||(a.shots-b.shots)).slice(0,5);
   }
  }catch(_){}
  return [];
@@ -7349,6 +7669,7 @@ function formatRecordDate(iso){
 }
 function saveSoloRecord(mapId,pts,shots,hit){
  const previousBest=soloBestRecord(mapId);
+ if(!(pts>0))return {list:loadSoloRecords(mapId),isNew:false,previousBest,best:previousBest};
  const isNew=pts>0&&(!previousBest||pts>previousBest.pts);
  const list=loadSoloRecords(mapId);
  list.push({name:playerDisplayName(),pts,shots:shots||0,hit:hit||0,date:new Date().toISOString(),mode:'Sozinho'});
@@ -7363,13 +7684,13 @@ function getStandings(){
  if(online.active&&online.roster.length){
   const rows=online.roster.filter(x=>x.alive!==false).map(x=>({
    id:x.id,name:x.id===online.myId?playerDisplayName():x.name,pts:x.score,
-   isMe:x.id===online.myId,ammoLeft:x.id===online.myId?clipAmmo+reserveAmmo:x.ammo,shots:x.shots||0}));
-  rows.sort((a,b)=>(b.pts-a.pts)||((a.shots||0)-(b.shots||0)));
+   isMe:x.id===online.myId,ammoLeft:x.id===online.myId?clipAmmo+reserveAmmo:x.ammo,shots:x.shots||0,tieBreak:x.tieBreak??0.5}));
+  rows.sort((a,b)=>(b.pts-a.pts)||((a.shots||0)-(b.shots||0))||((b.tieBreak||0)-(a.tieBreak||0)));
   return rows;
  }
- const rows=[{name:playerDisplayName(),pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired}];
- activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false,ammoLeft:ai.userData.clipAmmo+ai.userData.reserveAmmo,shots:ai.userData.shotsFired||0}));
- rows.sort((a,b)=>(b.pts-a.pts)||((a.shots||0)-(b.shots||0)));
+ const rows=[{name:playerDisplayName(),pts:playerScore,isMe:true,ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired,tieBreak:playerTieBreak}];
+ activeAI.forEach(ai=>rows.push({name:ai.userData.name,pts:ai.userData.score,isMe:false,ammoLeft:ai.userData.clipAmmo+ai.userData.reserveAmmo,shots:ai.userData.shotsFired||0,tieBreak:ai.userData.tieBreak??0.5}));
+ rows.sort((a,b)=>(b.pts-a.pts)||((a.shots||0)-(b.shots||0))||((b.tieBreak||0)-(a.tieBreak||0)));
  return rows;
 }
 
@@ -7464,7 +7785,7 @@ function updateRulesPane(){
  }else if(currentMap==='montaria'){
   pane.innerHTML=`
    <b>Herdade do Gado Bravo (Montaria na Neve · 90s · ${MONTARIA_TOTAL} javalis):</b><br>
-   • Oito <b>portas pequenas em linha</b>, puxadas para trás no pinhal nevado, cada uma para <b>2 caçadores no máximo</b> e com <b>muito campo à frente</b>. A matilha ladra ao longe e os <b>javalis vêm de frente, de muito longe</b>, <b>passam perto ao teu lado</b> e desaparecem logo atrás. <b>Só se atira para a frente e para o lado.</b><br>
+   • Oito <b>portas pequenas em linha</b>, puxadas para trás no pinhal nevado, cada uma para <b>2 caçadores no máximo</b> e com <b>muito campo à frente</b>. A matilha ladra ao longe e os <b>javalis vêm de frente, de muito longe</b>, <b>passam perto ao teu lado</b> e desaparecem logo atrás. <b>Ângulo de segurança da montaria real:</b> só se atira entre as <b>estacas laranja</b> — 60° para cada lado da frente, com 30° livres junto a cada vizinho. Javali que cruza a estaca já é do vizinho.<br>
    • <b>Javali da Montaria:</b> +45 pts · <b>Tiro vital</b> (cabeça/coração) mata logo e dá +15. Tiro ao corpo tira meia barra de vida e o javali <b>dispara em fuga a grande velocidade</b> — acaba-o antes que passe por ti.<br>
    • <b>Munições:</b> 40 tiros para todos — tu e cada rival (a tua arma: carregador de ${equippedWeapon().clip}, recarga de ${(equippedWeapon().reloadMs/1000).toFixed(1).replace('.',',')}s; rivais carregador de 5, recarga de 2,5s).<br>
    • De frente ele cresce depressa na mira: atira cedo ao longe ou espera a passagem perto — mas ferido, passa num instante.
@@ -7599,42 +7920,58 @@ const OCCLUDERS={
 };
 function segmentBlocked(ax,az,ay,bx,bz,by,o){
  const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1;
- let t=((o.x-ax)*dx+(o.z-az)*dz)/len2;t=Math.max(0,Math.min(1,t));
+ const rawT=((o.x-ax)*dx+(o.z-az)*dz)/len2;
+ // v105: arvore atras da presa (ou atras do atirador) nao bloqueia.
+ if(rawT<=0.01||rawT>=0.99)return false;
+ const t=rawT;
  const px=ax+dx*t,pz=az+dz*t;
- if(Math.hypot(o.x-px,o.z-pz)>o.r)return false;
  const lineY=ay+(by-ay)*t;
- return lineY<o.h+(o.gy||0);
+ const gy=o.gy||0;
+ if(lineY>=gy+o.h)return false;
+ // Copa nao e cilindro ate ao chao: perto do solo so o tronco trava,
+ // a meia altura a copa ja e mais larga.
+ const relH=o.h>0?(lineY-gy)/o.h:1;
+ const effR=o.r*(relH<0.18?0.32:relH<0.45?0.68:1);
+ return Math.hypot(o.x-px,o.z-pz)<=effR;
+}
+function occludersForMap(map=currentMap){
+ if(!occludersForMap._cache)occludersForMap._cache={};
+ if(!occludersForMap._cache[map]){
+  const grp=map==='pedra'?worldPedra:map==='montebranco'?worldMonteBranco:map==='olival'?worldOlival:map==='montaria'?worldMontaria:worldPenedoFurado;
+  occludersForMap._cache[map]=(OCCLUDERS[map]||[]).concat(TREE_OCCLUDERS.filter(o=>o.group===grp));
+ }
+ return occludersForMap._cache[map];
+}
+function shotBlocked(origin,targetPos){
+ const ay=origin.y,by=targetPos.y+0.4;
+ if(currentMap==='pedra'||currentMap==='penedofurado'){
+  const heightFn=currentMap==='pedra'?pedraTerrainHeight:penedoTerrainHeight;
+  for(let k=1;k<5;k++){
+   const mx=origin.x+(targetPos.x-origin.x)*k/5;
+   const mz=origin.z+(targetPos.z-origin.z)*k/5;
+   if(heightFn(mx,mz)>ay+(by-ay)*k/5+1)return true;
+  }
+ }
+ for(const o of occludersForMap()){
+  if(segmentBlocked(origin.x,origin.z,ay,targetPos.x,targetPos.z,by,o))return true;
+ }
+ return false;
 }
 function aiCanSee(ai,t){
  const d=currentMap==='olival'
   ?Math.hypot(t.position.x-ai.position.x,t.position.y-(ai.position.y+1.7),t.position.z-ai.position.z)
   :Math.hypot(t.position.x-ai.position.x,t.position.z-ai.position.z);
  if(d>aiMaxRange())return false;
- if(currentMap==='montaria'&&t.position.z>ai.position.z+6)return false; // v99: rivais so frente/lado
+ if(currentMap==='montaria'&&(ai.position.z-t.position.z)<0.5*d)return false; // v106 rivais tambem so dentro das estacas (+-60)
  // v52: cache curta por par rival/presa — sem isto eram ~400 oclusores
  // x presas x rivais a cada frame no Penedo (peso no telemovel).
  if(!aiCanSee._vis)aiCanSee._vis=new Map();
- const visKey=ai.uuid+'|'+t.uuid;
+ const visKey=currentMap+'|'+ai.uuid+'|'+t.uuid;
  const visHit=aiCanSee._vis.get(visKey);
  if(visHit&&gameNow-visHit.at<250)return visHit.v;
  const visStore=v=>{aiCanSee._vis.set(visKey,{at:gameNow,v});if(aiCanSee._vis.size>600)aiCanSee._vis.clear();return v;};
- const ay=ai.position.y+1.7,by=t.position.y+0.4;
- if(currentMap==='pedra'||currentMap==='penedofurado'){
-  const heightFn=currentMap==='pedra'?pedraTerrainHeight:penedoTerrainHeight;
-  for(let k=1;k<5;k++){
-   const mx=ai.position.x+(t.position.x-ai.position.x)*k/5;
-   const mz=ai.position.z+(t.position.z-ai.position.z)*k/5;
-   if(heightFn(mx,mz)>ay+(by-ay)*k/5+1)return visStore(false);
-  }
- }
- if(!aiCanSee._cache)aiCanSee._cache={};
- if(!aiCanSee._cache[currentMap]){
-  const grp=currentMap==='pedra'?worldPedra:currentMap==='montebranco'?worldMonteBranco:currentMap==='olival'?worldOlival:currentMap==='montaria'?worldMontaria:worldPenedoFurado;
-  aiCanSee._cache[currentMap]=(OCCLUDERS[currentMap]||[]).concat(TREE_OCCLUDERS.filter(o=>o.group===grp));
- }
- const occ=aiCanSee._cache[currentMap];
- for(const o of occ){if(segmentBlocked(ai.position.x,ai.position.z,ay,t.position.x,t.position.z,by,o))return visStore(false);}
- return visStore(true);
+ const origin=new THREE.Vector3(ai.position.x,ai.position.y+1.7,ai.position.z);
+ return visStore(!shotBlocked(origin,t.position));
 }
 function stepAIHunters(dt,now){
  const playerJammed=now<playerAimBlockedUntil;
@@ -7920,7 +8257,7 @@ function renderPostsUI(){
  document.querySelectorAll('.post').forEach(btn=>{
   const pid=Number(btn.dataset.post);
   const cnt=getPostCount(pid);
-  btn.classList.toggle('active',pid===activePostId);
+  btn.classList.toggle('active',pid===activePostId);btn.setAttribute('aria-pressed',pid===activePostId?'true':'false');
   const occ=(postOccupants[pid]||[])[0];
   btn.classList.toggle('full',cnt>=maxPerPost() && pid!==activePostId && !canSwapPostNow());
   btn.title=pid===activePostId?('Posto '+pid+' (tu)'):occ?('Posto '+pid+' ('+occ+') — tocar para trocar'):('Posto '+pid+' livre — tocar para mudar');
@@ -8100,7 +8437,9 @@ function playAudioConfirm(){
    g.gain.setValueAtTime(0.0001,t+i*0.11);
    g.gain.exponentialRampToValueAtTime(0.16,t+i*0.11+0.015);
    g.gain.exponentialRampToValueAtTime(0.001,t+i*0.11+0.22);
-   o.connect(g);g.connect(sfxGain);o.start(t+i*0.11);o.stop(t+i*0.11+0.26);
+   o.connect(g);g.connect(sfxGain);
+   o.onended=()=>{try{o.disconnect();g.disconnect();}catch(_){}};
+   o.start(t+i*0.11);o.stop(t+i*0.11+0.26);
   });
  }catch(_){}
 }
@@ -8108,6 +8447,7 @@ function playAudioConfirm(){
 // gesto. Nunca fica preso numa promise antiga de resume(): cada toque volta
 // a chamar resume() e toca um buffer silencioso dentro do gesto.
 function unlockAudio(){
+ if(audioCtx&&audioCtx.state==='running'&&soundOn)return Promise.resolve(true);
  if(!soundOn){try{refreshSoundUI();}catch(_){}return Promise.resolve(false);}
  const ctx=ensureAudio();
  if(!ctx){try{refreshSoundUI();}catch(_){}return Promise.resolve(false);}
@@ -8159,6 +8499,7 @@ function tone(freq,dur,type='sine',vol=0.12){
  g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t+0.012);
  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
  o.connect(g);g.connect(sfxGain||audioCtx.destination);
+ o.onended=()=>{try{o.disconnect();g.disconnect();}catch(_){}};
  o.start(t);o.stop(t+dur+0.03);
 }
 
@@ -8182,8 +8523,9 @@ function ambNoiseLayer(session,{type='lowpass',freq=500,q=0.7,gain=0.02,lfoFreq=
  src.playbackRate.value=0.82+Math.random()*0.36;
  const flt=audioCtx.createBiquadFilter();flt.type=type;flt.frequency.value=freq;flt.Q.value=q;
  const g=audioCtx.createGain();g.gain.value=gain;
- src.connect(flt);flt.connect(g);g.connect(ambPanNode(pan,session));
- const nodes=[src,flt,g];
+ const panNode=ambPanNode(pan,session);
+ src.connect(flt);flt.connect(g);g.connect(panNode);
+ const nodes=[src,flt,g];if(panNode!==session)nodes.push(panNode);
  if(lfoDepth>0){
   const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
   lfo.frequency.value=lfoFreq;lg.gain.value=lfoDepth;lfo.connect(lg);lg.connect(flt.frequency);lfo.start();nodes.push(lfo,lg);
@@ -8246,9 +8588,11 @@ function ambOsc({type='sine',f0=440,f1=null,delay=0,dur=0.25,vol=0.03,pan=0,filt
  g.gain.setValueAtTime(0.0001,t);
  g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t+Math.min(0.045,dur*0.28));
  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
- let head=o;
- if(filterType){const f=audioCtx.createBiquadFilter();f.type=filterType;f.frequency.value=filterFreq;f.Q.value=q;o.connect(f);head=f;}
- head.connect(g);g.connect(ambPanNode(pan,ambience.sessionGain));
+ let head=o,flt=null;
+ if(filterType){flt=audioCtx.createBiquadFilter();flt.type=filterType;flt.frequency.value=filterFreq;flt.Q.value=q;o.connect(flt);head=flt;}
+ const panNode=ambPanNode(pan,ambience.sessionGain);
+ head.connect(g);g.connect(panNode);
+ o.onended=()=>{[o,flt,g,panNode].forEach(n=>{if(n&&n!==ambience.sessionGain)try{n.disconnect();}catch(_){}});};
  o.start(t);o.stop(t+dur+0.04);
 }
 function ambNoiseBurst({delay=0,dur=0.3,vol=0.03,pan=0,type='bandpass',f0=900,f1=null,q=0.9}){
@@ -8260,7 +8604,9 @@ function ambNoiseBurst({delay=0,dur=0.3,vol=0.03,pan=0,type='bandpass',f0=900,f1
  const g=audioCtx.createGain();
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0011,vol),t+Math.min(0.05,dur*0.3));
  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
- src.connect(f);f.connect(g);g.connect(ambPanNode(pan,ambience.sessionGain));
+ const panNode=ambPanNode(pan,ambience.sessionGain);
+ src.connect(f);f.connect(g);g.connect(panNode);
+ src.onended=()=>{[src,f,g,panNode].forEach(n=>{if(n&&n!==ambience.sessionGain)try{n.disconnect();}catch(_){}});};
  src.start(t);src.stop(t+dur+0.05);
 }
 function ambienceEvent(kind){
@@ -8347,21 +8693,22 @@ function distantShotSound(pos){
  const g=audioCtx.createGain(),vol=Math.max(0.028,Math.min(0.16,2.4/(dist+12)));
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);
  g.gain.exponentialRampToValueAtTime(0.001,t+0.30);
- src.connect(f);f.connect(g);g.connect(ambPanNode(pan,sfxGain||audioCtx.destination));
+ const panNode=ambPanNode(pan,sfxGain||audioCtx.destination);
+ src.connect(f);f.connect(g);g.connect(panNode);
+ src.onended=()=>{[src,f,g,panNode].forEach(n=>{if(n&&n!==sfxGain)try{n.disconnect();}catch(_){}});};
  src.start(t);src.stop(t+0.34);
  ambienceShotReaction(false);
 }
 function shotSound(){
- if(!soundOn||!audioCtx)return;
- const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.22,audioCtx.sampleRate);
- const ch=buf.getChannelData(0);
- for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.exp(-i/(ch.length*0.35));
- const src=audioCtx.createBufferSource();src.buffer=buf;
+ if(!soundOn||!audioCtx||!noiseBuffer)return;
+ const src=audioCtx.createBufferSource();src.buffer=noiseBuffer;src.loop=true;
+ src.playbackRate.value=1.6+Math.random()*0.25;
  const flt=audioCtx.createBiquadFilter();flt.type='lowpass';flt.frequency.value=1100;
  const g=audioCtx.createGain();g.gain.setValueAtTime(0.45,audioCtx.currentTime);
  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
  src.connect(flt);flt.connect(g);g.connect(sfxGain||audioCtx.destination);
- src.start();
+ src.onended=()=>{[src,flt,g].forEach(n=>{try{n.disconnect();}catch(_){}});};
+ src.start();src.stop(audioCtx.currentTime+0.26);
  tone(72,0.16,'triangle',0.22);
  ambienceShotReaction(true);
 }
@@ -8478,7 +8825,7 @@ soundBtn.onclick=()=>{
    else startAmbience(ambience.desiredMap||currentMap,ambience.desiredLevel||0.45);
   });
  }else{
-  stopIntroTheme(0.18);applyMasterVolume();refreshSoundUI();
+  stopIntroTheme(0.18);stopAmbienceSession(0.15);applyMasterVolume();refreshSoundUI();
  }
 };
 refreshSoundUI();
@@ -8487,11 +8834,17 @@ refreshSoundUI();
 ['pointerdown','touchend','click','keydown'].forEach(ev=>{
  document.addEventListener(ev,()=>{if(soundOn)unlockAudio();},{capture:true,passive:true});
 });
+window.addEventListener('blur',()=>{
+ if((playing||countdownPending)&&!online.active&&!mouseLocked){
+  const mb=document.getElementById('menuBtn');if(mb)mb.click();
+ }
+});
 window.addEventListener('pageshow',e=>{
  if(e.persisted){soundOn=true;applyMasterVolume();refreshSoundUI();}
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&playing&&!online.active){const mb=document.getElementById('menuBtn');if(mb)mb.click();}
+ if(document.hidden&&(playing||countdownPending)&&!online.active){saveTournamentAttempt();const mb=document.getElementById('menuBtn');if(mb)mb.click();}
+ if(document.hidden)saveTournamentAttempt();
  applyMasterVolume();refreshSoundUI();
  if(!document.hidden&&soundOn&&audioCtx&&audioCtx.state!=='running')unlockAudio();
 });
@@ -8595,6 +8948,7 @@ document.getElementById('menuBtn').onclick=()=>{
  playing=false;setAmbienceLevel(0.35);updatePullButton();
  if(cdTimer){clearInterval(cdTimer);cdTimer=null;countdownPending=true;document.getElementById('countdown').style.display='none';}
  if(estavaAJogar||countdownPending)roundPaused=true;
+ saveTournamentAttempt();
  reloading=false;
  setZoomState(false);
  reloadWrap.style.opacity=0;
@@ -8627,7 +8981,7 @@ function refreshLevelUI(){
  lb.textContent=solo?'NÍVEL · SEM RIVAIS':'NÍVEL · '+levelCfg().label;
  lb.disabled=solo;
  if(solo)document.getElementById('levelPanel').style.display='none';
- document.querySelectorAll('.levelChoices button').forEach(b=>b.classList.toggle('active',b.dataset.level===gameLevel));
+ document.querySelectorAll('.levelChoices button').forEach(b=>{const on=b.dataset.level===gameLevel;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
 }
 const GAME_MODE_HINTS={
  solo:'Sozinho no terreno: posto sorteado, sem rivais nem corpos nos outros postos. Mesmo tempo e munições — o objetivo é bater o recorde local de cada mapa.',
@@ -8635,7 +8989,7 @@ const GAME_MODE_HINTS={
  multiplayer:'Sala online com código de 4 letras: espera de 60 segundos por outros jogadores e a IA preenche os lugares vagos até aos 8 postos.'
 };
 function refreshGameModeUI(){
- document.querySelectorAll('[data-game-mode]').forEach(b=>b.classList.toggle('active',b.dataset.gameMode===gameMode));
+ document.querySelectorAll('[data-game-mode]').forEach(b=>{const on=b.dataset.gameMode===gameMode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
  const hint=GAME_MODE_HINTS[gameMode]||'';
  const hh=document.getElementById('hubModeHint');if(hh)hh.textContent=hint;
  const mh=document.getElementById('mapModeHint');if(mh)mh.textContent=hint;
@@ -8688,7 +9042,57 @@ function setHubBackdrop(on){
   gunView.visible=false;
  }
 }
+function inSubview(){
+ if(introActive)return false;
+ if(playing||countdownPending||roundPaused)return true;
+ const ov=document.getElementById('onlineView');
+ if(ov&&ov.style.display==='block')return true;
+ const mp=document.getElementById('mapPanel');
+ if(mp&&mp.style.display==='block'&&overlay.style.display!=='none')return true;
+ const hh=document.getElementById('hubHome');
+ if(hh&&hh.style.display==='block'&&hubStep!=='home')return true;
+ if(document.querySelector('.accBody.open'))return true;
+ const lp=document.getElementById('levelPanel'),ip=document.getElementById('infoPanel');
+ if((lp&&lp.style.display==='block')||(ip&&ip.style.display==='block'&&mp&&mp.style.display==='block'))return true;
+ return false;
+}
+function syncBackGuard(){
+ if(inSubview()&&!backGuardArmed){
+  try{history.pushState({patusBack:1},'');backGuardArmed=true;}catch(_){}
+ }
+}
+function handleBackNavigation(){
+ if(introActive)return;
+ const lp=document.getElementById('levelPanel'),ip=document.getElementById('infoPanel');
+ if(lp&&lp.style.display==='block'){lp.style.display='none';return;}
+ if(document.querySelector('.accBody.open')){
+  closeAccordions();
+  document.querySelectorAll('[data-hub-acc]').forEach(b=>{b.classList.remove('open');b.setAttribute('aria-expanded','false');});
+  document.querySelectorAll('#hubHome .accBody').forEach(b=>b.classList.remove('open'));
+  return;
+ }
+ if(playing||countdownPending){
+  if(online.active&&online.started&&!online.finished){say('RONDA ONLINE NÃO PAUSA · USA SAIR DA SALA NO MENU',1600);return;}
+  const mb=document.getElementById('menuBtn');if(mb)mb.click();
+  return;
+ }
+ if(roundPaused){showHubHome('home');return;}
+ const ov=document.getElementById('onlineView');
+ if(ov&&ov.style.display==='block'){
+  const b=document.getElementById('onlineBackBtn');if(b)b.click();return;
+ }
+ const mp=document.getElementById('mapPanel');
+ if(mp&&mp.style.display==='block'){showHubHome(mapBackTarget);return;}
+ if(hubStep==='terrain'){showHubStep('mode');return;}
+ if(hubStep==='mode'){showHubStep('home');return;}
+}
+window.addEventListener('popstate',()=>{
+ backGuardArmed=false;
+ handleBackNavigation();
+ syncBackGuard();
+});
 function showHubStep(step){
+ hubStep=step;
  document.querySelectorAll('.hubHomeOnly').forEach(el=>{el.style.display=(step==='home')?'':'none';});
  document.getElementById('hubStepMode').style.display=(step==='mode')?'block':'none';
  document.getElementById('hubStepTerrain').style.display=(step==='terrain')?'block':'none';
@@ -8696,6 +9100,7 @@ function showHubStep(step){
  if(lbl)lbl.textContent=gameMode==='solo'?'SOZINHO · RECORDES':gameMode==='multiplayer'?'MULTIPLAYER · SALA ONLINE':'CONTRA IA · 8 CAÇADORES';
  refreshGameModeUI();
  overlay.querySelector('.card').scrollTop=0;
+ syncBackGuard();
 }
 function showHubHome(step){
  if(typeof step!=='string')step='home';
@@ -8704,7 +9109,7 @@ function showHubHome(step){
  document.getElementById('mapPanel').style.display='none';
  document.getElementById('onlineView').style.display='none';
  document.getElementById('hubHome').style.display='block';
- document.querySelectorAll('[data-hub-acc]').forEach(b=>b.classList.remove('open'));
+ document.querySelectorAll('[data-hub-acc]').forEach(b=>{b.classList.remove('open');b.setAttribute('aria-expanded','false');});
  document.querySelectorAll('#hubHome .accBody').forEach(b=>b.classList.remove('open'));
  refreshGameModeUI();renderHubRecords();renderShopUI();
  const rb=document.getElementById('resumeRoundBtn');if(rb)rb.style.display=roundPaused?'block':'none';
@@ -8714,7 +9119,7 @@ function showHubHome(step){
 function showMapInfo(){document.getElementById('infoPanel').style.display='block';document.getElementById('levelPanel').style.display='none';closeAccordions();}
 function openMapPanel(map,opts={}){
  if(!opts.keepState){
-  if(tournamentRoundActive){tournamentRoundActive=false;if(tournament){tournament.phase='ready';saveTournament();renderTournamentUI();}}
+  if(tournamentRoundActive){saveTournamentAttempt();tournamentRoundActive=false;if(tournament){tournament.phase='ready';saveTournament();renderTournamentUI();}}
   if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
   roundPaused=false;countdownPending=false;if(cdTimer){clearInterval(cdTimer);cdTimer=null;}document.getElementById('countdown').style.display='none';document.getElementById('endRound').style.display='none';
   document.getElementById('play').textContent='COMEÇAR';
@@ -8730,7 +9135,7 @@ function openMapPanel(map,opts={}){
  document.getElementById('ovTitle').style.display=opts.result?'block':'none';
  document.getElementById('ovTag').style.display=opts.result?'block':'none';
  document.getElementById('trainingChoices').style.display=(map==='treino')?'block':'none';
- document.querySelectorAll('[data-training]').forEach(b=>b.classList.toggle('active',b.dataset.training===trainingMode));
+ document.querySelectorAll('[data-training]').forEach(b=>{const on=b.dataset.training===trainingMode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
  document.getElementById('levelPanel').style.display='none';
  document.getElementById('infoPanel').style.display=opts.info?'block':'none';
  refreshGameModeUI();updateRulesPane();renderRankingUI();updateHUD();
@@ -8741,15 +9146,21 @@ function openMapPanel(map,opts={}){
  document.getElementById('mapBackBtn').textContent=opts.result?'‹ MENU':(map==='treino'?'‹ COMO JOGAR':'‹ RESERVAS');
  setHubBackdrop(!opts.result); // v93: menu sobre a Pedra Ferida; pausa/resultado sobre o mapa real
  overlay.querySelector('.card').scrollTop=0;
+ syncBackGuard();
 }
-document.querySelectorAll('.reserveCard').forEach(card=>{card.onclick=()=>openMapPanel(card.dataset.map);});
+document.querySelectorAll('.reserveCard').forEach(card=>{
+ card.onclick=()=>openMapPanel(card.dataset.map);
+ card.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();openMapPanel(card.dataset.map);}
+ });
+});
 document.getElementById('treinoBtn').onclick=()=>openMapPanel('treino');
 document.querySelectorAll('[data-training]').forEach(btn=>{
  btn.onclick=()=>{
   if((playing||roundPaused||countdownPending)&&btn.dataset.training!==trainingMode){say('TERMINA A SÉRIE PARA TROCAR DE CAMPO',1400);return;}
   trainingMode=btn.dataset.training;
   try{localStorage.setItem('patus-training-mode',trainingMode);}catch(_){}
-  document.querySelectorAll('[data-training]').forEach(b=>b.classList.toggle('active',b===btn));
+  document.querySelectorAll('[data-training]').forEach(b=>{const on=b===btn;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
   updateRulesPane();updateHUD();
  };
 });
@@ -8768,9 +9179,10 @@ document.getElementById('levelBtn').onclick=()=>{
  const open=lp.style.display!=='block';
  lp.style.display=open?'block':'none';
  if(open)document.getElementById('infoPanel').style.display='none';
+ syncBackGuard();
 };
 function closeAccordions(){
- document.querySelectorAll('.accBtn').forEach(b=>b.classList.remove('open'));
+ document.querySelectorAll('.accBtn').forEach(b=>{b.classList.remove('open');b.setAttribute('aria-expanded','false');});
  document.querySelectorAll('.accBody').forEach(b=>b.classList.remove('open'));
 }
 function toggleAccordion(name){
@@ -8780,9 +9192,10 @@ function toggleAccordion(name){
  if(body&&!wasOpen){
   body.classList.add('open');
   const btn=document.querySelector('[data-acc="'+name+'"]');
-  if(btn)btn.classList.add('open');
+  if(btn){btn.classList.add('open');btn.setAttribute('aria-expanded','true');}
   updateRulesPane();renderRankingUI();
  }
+ syncBackGuard();
 }
 // v100: botao VOLTAR claro em todos os paineis/gavetas
 document.querySelectorAll('.accBody,#levelPanel,#infoPanel').forEach(pn=>{
@@ -8858,14 +9271,14 @@ function renderShopUI(){
   btn.onclick=()=>{
    if(!canChangeWeapon())return;
    const res=buyWeaponInState(shopState,btn.dataset.buyWeapon);
-   if(res.ok){saveShopState();applyWeaponAppearance();renderShopUI();updateRulesPane();say(res.weapon.name.toUpperCase()+' COMPRADA E EQUIPADA!',1800);}
+   if(res.ok){saveShopState();applyWeaponAppearance();renderShopUI();updateRulesPane();if(online.role==='guest'&&online.conn&&online.conn.open)sendOnline({type:'hello',name:playerName||'Jogador',weaponId:equippedWeapon().id});say(res.weapon.name.toUpperCase()+' COMPRADA E EQUIPADA!',1800);}
   };
  });
  document.querySelectorAll('[data-equip-weapon]').forEach(btn=>{
   btn.onclick=()=>{
    if(!canChangeWeapon())return;
    const res=equipWeaponInState(shopState,btn.dataset.equipWeapon);
-   if(res.ok){saveShopState();applyWeaponAppearance();renderShopUI();updateRulesPane();say(res.weapon.name.toUpperCase()+' EQUIPADA',1500);}
+   if(res.ok){saveShopState();applyWeaponAppearance();renderShopUI();updateRulesPane();if(online.role==='guest'&&online.conn&&online.conn.open)sendOnline({type:'hello',name:playerName||'Jogador',weaponId:equippedWeapon().id});say(res.weapon.name.toUpperCase()+' EQUIPADA',1500);}
   };
  });
 }
@@ -8910,17 +9323,18 @@ function renderHubRecords(){
 function toggleHubAccordion(name){
  const body=document.getElementById('hubacc-'+name);
  const wasOpen=body&&body.classList.contains('open');
- document.querySelectorAll('[data-hub-acc]').forEach(b=>b.classList.remove('open'));
+ document.querySelectorAll('[data-hub-acc]').forEach(b=>{b.classList.remove('open');b.setAttribute('aria-expanded','false');});
  document.querySelectorAll('#hubHome .accBody').forEach(b=>b.classList.remove('open'));
  if(body&&!wasOpen){
   body.classList.add('open');
   const btn=document.querySelector('[data-hub-acc="'+name+'"]');
-  if(btn)btn.classList.add('open');
+  if(btn){btn.classList.add('open');btn.setAttribute('aria-expanded','true');}
   if(name==='recordes')renderHubRecords();
   if(name==='loja'||name==='armeiro')renderShopUI();
   if(name==='opcoes')refreshSoundUI();
   setTimeout(()=>{try{body.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(_){}},40);
  }
+ syncBackGuard();
 }
 document.querySelectorAll('[data-hub-acc]').forEach(btn=>{
  btn.onclick=()=>toggleHubAccordion(btn.dataset.hubAcc);
@@ -8930,9 +9344,11 @@ document.getElementById('infoBtn').onclick=()=>{
  const open=ip.style.display!=='block';
  ip.style.display=open?'block':'none';
  if(open){document.getElementById('levelPanel').style.display='none';closeAccordions();updateRulesPane();renderRankingUI();}
+ syncBackGuard();
 };
 document.querySelectorAll('.levelChoices button').forEach(btn=>{
  btn.onclick=()=>{
+  if(playing||roundPaused||countdownPending){say('NÍVEL SÓ MUDA ENTRE RONDAS',1400);return;} // v105
   gameLevel=btn.dataset.level;
   try{localStorage.setItem('patus-level',gameLevel);}catch(_){}
   refreshLevelUI();
@@ -9049,6 +9465,14 @@ function renderTournamentUI(){
 function beginTournamentRound(){
  if(!tournament||tournament.phase==='finished')return;
  if(!tournament.alive.includes('PLAYER')){simulateTournamentRest();return;}
+ if(roundPaused&&tournamentRoundActive){
+  // v105: continuar e retomar a ronda em pausa, nunca recomecar.
+  roundPaused=false;overlay.style.display='none';
+  document.getElementById('endRound').style.display='none';
+  if(countdownPending)startCountdown(cdN);
+  else{playing=true;startAmbience(currentMap,1);say('RONDA DO TORNEIO RETOMADA');requestMouseLock(true);}
+  return;
+ }
  autoSavePlayerName();
  if(online.peer||online.conn){leaveOnline(false);onlineStatus('Saíste da sala online.');onlineRefreshUI();}
  unlockAudio();
@@ -9058,17 +9482,22 @@ function beginTournamentRound(){
  tournament.phase='playing';tournament.lastEliminated=null;
  tournamentRoundActive=true;saveTournament();renderTournamentUI();
  setMapUI(ensureTournamentMapDrawn());
+ const attempt=loadTournamentAttempt();
  resetRound();
+ const restored=attempt&&attempt.map===currentMap&&restoreTournamentAttempt(attempt);
  overlay.style.display='none';
  startCountdown(3);
+ if(restored)setTimeout(()=>say('TENTATIVA RETOMADA · TEMPO, PONTOS E MUNIÇÕES COMO ESTAVAM',2200),2600);
  say('TORNEIO · RONDA '+tournament.round+'/7 · RESERVA SORTEADA: '+TOURNAMENT_MAP_NAMES[currentMap].toUpperCase()+' · POSTO '+activePostId+' SORTEADO'+(tournament.round>=2?' · TOCA NUM POSTO PARA TROCAR':''),2400);
 }
 function newTournament(){
+ clearTournamentAttempt();
  tournament={round:1,phase:'ready',alive:['PLAYER'].concat(AI_ORDER.map(a=>a.userData.name)),
   eliminated:[],history:[],winner:null,lastEliminated:null,lastStandings:null,lastPlayerPost:0,currentPosts:{},currentMap:drawTournamentMap(null)};
  saveTournament();renderTournamentUI();beginTournamentRound();
 }
 function handleTournamentRoundEnd(standings){
+ clearTournamentAttempt();
  const playedRound=tournament.round,map=currentMap;
  const last=standings[standings.length-1];
  const elimId=last.isMe?'PLAYER':last.name;
@@ -9106,7 +9535,7 @@ function simulateTournamentRest(){
   tournament.lastEliminated=last.id;tournament.lastStandings=rows;
   tournament.round++;tournament.currentMap=drawTournamentMap(map);
  }
- tournament.phase='finished';tournament.winner=tournament.alive[0];
+ tournament.phase='finished';tournament.winner=tournament.alive[0];tournament.round=Math.min(7,tournament.round);clearTournamentAttempt();
  tournamentRoundActive=false;saveTournament();renderTournamentUI();renderRankingUI();
  document.getElementById('ovTitle').textContent='VENCEDOR DO TORNEIO';
  document.getElementById('ovTag').textContent=tournamentDisplayName(tournament.winner).toUpperCase()+' VENCEU O TORNEIO DE ELIMINAÇÃO';
@@ -9153,14 +9582,15 @@ function finishRound(reasonLabel='FIM DA RONDA'){
     let eliminatedId=null,winnerId=null;
     if(online.mode==='tournament'){
      const alive=online.roster.filter(x=>x.alive!==false);
-     const rows=alive.slice().sort((a,b)=>(b.score-a.score)||((a.shots||0)-(b.shots||0)));
+     const rows=alive.slice().sort((a,b)=>(b.score-a.score)||((a.shots||0)-(b.shots||0))||(((b.tieBreak??0.5))-((a.tieBreak??0.5))));
      eliminatedId=onlineEliminateLast(rows.map(r=>({id:r.id})));
+     const elimSlot=onlineSlot(eliminatedId);if(elimSlot)elimSlot.elimRank=alive.length;
      online.tournamentAlive=alive.map(x=>x.id).filter(id=>id!==eliminatedId);
      if(online.tournamentAlive.length<=1)winnerId=online.tournamentAlive[0]||eliminatedId;
     }
     const payload={type:'finish',eliminatedId,winnerId,
      tournamentAlive:online.tournamentAlive,
-     roster:online.roster.map(x=>({id:x.id,name:x.name,kind:x.kind,post:x.post,bodyName:x.bodyName,aiName:x.aiName||null,score:x.score,ammo:x.ammo,shots:x.shots,alive:x.alive}))};
+     roster:onlineRosterWire()};
     sendOnline(payload);
     finishOnlineRound(payload,reasonLabel==='FIM DA RONDA'?'FIM DA CAÇADA ONLINE':reasonLabel);
    },700);
@@ -9217,7 +9647,9 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  }
  if(isSoloMode()){
   lastShopAward={rank:1,pts:0,wallet:shopState.points};
-  const res=saveSoloRecord(currentMap,playerScore,shotsFired,shotsHit);
+  const soloEligible=timeLeft<=getRoundSecondsForMap()*0.25||(currentMap==='montebranco'&&remainingRabbitsPool<=0);
+  const res=soloEligible?saveSoloRecord(currentMap,playerScore,shotsFired,shotsHit)
+   :{isNew:false,previousBest:soloBestRecord(currentMap),best:soloBestRecord(currentMap)};
   renderRankingUI();refreshGameModeUI();
   document.getElementById('ovTitle').textContent=res.isNew?'NOVO RECORDE!':reasonLabel;
   document.getElementById('ovTag').textContent='SOZINHO · '+playerScore+' PTS · '+shotsHit+'/'+shotsFired+' TIROS ('+acc+'%) · MELHOR SEQUÊNCIA ×'+bestStreak+
@@ -9227,7 +9659,7 @@ function finishRound(reasonLabel='FIM DA RONDA'){
  }else{
   awardShopPoints(myRank,playerScore,shopRoundEligible());
   if(timeLeft<=getRoundSecondsForMap()*0.25||(currentMap==='montebranco'&&remainingRabbitsPool<=0))awardPodiumPoints(standings);
-  saveMapRecord(currentMap,playerScore);
+  if(timeLeft<=getRoundSecondsForMap()*0.25||(currentMap==='montebranco'&&remainingRabbitsPool<=0))saveMapRecord(currentMap,playerScore);
   renderRankingUI();
   const podVal=podiumPointsFor(myRank-1,playerScore);
   const podBonus=podVal?('+'+podVal+(podVal===1?' PT LOCAL':' PTS LOCAIS')):'0 PTS LOCAIS';
@@ -9267,7 +9699,7 @@ function shoot(){
  const nowMs=gameNow;
  if(nowMs<playerAimBlockedUntil){say('MIRA BLOQUEADA!',700);return;}
  if(currentMap==='montaria'){const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);
-  if(fwd.z>0.05){say('SÓ PARA A FRENTE E PARA O LADO',900);return;}}
+  if(fwd.z>-0.48){say('ÂNGULO DE SEGURANÇA · ENTRE AS ESTACAS LARANJA',1100);return;}} // v106 +-60 graus
  const skeetShot=currentMap==='treino'&&trainingMode==='clay';
  if(skeetShot&&!clayState.active){say('CHAMA PULL PRIMEIRO',900);return;}
  if(nowMs-lastShotAt<(skeetShot?220:450))return; // cadência mínima
@@ -9279,7 +9711,15 @@ function shoot(){
  }
  clipAmmo--;shotsFired++;
  const skeetShotIndex=skeetShot?clayState.shotsThis++:-1;
- if(online.active){const me=onlineMySlot();if(me){me.ammo=clipAmmo+reserveAmmo;me.shots=shotsFired;}sendOnline({type:'shot',ammoLeft:clipAmmo+reserveAmmo,shots:shotsFired});}
+ if(online.active){
+  const me=onlineMySlot();
+  if(me&&online.role==='host'){
+   if(me.shots>0&&me.lastKillShot!==me.shots)me.streak=0;
+   me.ammo=clipAmmo+reserveAmmo;me.shots=shotsFired;me.claimKeys=new Set();
+   me.lastShotAt=performance.now();me.weaponId=equippedWeapon().id;
+  }else if(me){me.ammo=clipAmmo+reserveAmmo;me.shots=shotsFired;}
+  sendOnline({type:'shot',shots:shotsFired});
+ }
  updateHUD();
  shotSound();
  gunRecoil=0.16;cameraKick=Math.min(0.05,cameraKick+0.028);
@@ -9291,7 +9731,7 @@ function shoot(){
   const wpn=equippedWeapon();
   const playerRange=aiMaxRange()*wpn.rangeMul; // v89: precisao/dourada alcancam mais; rivais mantem o alcance deles
   const candidates=pelletCandidates().filter(t=>t.position.distanceTo(camera.position)<=playerRange);
-  if(currentMap==='montebranco')spookMonteRabbits(raycaster.ray.at(45,new THREE.Vector3()));
+  if(currentMap==='montebranco'&&!(online.active&&online.role==='guest'))spookMonteRabbits(raycaster.ray.at(45,new THREE.Vector3()));
   const counts=pelletPattern(camera.position,raycaster.ray.direction.clone(),candidates,true,{count:wpn.pellets,sigma:wpn.sigma,maxDist:Math.max(175,playerRange+25)});
   if(online.active){
    // Anfitriao soma ao dano acumulado; feedback vem do pelletWound/kill.
@@ -9336,10 +9776,11 @@ function shoot(){
  }
  const visibleTargets=targets.filter(t=>t.visible);
  const maxShotDist=currentMap==='treino'?999:aiMaxRange()*equippedWeapon().rangeMul;
- const hits=raycaster.intersectObjects(visibleTargets,true).filter(h=>h.object.type!=='Sprite'&&h.distance<=maxShotDist);
- if(currentMap==='penedofurado')spookPenedoHerd(camera.position,hits.length?hits[0].point:raycaster.ray.at(175,new THREE.Vector3()));
- if(currentMap==='montaria')spookMontariaBoars(hits.length?hits[0].point:raycaster.ray.at(70,new THREE.Vector3()));
- if(currentMap==='montebranco')spookMonteRabbits(hits.length?hits[0].point:raycaster.ray.at(45,new THREE.Vector3()));
+ const rawHits=raycaster.intersectObjects(visibleTargets,true).filter(h=>h.object.type!=='Sprite'&&!h.object.userData.noHit&&h.distance<=maxShotDist); // v106 galhada/crista nao sao corpo
+ const hits=(rawHits.length&&!shotBlocked(camera.position,rawHits[0].point))?rawHits:[]; // v105: bala nao atravessa cobertura
+ if(currentMap==='penedofurado'&&!(online.active&&online.role==='guest'))spookPenedoHerd(camera.position,hits.length?hits[0].point:raycaster.ray.at(175,new THREE.Vector3()));
+ if(currentMap==='montaria'&&!(online.active&&online.role==='guest'))spookMontariaBoars(hits.length?hits[0].point:raycaster.ray.at(70,new THREE.Vector3()));
+ if(currentMap==='montebranco'&&!(online.active&&online.role==='guest'))spookMonteRabbits(hits.length?hits[0].point:raycaster.ray.at(45,new THREE.Vector3()));
  if(hits.length){
   let obj=hits[0].object;
   while(obj.parent && !targets.includes(obj))obj=obj.parent;
@@ -9353,8 +9794,7 @@ function shoot(){
       ?(local.x>1.02&&local.y>0.42&&local.y<1.02&&Math.abs(local.z)<0.34)
       :(local.x>0.66&&local.y>1.3&&local.y<1.76&&Math.abs(local.z)<0.26);
      const heartHit=local.x>0.28&&local.x<0.62&&local.y>0.62&&local.y<0.98&&Math.abs(local.z)<0.3;
-     extra.vital=headHit||heartHit;
-     extra.woundedOnly=!extra.vital&&(obj.userData.hp??100)>50;
+     extra.hitLocal={x:local.x,y:local.y,z:local.z}; // v105: anfitriao recalcula vital/ferido
     }
     onlineShootHit(obj,spec,extra);
     if(!skeetShot&&clipAmmo===0&&reserveAmmo>0)startReload();
@@ -9371,7 +9811,7 @@ function shoot(){
    shotsHit++;
    const good=spec.pts>0;
    streak=good?streak+1:0;bestStreak=Math.max(bestStreak,streak);
-   const comboBonus=(good&&spec.kind!=='clay'&&streak>0&&streak%4===0)?10:0;
+   const comboBonus=(good&&spec.kind!=='clay'&&spec.kind!=='popup'&&streak>0&&streak%4===0)?10:0; // v105: popup max 45 como dizem as regras
    // Penedo Furado: zonas vitais e barra de vida
    let vital=false,woundedOnly=false;
    if((currentMap==='penedofurado'||currentMap==='montaria')&&spec.kind==='deer'){
@@ -9461,6 +9901,7 @@ function shoot(){
 }
 
 let dragging=false;
+let activePointerId=null;
 let totalDragDist=0;
 let downTime=0;
 let lastX=0, lastY=0;
@@ -9469,7 +9910,8 @@ let lastX=0, lastY=0;
 // a mira nao bater na borda do ecra; Esc solta e pausa. Se o browser
 // recusar o lock, a mira por movimento e o clique continuam a valer.
 let mouseLocked=false;
-let mouseLockFailed=false;
+let mouseLockFailed=false; // so true se a API nao existir
+let mouseLockRetryAt=0;
 let suppressLockPause=false;
 let lastMouseX=null,lastMouseY=null;
 const hintEl=document.getElementById('hint');
@@ -9483,7 +9925,7 @@ refreshControlHint();
 if(pcFinePointer.addEventListener)pcFinePointer.addEventListener('change',refreshControlHint);
 function aimBy(dx,dy,sens){
  targetYaw-=dx*sens;
- if(currentMap==='montaria')targetYaw=THREE.MathUtils.clamp(targetYaw,-1.52,1.52); // v100: quase ate a porta ao lado (87 graus), nunca atras
+ if(currentMap==='montaria')targetYaw=THREE.MathUtils.clamp(targetYaw,-Math.PI/3,Math.PI/3); // v106 angulo seguranca: +-60 da frente, 30 livres junto ao vizinho
  targetPitch-=dy*sens;
  targetPitch=THREE.MathUtils.clamp(targetPitch,-0.42,0.92);
  aimVel=Math.min(1,aimVel+Math.hypot(dx,dy)*0.012);
@@ -9493,14 +9935,18 @@ function skeetWaitingPull(){
 }
 function requestMouseLock(explicit){
  if(mouseLocked||mouseLockFailed||!pcFinePointer.matches)return;
+ if(performance.now()<mouseLockRetryAt)return;
  const el=renderer.domElement;
- if(!el.requestPointerLock){if(explicit)mouseLockFailed=true;return;}
+ if(!el.requestPointerLock){mouseLockFailed=true;return;}
  try{
   const p=el.requestPointerLock();
-  // Recusa sem gesto (ex.: convidado online) nao condena a sessao:
-  // so o clique explicito no campo/PULL marca o fallback sem lock.
-  if(p&&p.catch)p.catch(()=>{if(explicit)mouseLockFailed=true;});
- }catch(_){if(explicit)mouseLockFailed=true;}
+  // v105: recusa transitoria (cooldown do Esc no Chrome) nao condena
+  // a sessao; tenta outra vez no proximo clique apos ~1,3s.
+  if(p&&p.catch)p.catch(()=>{
+   mouseLockRetryAt=performance.now()+1300;
+   if(explicit&&playing)say('RATO NÃO AGARROU · CLICA OUTRA VEZ NO CAMPO',1500);
+  });
+ }catch(_){mouseLockRetryAt=performance.now()+1300;}
 }
 document.addEventListener('pointerlockchange',()=>{
  mouseLocked=document.pointerLockElement===renderer.domElement;
@@ -9514,7 +9960,7 @@ document.addEventListener('pointerlockchange',()=>{
   const mb=document.getElementById('menuBtn');if(mb)mb.click();
  }
 });
-document.addEventListener('pointerlockerror',()=>{mouseLockFailed=true;});
+document.addEventListener('pointerlockerror',()=>{mouseLockRetryAt=performance.now()+1300;});
 
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(!playing)return;
@@ -9525,7 +9971,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   }
   if(e.button!==0)return;
   if(skeetWaitingPull()){pullClay();requestMouseLock(true);return;}
-  if(!mouseLocked&&!mouseLockFailed&&pcFinePointer.matches){
+  if(!mouseLocked&&!mouseLockFailed&&pcFinePointer.matches&&performance.now()>=mouseLockRetryAt){
    // Primeiro clique agarra o rato; nao gasta tiro a capturar.
    requestMouseLock(true);
    say('A AGARRAR O RATO · CLIQUE DISPARA',1200);
@@ -9534,12 +9980,13 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   shoot();
   return;
  }
- dragging=true;
+ if(dragging)return; // v105: segundo dedo nao rouba a mira nem dispara
+ dragging=true;activePointerId=e.pointerId;
  totalDragDist=0;
  downTime=performance.now();
  lastX=e.clientX;
  lastY=e.clientY;
- renderer.domElement.setPointerCapture(e.pointerId);
+ try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
 });
 
 renderer.domElement.addEventListener('pointermove',e=>{
@@ -9553,10 +10000,11 @@ renderer.domElement.addEventListener('pointermove',e=>{
    dx=e.clientX-lastMouseX;dy=e.clientY-lastMouseY;
    lastMouseX=e.clientX;lastMouseY=e.clientY;
   }
+  dx=Math.max(-90,Math.min(90,dx));dy=Math.max(-90,Math.min(90,dy));
   if(dx||dy)aimBy(dx,dy,zoomed?0.0009:0.0021);
   return;
  }
- if(!dragging)return;
+ if(!dragging||e.pointerId!==activePointerId)return;
  const dx=e.clientX-lastX;
  const dy=e.clientY-lastY;
  totalDragDist+=Math.hypot(dx,dy);
@@ -9567,14 +10015,16 @@ renderer.domElement.addEventListener('pointermove',e=>{
 
 renderer.domElement.addEventListener('pointerup',e=>{
  if(e.pointerType==='mouse')return; // no PC o tiro sai no clique (pointerdown)
- if(!dragging)return;
+ if(!dragging||e.pointerId!==activePointerId)return;
  const elapsed=performance.now()-downTime;
  if(playing && totalDragDist<10 && elapsed<280){
   shoot();
  }
- dragging=false;
+ dragging=false;activePointerId=null;
 });
-renderer.domElement.addEventListener('pointercancel',()=>{dragging=false;});
+renderer.domElement.addEventListener('pointercancel',e=>{
+ if(e.pointerId===activePointerId){dragging=false;activePointerId=null;}
+});
 renderer.domElement.addEventListener('contextmenu',e=>{if(playing)e.preventDefault();});
 renderer.domElement.addEventListener('wheel',e=>{
  if(!playing||currentMap!=='penedofurado')return;
@@ -9582,10 +10032,16 @@ renderer.domElement.addEventListener('wheel',e=>{
  setZoomState(e.deltaY<0); // roda para cima aproxima, para baixo afasta
 },{passive:false});
 
+document.addEventListener('click',e=>{
+ if(playing&&e.target&&e.target.closest&&e.target.closest('button'))e.target.closest('button').blur();
+});
 addEventListener('keydown',e=>{
  if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return; // atalhos do browser intactos
  const key=e.key.toLowerCase();
- if(key==='f'&&!e.repeat){
+ if(playing&&e.key==='Enter'){e.preventDefault();return;} // Enter nao ativa botao focado a meio da ronda
+ if(!playing&&e.key==='Escape'&&!mouseLocked){handleBackNavigation();return;}
+ if(key==='f'&&!e.repeat&&(playing||countdownPending)){
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
   return;
@@ -9619,6 +10075,7 @@ function clearAllEntities(){
 
 function resetRound(){
  tournamentResultActive=false;
+ roundClockAcc=0;flockClockAcc=0;attemptSaveAcc=0;
  timeLeft=getRoundSecondsForMap();
  playerScore=0;
  const totalAmmo=currentMap==='treino'?(trainingMode==='popup'?POPUP_AMMO:CLAY_AMMO):TOTAL_AMMO_LIMIT;
@@ -9714,7 +10171,7 @@ function resetRound(){
  }
  yaw=targetYaw=facingYaw(activePostId);
  pitch=targetPitch=currentMap==='pedra'?0.16:currentMap==='penedofurado'?-0.13:currentMap==='olival'?0.34:currentMap==='montaria'?-0.04:0.02;
- shotsFired=0;shotsHit=0;streak=0;bestStreak=0;updateCombo();
+ shotsFired=0;shotsHit=0;streak=0;bestStreak=0;playerTieBreak=Math.random();ALL_AI.forEach(h=>h.userData.tieBreak=Math.random());updateCombo();
  syncEntitiesToPosts();
  updateHUD();
  renderRankingUI();
@@ -9726,7 +10183,7 @@ function startCountdown(fromN){
  if(cdTimer)return; // nunca dois countdowns
  setHubBackdrop(false);
  ambience.desiredMap=currentMap;ambience.desiredLevel=1;unlockAudio();applyMasterVolume();startAmbience(currentMap,1);
- countdownPending=true;playing=false;cdN=fromN;
+ countdownPending=true;playing=false;cdN=fromN;lastMouseX=null;lastMouseY=null;syncBackGuard();
  requestMouseLock(); // PC: entra na ronda ja com o rato agarrado
  const cd=document.getElementById('countdown');
  cd.style.display='flex';cd.textContent=cdN>0?cdN:'CAÇA!';tone(cdN>0?440:880,0.16,'triangle',0.13);
@@ -9774,24 +10231,38 @@ document.getElementById('play').onclick=()=>{
  }
 };
 
-setInterval(()=>{
+// v105: relogio e reposicoes em tempo de jogo (gameNow). Com lag a
+// 10fps a ronda ja nao encolhe para metade; online o anfitriao manda
+// o timeLeft nos snapshots e o convidado nao fecha a ronda sozinho.
+let roundClockAcc=0,flockClockAcc=0,attemptSaveAcc=0;
+function stepRoundClock(dt){
  if(!playing)return;
- if(timeLeft>0){
-  timeLeft--;
-  if(timeLeft<=10&&timeLeft>0)tone(980,0.09,'sine',0.07);
-  updateHUD();
-  if(timeLeft===0){
-   if(currentMap==='treino')finishClayTraining();else finishRound('FIM DA RONDA');
+ attemptSaveAcc+=dt;
+ if(attemptSaveAcc>=1){attemptSaveAcc=0;saveTournamentAttempt();}
+ if(!(online.active&&online.role==='guest')){
+  roundClockAcc+=dt;
+  while(roundClockAcc>=1&&playing){
+   roundClockAcc-=1;
+   if(timeLeft>0){
+    timeLeft--;
+    if(timeLeft<=10&&timeLeft>0)tone(980,0.09,'sine',0.07);
+    updateHUD();
+    if(timeLeft===0){
+     if(currentMap==='treino')finishClayTraining();else finishRound('FIM DA RONDA');
+    }
+   }
   }
  }
-},1000);
-
-flockTimer=setInterval(()=>{
- if(!playing||online.active)return;
- if(currentMap==='pedra')spawnFlock(4);
- else if(currentMap==='penedofurado' && targets.length<PENEDO_MAX_VISIBLE-2)spawnPenedoAnimal(null,true); // reposicao lenta, vale nao enche
- else if(currentMap==='montaria' && targets.length<MONTARIA_MAX_VISIBLE)spawnMontariaBoar(true);
-},6500);
+ if(!online.active){
+  flockClockAcc+=dt;
+  if(flockClockAcc>=6.5){
+   flockClockAcc=0;
+   if(currentMap==='pedra')spawnFlock(4);
+   else if(currentMap==='penedofurado'&&targets.length<PENEDO_MAX_VISIBLE-2)spawnPenedoAnimal(null,true);
+   else if(currentMap==='montaria'&&targets.length<MONTARIA_MAX_VISIBLE)spawnMontariaBoar(true);
+  }
+ }
+}
 
 let prev=performance.now();
 let fpsAcc=0,fpsN=0,fpsChecked=false;
@@ -9799,8 +10270,7 @@ function loop(now){
  requestAnimationFrame(loop);
  const dt=Math.min((now-prev)/1000,0.05);
  prev=now;
- if(playing){gameNow+=dt*1000;stepGameTimers();
- }
+ if(playing){gameNow+=dt*1000;stepGameTimers();stepRoundClock(dt);}
  const gnow=gameNow;
 
  if(reloading&&playing){
@@ -9887,14 +10357,17 @@ function loop(now){
    b.rotation.x=Math.sin(gnow*0.002+ud.phase)*0.07;
   }
  }else if(playing&&currentMap==='penedofurado'){
-  stepPenedoEntities(dt,gnow);
+  if(!(online.active&&online.role==='guest'))stepPenedoEntities(dt,gnow);
  }else if(playing&&currentMap==='olival'){
   stepOlivalEntities(dt,gnow);
  }else if(playing&&currentMap==='montaria'){
-  stepMontariaEntities(dt,gnow);
+  if(!(online.active&&online.role==='guest'))stepMontariaEntities(dt,gnow);
+  else{const snow=worldMontaria.getObjectByName('montariaSnowfall');
+   if(snow){snow.position.y=-((gnow*0.0016)%42);snow.position.x=Math.sin(gnow*0.0002)*3;}}
  }else if(playing){
-  stepMonteBrancoEntities(dt,gnow);
+  if(!(online.active&&online.role==='guest'))stepMonteBrancoEntities(dt,gnow);
  }
+ if(playing&&online.active&&online.role==='host')hostSendPreySync();
 
  for(let i=playing?fallingTargets.length-1:-1;i>=0;i--){
   const f=fallingTargets[i];
@@ -9949,7 +10422,7 @@ function loop(now){
 
  // Ronda acabou/pausou com o rato agarrado: soltar para o menu ser clicavel.
  if(!playing&&!countdownPending&&mouseLocked){suppressLockPause=true;document.exitPointerLock();}
- if(!fpsChecked&&playing){fpsAcc+=dt;fpsN++;if(fpsN>=150){fpsChecked=true;if(fpsAcc/fpsN>0.026){renderer.setPixelRatio(1);sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}
+ if(!fpsChecked&&playing){fpsAcc+=dt;fpsN++;if(fpsN>=150){fpsChecked=true;if(fpsAcc/fpsN>0.026){perfDegraded=true;renderer.setPixelRatio(1);sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}
  renderer.render(scene,camera);
 }
 
@@ -9957,13 +10430,18 @@ applyMapAtmosphere();
 resetRound();
 requestAnimationFrame(loop);
 
+let resizeRaf=0;
 addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- if(!zoomed)camera.fov=baseCameraFov();
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(gamePixelRatio(introActive||hubBackdrop));
- refreshControlHint();
+ if(resizeRaf)return;
+ resizeRaf=requestAnimationFrame(()=>{
+  resizeRaf=0;
+  camera.aspect=innerWidth/innerHeight;
+  if(!zoomed)camera.fov=baseCameraFov();
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(gamePixelRatio(introActive||hubBackdrop));
+  renderer.setSize(innerWidth,innerHeight);
+  refreshControlHint();
+ });
 });
 })();
 </script>

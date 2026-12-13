@@ -1,4 +1,4 @@
-const CACHE='patus-pwa-v104';
+const CACHE='patus-pwa-v106';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-v103.svg','./icon-v103-maskable.svg'];
 const CDN=[
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
@@ -6,9 +6,9 @@ const CDN=[
 ];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
- await c.addAll(SHELL);
- // Motor 3D e PeerJS em cache para a PWA arrancar offline depois da
- // primeira visita com rede. Falha de um nao bloqueia a instalacao.
+ // v105: um icone em falta ja nao mata a instalacao inteira;
+ // o essencial (shell) tenta-se sempre, o resto e best-effort.
+ await Promise.allSettled(SHELL.map(u=>c.add(u)));
  await Promise.allSettled(CDN.map(u=>fetch(u,{mode:'no-cors'}).then(r=>c.put(u,r))));
  await self.skipWaiting();
 })())});
@@ -24,8 +24,6 @@ self.addEventListener('fetch',e=>{
  }).catch(async()=>{
   const hit=await caches.match(e.request,{ignoreSearch:true});
   if(hit)return hit;
-  // So navegacoes recebem o shell; scripts/icones falhados dao erro
-  // honesto em vez de HTML com MIME errado.
   if(e.request.mode==='navigate')return caches.match('./index.html');
   return new Response('',{status:504,statusText:'Offline'});
  }));
