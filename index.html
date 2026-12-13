@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <meta name="theme-color" content="#0d2417">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=106">
+<link rel="manifest" href="manifest.webmanifest?v=107">
 <link rel="icon" type="image/svg+xml" href="icon-v103.svg">
 <link rel="apple-touch-icon" href="icon-v103.svg">
 <title>PATU'S — Clube de Caça · Klaus Alves</title>
@@ -4463,35 +4463,48 @@ function buildPenedoAnimalMesh(spec){
  }
  const head=new THREE.Group();
  if(spec.boar){
-  // v94 javali adulto low-poly: corpo macico, cernelha alta, cabeca
-  // baixa em cunha, focinho, presas, pelo em crista e patas articuladas.
-  const bristleM=new THREE.MeshStandardMaterial({color:0x211a14,roughness:.98,flatShading:true});
-  const snoutM=new THREE.MeshStandardMaterial({color:0xa9766a,roughness:.85,flatShading:true}); // focinho rosado modelo 1
-  const tuskM=new THREE.MeshStandardMaterial({color:0xe9dfc8,roughness:.55,flatShading:true});
-  // v106 modelo 1: macico, cernelha muito alta, cabeca baixa a carregar
-  addFacet(g,BIRD_GEO.ico1,coatM,-0.10,0.74,0,2.30,1.22,1.14);          // tronco
-  addFacet(g,BIRD_GEO.ico1,bellyM,-0.02,0.50,0,1.85,0.78,0.96);         // barriga
-  addFacet(g,BIRD_GEO.ico1,coatM,0.46,0.96,0,1.28,1.08,1.02);           // ombros/cernelha
-  addFacet(g,BIRD_GEO.ico1,coatM,-0.82,0.72,0,1.00,0.94,0.94);          // garupa
-  // crista de pelo ao longo do dorso (cones curtos inclinados p/ tras)
-  for(let k=0;k<11;k++){const bx=0.80-k*0.18,by=1.42-Math.abs(k-2)*0.045;
-   const br=addFacet(g,BIRD_GEO.cone,bristleM,bx,by,(k%2?0.08:-0.08),0.24,0.58,0.16,0,0,0.42);br.userData.noHit=true;} // crista alta modelo 1
-  // flancos com pelo mais claro / lama seca
-  [-1,1].forEach(side=>{addFacet(g,BIRD_GEO.ico,bellyM,-0.18,0.66,side*0.47,1.25,0.58,0.16,side*0.12,0,0.03);});
-  head.position.set(0.92,0.72,0);
-  addFacet(head,BIRD_GEO.ico1,coatM,0.10,0.02,0,0.92,0.74,0.72);         // cranio
-  addFacet(head,BIRD_GEO.ico1,coatM,0.48,-0.10,0,0.72,0.52,0.52);        // focinho em cunha
-  addFacet(head,BIRD_GEO.cyl,snoutM,0.82,-0.16,0,0.46,0.34,0.46,0,0,-Math.PI/2); // disco do focinho
+  // v107 javali modelo 1 REFEITO (Claudio: "estao iguais"): silhueta em
+  // cunha exagerada e inconfundivel -- ombros/cernelha ENORMES e altos,
+  // dorso a descer em rampa ate a garupa baixa e pequena, cabeca rente
+  // ao chao a carregar, patas muito curtas e grossas, crista alta.
+  const bristleM=new THREE.MeshStandardMaterial({color:0x17110c,roughness:.98,flatShading:true});
+  const snoutM=new THREE.MeshStandardMaterial({color:0xb98a7a,roughness:.82,flatShading:true});
+  const tuskM=new THREE.MeshStandardMaterial({color:0xf2e7cd,roughness:.5,flatShading:true});
+  // garupa baixa e estreita (fim da rampa)
+  addFacet(g,BIRD_GEO.ico1,coatM,-0.98,0.60,0,0.98,0.84,0.84);
+  // tronco inclinado: frente alta, tras baixo (rz>0 levanta a frente)
+  addFacet(g,BIRD_GEO.ico1,coatM,-0.22,0.80,0,2.05,1.10,1.02,0,0,0.17);
+  // barriga baixa e descaida, quase a raspar a neve
+  addFacet(g,BIRD_GEO.ico1,bellyM,-0.10,0.42,0,1.70,0.72,0.92,0,0,0.10);
+  // OMBROS macicos: a maior massa do animal, bem acima da garupa
+  addFacet(g,BIRD_GEO.ico1,coatM,0.44,1.04,0,1.42,1.58,1.26);
+  // cernelha: corcova no topo dos ombros
+  addFacet(g,BIRD_GEO.ico1,coatM,0.52,1.62,0,0.96,0.82,0.78);
+  // massas musculares sobre as patas dianteiras
   [-1,1].forEach(side=>{
-   addFacet(head,BIRD_GEO.ico,accM,0.94,-0.16,side*0.12,0.10,0.13,0.08); // narinas
-   addFacet(head,BIRD_GEO.cone,tuskM,0.66,-0.30,side*0.27,0.10,0.42,0.10,side*0.55,0,-0.55); // presas p/ cima
-   addFacet(head,BIRD_GEO.cone,bristleM,-0.12,0.42,side*0.25,0.22,0.44,0.13,side*0.42,0,-0.28); // orelhas
-   addFacet(head,BIRD_GEO.ico,bellyM,0.18,-0.28,side*0.30,0.48,0.30,0.14); // bochechas/barba
+   addFacet(g,BIRD_GEO.ico1,coatM,0.62,0.62,side*0.42,0.72,0.95,0.44);
+   addFacet(g,BIRD_GEO.ico,bellyM,-0.30,0.58,side*0.46,1.10,0.52,0.15,side*0.12,0,0.10); // flanco claro
   });
-  addFacet(g,BIRD_GEO.cyl,bristleM,-1.12,0.68,0,0.13,0.62,0.13,0,0,0.55); // cauda
-  addFacet(g,BIRD_GEO.cone,bristleM,-1.28,0.38,0,0.18,0.34,0.18,0,0,0.25); // tufo
-  leg(-0.64,0.34,0.48,0.18,accM);leg(-0.64,-0.34,0.48,0.18,accM); // patas curtas e grossas
-  leg(0.58,0.35,0.50,0.19,accM);leg(0.58,-0.35,0.50,0.19,accM);
+  // crista de pelo ALTA a seguir a rampa do dorso (frente->tras a descer)
+  for(let k=0;k<12;k++){const t=k/11,bx=0.86-t*1.95,by=2.02-t*0.88;
+   const br=addFacet(g,BIRD_GEO.cone,bristleM,bx,by,(k%2?0.09:-0.09),0.26,0.78-t*0.25,0.17,0,0,0.50);br.userData.noHit=true;}
+  // cabeca BAIXA, rente ao chao, a carregar (longe abaixo da cernelha)
+  head.position.set(1.02,0.50,0);
+  head.rotation.z=-0.22; // focinho apontado para baixo/frente
+  addFacet(head,BIRD_GEO.ico1,coatM,0.02,0.10,0,1.00,0.82,0.80);          // cranio grande
+  addFacet(head,BIRD_GEO.ico1,coatM,0.50,-0.06,0,0.82,0.54,0.56);         // cunha do focinho
+  addFacet(head,BIRD_GEO.cyl,snoutM,0.92,-0.14,0,0.58,0.40,0.58,0,0,-Math.PI/2); // disco grande rosado
+  [-1,1].forEach(side=>{
+   addFacet(head,BIRD_GEO.ico,accM,1.06,-0.14,side*0.15,0.13,0.16,0.10); // narinas
+   const tk=addFacet(head,BIRD_GEO.cone,tuskM,0.72,-0.34,side*0.32,0.13,0.62,0.13,side*0.50,0,-0.62);tk.userData.noHit=true; // presas grandes p/ cima
+   addFacet(head,BIRD_GEO.cone,bristleM,-0.28,0.48,side*0.30,0.24,0.50,0.14,side*0.45,0,-0.55); // orelhas p/ tras
+   addFacet(head,BIRD_GEO.ico,bellyM,0.22,-0.34,side*0.34,0.56,0.36,0.16); // bochechas/barba
+  });
+  addFacet(g,BIRD_GEO.cyl,bristleM,-1.38,0.62,0,0.13,0.66,0.13,0,0,0.60); // cauda
+  addFacet(g,BIRD_GEO.cone,bristleM,-1.55,0.30,0,0.20,0.38,0.20,0,0,0.25); // tufo
+  // patas MUITO curtas e grossas (o corpo quase arrasta)
+  leg(-0.72,0.32,0.38,0.21,accM);leg(-0.72,-0.32,0.38,0.21,accM);
+  leg(0.62,0.38,0.40,0.24,accM);leg(0.62,-0.38,0.40,0.24,accM);
  }else if(spec.wolf){
   // v106 modelo 1: alfa grande, cabeca alta, juba espessa no pescoco
   addFacet(g,BIRD_GEO.ico1,coatM,-0.04,0.72,0,1.90,0.80,0.78);
@@ -5898,11 +5911,11 @@ function spawnMontariaBoar(atEntry=false,remote=null){
  const startX=remote&&typeof remote.x==='number'?remote.x:postX+(onlineRand()-0.5)*22;
  mesh.position.set(startX,0,startZ);
  mesh.position.y=montariaTerrainHeight(mesh.position.x,mesh.position.z);
- const baseScale=1.12+onlineRand()*0.22;
+ const baseScale=0.98+onlineRand()*0.18; // v107: silhueta maior, escala geral contida
  mesh.scale.setScalar(baseScale);
- const hpBar=new THREE.Sprite(HP_BAR_MAT);hpBar.scale.set(1.25/baseScale,0.16/baseScale,1);hpBar.position.set(0,1.72,0);hpBar.renderOrder=9;
+ const hpBar=new THREE.Sprite(HP_BAR_MAT);hpBar.scale.set(1.25/baseScale,0.16/baseScale,1);hpBar.position.set(0,2.58,0) // v107: acima da crista nova;hpBar.renderOrder=9;
  const hpFill=new THREE.Sprite(new THREE.SpriteMaterial({color:0x52c48c,depthTest:false,transparent:true,opacity:.95}));
- hpFill.center.set(0,0.5);hpFill.scale.set(1.16/baseScale,0.11/baseScale,1);hpFill.position.set(-0.58/baseScale,1.72,0);hpFill.renderOrder=10;
+ hpFill.center.set(0,0.5);hpFill.scale.set(1.16/baseScale,0.11/baseScale,1);hpFill.position.set(-0.58/baseScale,2.58,0);hpFill.renderOrder=10;
  mesh.add(hpBar);mesh.add(hpFill);
  Object.assign(mesh.userData,{
   preyId:online.active?(remote?remote.preyId:('m'+(online.spawnSeq++))):null,
@@ -7377,7 +7390,7 @@ function hostValidateClaim(msg,shooterId){
   const lx=Number(L.x),ly=Number(L.y),lz=Number(L.z);
   if(Math.abs(lx)>2.2||ly<-0.4||ly>2.4||Math.abs(lz)>1)return deny();
   const headHit=spec.boar
-   ?(lx>1.02&&ly>0.42&&ly<1.02&&Math.abs(lz)<0.34)
+   ?(lx>1.12&&ly>0.14&&ly<0.98&&Math.abs(lz)<0.38)
    :(lx>0.66&&ly>1.3&&ly<1.76&&Math.abs(lz)<0.26);
   const heartHit=lx>0.28&&lx<0.62&&ly>0.62&&ly<0.98&&Math.abs(lz)<0.3;
   vital=headHit||heartHit;
@@ -9791,7 +9804,7 @@ function shoot(){
     if((currentMap==='penedofurado'||currentMap==='montaria')&&spec.kind==='deer'){
      const local=obj.worldToLocal(hits[0].point.clone());
      const headHit=spec.boar
-      ?(local.x>1.02&&local.y>0.42&&local.y<1.02&&Math.abs(local.z)<0.34)
+      ?(local.x>1.12&&local.y>0.14&&local.y<0.98&&Math.abs(local.z)<0.38)
       :(local.x>0.66&&local.y>1.3&&local.y<1.76&&Math.abs(local.z)<0.26);
      const heartHit=local.x>0.28&&local.x<0.62&&local.y>0.62&&local.y<0.98&&Math.abs(local.z)<0.3;
      extra.hitLocal={x:local.x,y:local.y,z:local.z}; // v105: anfitriao recalcula vital/ferido
@@ -9817,7 +9830,7 @@ function shoot(){
    if((currentMap==='penedofurado'||currentMap==='montaria')&&spec.kind==='deer'){
     const local=obj.worldToLocal(hits[0].point.clone());
     const headHit=spec.boar
-     ?(local.x>1.02&&local.y>0.42&&local.y<1.02&&Math.abs(local.z)<0.34)
+     ?(local.x>1.12&&local.y>0.14&&local.y<0.98&&Math.abs(local.z)<0.38)
      :(local.x>0.66&&local.y>1.3&&local.y<1.76&&Math.abs(local.z)<0.26); // hastes/orelhas fora
     const heartHit=local.x>0.28&&local.x<0.62&&local.y>0.62&&local.y<0.98&&Math.abs(local.z)<0.3;
     vital=headHit||heartHit;
